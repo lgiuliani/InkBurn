@@ -9,7 +9,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 
 import inkex
-from inkex.transforms import Vector2d
+from inkex.transforms import Transform, Vector2d
 from lxml import etree
 
 from models.job import Job
@@ -18,10 +18,8 @@ from models.path import PathSegment
 RGBColor = Tuple[float, float, float]
 RGBAColor = Tuple[float, float, float, float]
 BBox = Tuple[float, float, float, float]
-Matrix = Tuple[float, float, float, float, float, float]
 
 _XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
-_TRANSFORM_RE = re.compile(r"([a-zA-Z]+)\(([^)]*)\)")
 _URL_RE = re.compile(r"url\(\s*['\"]?#([^'\")\s]+)['\"]?\s*\)")
 
 
@@ -454,107 +452,16 @@ def _interpolate_stops(stops: List[Tuple[float, RGBAColor]], t: float) -> RGBCol
     return _blend_over_white(stops[-1][1][:3], stops[-1][1][3])
 
 
-def _parse_transform_numbers(value: str) -> List[float]:
-    """Parse an SVG transform argument list."""
-    parts = [part for part in re.split(r"[,\s]+", value.strip()) if part]
-    try:
-        return [float(part) for part in parts]
-    except ValueError:
-        return []
-
-
-def _matrix_multiply(left: Matrix, right: Matrix) -> Matrix:
-    """Multiply two SVG affine matrices."""
-    a1, b1, c1, d1, e1, f1 = left
-    a2, b2, c2, d2, e2, f2 = right
-    return (
-        a1 * a2 + c1 * b2,
-        b1 * a2 + d1 * b2,
-        a1 * c2 + c1 * d2,
-        b1 * c2 + d1 * d2,
-        a1 * e2 + c1 * f2 + e1,
-        b1 * e2 + d1 * f2 + f1,
-    )
-
-
-def _translate_matrix(tx: float, ty: float = 0.0) -> Matrix:
-    """Build an SVG translation matrix."""
-    return 1.0, 0.0, 0.0, 1.0, tx, ty
-
-
-def _transform_command_matrix(name: str, nums: List[float]) -> Matrix:
-    """Build a matrix for one SVG transform command."""
-    name = name.lower()
-    if name == "matrix" and len(nums) >= 6:
-        return nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]
-    if name == "translate" and nums:
-        return _translate_matrix(nums[0], nums[1] if len(nums) > 1 else 0.0)
-    if name == "scale" and nums:
-        return nums[0], 0.0, 0.0, nums[1] if len(nums) > 1 else nums[0], 0.0, 0.0
-    if name == "rotate" and nums:
-        rad = math.radians(nums[0])
-        cos_a = math.cos(rad)
-        sin_a = math.sin(rad)
-        rotate = cos_a, sin_a, -sin_a, cos_a, 0.0, 0.0
-        if len(nums) >= 3:
-            cx, cy = nums[1], nums[2]
-            return _matrix_multiply(
-                _matrix_multiply(_translate_matrix(cx, cy), rotate),
-                _translate_matrix(-cx, -cy),
-            )
-        return rotate
-    if name == "skewx" and nums:
-        return 1.0, 0.0, math.tan(math.radians(nums[0])), 1.0, 0.0, 0.0
-    if name == "skewy" and nums:
-        return 1.0, math.tan(math.radians(nums[0])), 0.0, 1.0, 0.0, 0.0
-    return 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
-
-
-def _parse_transform(value: Optional[str]) -> Matrix:
-    """Parse a subset of SVG transform syntax into a matrix."""
-    matrix: Matrix = 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
-    if not value:
-        return matrix
-
-    for name, raw_args in _TRANSFORM_RE.findall(value):
-        command = _transform_command_matrix(name, _parse_transform_numbers(raw_args))
-        matrix = _matrix_multiply(matrix, command)
-    return matrix
-
-
-def _invert_matrix(matrix: Matrix) -> Optional[Matrix]:
-    """Invert an SVG affine matrix."""
-    a, b, c, d, e, f = matrix
-    det = a * d - b * c
-    if abs(det) < 1e-12:
-        return None
-    return (
-        d / det,
-        -b / det,
-        -c / det,
-        a / det,
-        (c * f - d * e) / det,
-        (b * e - a * f) / det,
-    )
-
-
-def _apply_matrix(matrix: Matrix, x: float, y: float) -> Tuple[float, float]:
-    """Apply an SVG affine matrix to a point."""
-    a, b, c, d, e, f = matrix
-    return a * x + c * y + e, b * x + d * y + f
-
-
 def _apply_gradient_transform(
     chain: List[etree._Element],
     x: float,
     y: float,
 ) -> Tuple[float, float]:
     """Move a document point into gradient coordinate space."""
-    transform = _parse_transform(_gradient_attr(chain, "gradientTransform", ""))
-    inverse = _invert_matrix(transform)
-    if inverse is None:
+    transform = Transform(_gradient_attr(chain, "gradientTransform", ""))
+    if abs(transform.a * transform.d - transform.b * transform.c) < 1e-12:
         return x, y
-    return _apply_matrix(inverse, x, y)
+    return tuple((-transform).apply_to_point((x, y)))
 
 
 def _parse_length(value: Optional[str], reference: float, default: float) -> float:
@@ -616,11 +523,12 @@ def _apply_spread(t: float, spread: str) -> float:
 def _sample_linear_gradient(
     chain: List[etree._Element],
     point: Vector2d,
-    viewbox_height: float,
+    to_document: Transform,
     bbox: BBox,
 ) -> RGBColor:
     """Sample a linear gradient at a machine-space point."""
-    x, y = _apply_gradient_transform(chain, point.x, viewbox_height - point.y)
+    doc_point = to_document.apply_to_point(point)
+    x, y = _apply_gradient_transform(chain, doc_point.x, doc_point.y)
     x1, y1, x2, y2 = _linear_gradient_point(chain, bbox)
     dx = x2 - x1
     dy = y2 - y1
@@ -633,11 +541,12 @@ def _sample_linear_gradient(
 def _sample_radial_gradient(
     chain: List[etree._Element],
     point: Vector2d,
-    viewbox_height: float,
+    to_document: Transform,
     bbox: BBox,
 ) -> RGBColor:
     """Sample a radial gradient at a machine-space point."""
-    x, y = _apply_gradient_transform(chain, point.x, viewbox_height - point.y)
+    doc_point = to_document.apply_to_point(point)
+    x, y = _apply_gradient_transform(chain, doc_point.x, doc_point.y)
     min_x, min_y, _, _ = bbox
     width, height = _bbox_size(bbox)
     units = _gradient_attr(chain, "gradientUnits", "objectBoundingBox")
@@ -676,23 +585,23 @@ def _sample_radial_gradient(
 def _sample_gradient(
     gradient: etree._Element,
     point: Vector2d,
-    viewbox_height: float,
+    to_document: Transform,
     bbox: BBox,
 ) -> Optional[RGBColor]:
     """Sample a linear or radial gradient at a machine-space point."""
     chain = _gradient_chain(gradient)
     kind = _local_name(gradient)
     if kind == "linearGradient":
-        return _sample_linear_gradient(chain, point, viewbox_height, bbox)
+        return _sample_linear_gradient(chain, point, to_document, bbox)
     if kind == "radialGradient":
-        return _sample_radial_gradient(chain, point, viewbox_height, bbox)
+        return _sample_radial_gradient(chain, point, to_document, bbox)
     return None
 
 
 def _fill_rgb(
     elem: etree._Element,
     point: Optional[Vector2d] = None,
-    viewbox_height: float = 0.0,
+    to_document: Optional[Transform] = None,
     bbox: Optional[BBox] = None,
 ) -> Optional[RGBColor]:
     """Resolve the filled element's RGB color at a point, if available."""
@@ -700,10 +609,15 @@ def _fill_rgb(
     paint = "black" if fill is None else fill.strip()
 
     gradient_id = _paint_url_id(paint)
-    if gradient_id is not None and point is not None and bbox is not None:
+    if (
+        gradient_id is not None
+        and point is not None
+        and to_document is not None
+        and bbox is not None
+    ):
         gradient = _find_element_by_id(elem, gradient_id)
         if gradient is not None:
-            rgb = _sample_gradient(gradient, point, viewbox_height, bbox)
+            rgb = _sample_gradient(gradient, point, to_document, bbox)
             if rgb is not None:
                 return _blend_over_white(rgb, _effective_fill_opacity(elem))
 
@@ -724,11 +638,11 @@ def fill_power(
     elem: etree._Element,
     job: Job,
     point: Optional[Vector2d] = None,
-    viewbox_height: float = 0.0,
+    to_document: Optional[Transform] = None,
     bbox: Optional[BBox] = None,
 ) -> float:
     """Map an element fill color to the job's min/max power range."""
-    rgb = _fill_rgb(elem, point, viewbox_height, bbox)
+    rgb = _fill_rgb(elem, point, to_document, bbox)
     if rgb is None:
         return job.power_max
 
@@ -758,11 +672,14 @@ def _fill_uses_gradient(elem: etree._Element) -> bool:
 
 def polygons_svg_bbox(
     polygons: List[List[Vector2d]],
-    viewbox_height: float,
+    to_document: Transform,
 ) -> BBox:
     """Calculate a document-space bbox from machine-space polygons."""
-    xs = [point.x for polygon in polygons for point in polygon]
-    ys = [viewbox_height - point.y for polygon in polygons for point in polygon]
+    doc_points = [
+        to_document.apply_to_point(point) for polygon in polygons for point in polygon
+    ]
+    xs = [point.x for point in doc_points]
+    ys = [point.y for point in doc_points]
     return min(xs), min(ys), max(xs), max(ys)
 
 
@@ -790,7 +707,7 @@ def apply_fill_power_to_hatch(
     hatch: PathSegment,
     shape: etree._Element,
     job: Job,
-    viewbox_height: float,
+    to_document: Transform,
     bbox: BBox,
     gradient_sample_step: float,
 ) -> None:
@@ -799,7 +716,7 @@ def apply_fill_power_to_hatch(
         hatch.points = _subdivide_points(hatch.points, gradient_sample_step)
         hatch.power = None
         hatch.powers = [
-            fill_power(shape, job, point, viewbox_height, bbox)
+            fill_power(shape, job, point, to_document, bbox)
             for point in hatch.points
         ]
         return

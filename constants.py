@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Central constants for InkBurn extension.
 
@@ -37,16 +36,15 @@ def inkscape_qname(local: str) -> str:
 # G-Code Generation
 # =============================================================================
 
-SMAX = 1000              # Maximum laser power (S value)
-TRAVEL_SPEED = 4000      # mm/min for travel moves (G0)
-COORD_PRECISION = 2      # Decimal precision for coordinate output
-GCODE_SEPARATOR = ''     # Separator between G-code command parts
+COORD_PRECISION = 2       # Decimal precision for coordinate output (mm)
+GCODE_SEPARATOR = ''      # Separator between words of a G-code block
+SIMPLIFY_TOLERANCE = 0.01  # Max deviation (mm) when merging collinear moves
 
 
 # =============================================================================
 # Path Processing
 # =============================================================================
 
-CURVE_PRECISION = 0.1    # mm per interpolation step for curve subdivision
+CURVE_PRECISION = 0.1    # Bézier flattening tolerance (mm)
 CLOSED_PATH_TOLERANCE = 0.01  # Distance threshold to consider a path closed (mm)
 

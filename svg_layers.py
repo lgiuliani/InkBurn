@@ -4,28 +4,36 @@ Layer discovery, visibility checks, and per-layer element filtering
 used by the export pipeline, SVG optimization, and persistence.
 """
 
-from itertools import chain
+from collections.abc import Iterator
 from typing import List
 
+import inkex
 from lxml import etree
 
 from constants import NS, inkscape_qname
 
+_NON_RENDERED_CONTAINERS = (
+    inkex.Defs,
+    inkex.ClipPath,
+    inkex.elements.Mask,
+    inkex.elements.Marker,
+    inkex.elements.Pattern,
+    inkex.elements.Symbol,
+)
+
 
 def list_layers(svg: etree._Element) -> List[etree._Element]:
-    """Get all layers from the SVG document in document order.
+    """Get all layers (including sub-layers) from the SVG document.
 
     Args:
         svg: Root ``<svg>`` element.
 
     Returns:
-        Layers in bottom-to-top visual order
-        (i.e., reversed XML document order).
+        Layers in the order shown by Inkscape's Layers panel, topmost
+        first (i.e. reversed XML document order).
     """
-    layers = svg.xpath(
-        '//svg:g[@inkscape:groupmode="layer"]', namespaces=NS
-    )
-    return list(reversed(layers)) if layers else []
+    layers = svg.xpath('//svg:g[@inkscape:groupmode="layer"]', namespaces=NS)
+    return list(reversed(layers))
 
 
 def get_layer_name(layer: etree._Element) -> str:
@@ -37,15 +45,26 @@ def get_layer_name(layer: etree._Element) -> str:
     Returns:
         Label string, falling back to ``id`` or ``"Unnamed Layer"``.
     """
-    name = layer.get(inkscape_qname("label")) or layer.get("id")
-    return name if name else "Unnamed Layer"
+    return layer.get(inkscape_qname("label")) or layer.get("id") or "Unnamed Layer"
+
+
+def is_layer(elem: etree._Element) -> bool:
+    """Detect Inkscape layer groups.
+
+    Args:
+        elem: An SVG element.
+
+    Returns:
+        True if *elem* is an ``inkscape:groupmode="layer"`` group.
+    """
+    return elem.get(inkscape_qname("groupmode")) == "layer"
 
 
 def is_visible(elem: etree._Element) -> bool:
-    """Check whether an element is visible.
+    """Check whether an element and all its ancestors are rendered.
 
-    Walks up the tree; returns False if any ancestor has
-    ``display:none`` in its style.
+    Delegates to inkex, which honours ``display``, ``visibility`` and
+    ``opacity`` from inline style, presentation attributes and CSS.
 
     Args:
         elem: SVG element.
@@ -53,58 +72,71 @@ def is_visible(elem: etree._Element) -> bool:
     Returns:
         True if the element is displayed.
     """
-    return not any(
-        "display:none" in (e.get("style") or "").replace(" ", "").lower()
-        for e in chain([elem], elem.iterancestors())
-    )
+    return isinstance(elem, inkex.BaseElement) and elem.is_visible()
+
 
 def is_shape_element(elem: etree._Element) -> bool:
-    """Check if an element is a shape that can be exported.
-
-    Excludes groups, images, and elements without a ``path`` attribute.
+    """Check if an element is a drawable, path-convertible shape.
 
     Args:
         elem: SVG element.
 
     Returns:
-        True if the element is a shape.
+        True for shapes (path, rect, circle, …); False for groups,
+        images, text containers, comments and non-SVG nodes.
     """
     return (
-        elem.tag_name != "g"
-        and elem.tag_name != "image"
+        isinstance(elem, inkex.ShapeElement)
+        and not isinstance(elem, (inkex.Group, inkex.Image, inkex.TextElement))
         and hasattr(elem, "path")
     )
 
 
-from collections.abc import Iterator
+def _iter_layer_content(layer: etree._Element) -> Iterator[etree._Element]:
+    """Yield descendants owned by *layer*, in document order.
+
+    Sub-layers, hidden subtrees and non-rendered containers (defs,
+    clip paths, masks, …) are pruned, so every element is attributed to
+    exactly one layer.
+
+    Args:
+        layer: Layer ``<g>`` element.
+
+    Yields:
+        Visible descendant elements belonging to this layer.
+    """
+    for child in layer:
+        if not isinstance(child, inkex.BaseElement):
+            continue
+        if is_layer(child) or isinstance(child, _NON_RENDERED_CONTAINERS):
+            continue
+        if not child.is_visible():
+            continue
+        yield child
+        yield from _iter_layer_content(child)
+
 
 def iter_visible_shapes(layer: etree._Element) -> Iterator[etree._Element]:
+    """Yield visible shapes belonging strictly to this layer.
+
+    Args:
+        layer: Layer ``<g>`` element.
+
+    Yields:
+        Shape elements in document (paint) order.
     """
-    Yield visible shapes belonging strictly to this layer.
+    return (elem for elem in _iter_layer_content(layer) if is_shape_element(elem))
 
-    Nested layers are excluded to prevent geometry
-    ownership leakage across layers.
-    """
-
-    stack = list(layer)
-    while stack:
-        elem = stack.pop(0)
-
-        if is_visible(elem) and is_shape_element(elem):
-            yield elem
-
-        stack.extend(list(elem))
 
 def get_image_elements(layer: etree._Element) -> List[etree._Element]:
-    """Collect all visible ``<image>`` elements in a layer.
+    """Collect visible ``<image>`` elements belonging strictly to a layer.
 
     Args:
         layer: Layer ``<g>`` element.
 
     Returns:
-        List of ``<image>`` elements.
+        List of ``<image>`` elements in document order.
     """
     return [
-        elem for elem in layer.xpath(".//svg:image", namespaces=NS)
-        if is_visible(elem)
+        elem for elem in _iter_layer_content(layer) if isinstance(elem, inkex.Image)
     ]

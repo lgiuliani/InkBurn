@@ -11,6 +11,8 @@ from typing import List, Optional
 
 from inkex.transforms import Vector2d
 
+from constants import CLOSED_PATH_TOLERANCE
+
 
 class PathType(Enum):
     """Whether a path segment forms a closed loop or is open."""
@@ -91,7 +93,7 @@ class PathSegment:
         """Check if path forms a closed loop."""
         if len(self.points) < 3:
             return False
-        return distance(self.start_point, self.end_point) < 0.01
+        return distance(self.start_point, self.end_point) < CLOSED_PATH_TOLERANCE
 
 
 @dataclass(slots=True)
@@ -104,6 +106,8 @@ class GCodeState:
         command: Last emitted G command (``G0`` or ``G1``).
         power: Last emitted S value.
         speed: Last emitted F value.
+        laser: Active laser command (``M3``/``M4``) or ``None`` when off.
+        air: Air-assist state, ``None`` while unknown (controller default).
     """
 
     x: Optional[float] = None
@@ -111,6 +115,8 @@ class GCodeState:
     command: Optional[str] = None
     power: Optional[int] = None
     speed: Optional[int] = None
+    laser: Optional[str] = None
+    air: Optional[bool] = None
 
     def reset(self) -> None:
         """Reset all state values."""
@@ -119,6 +125,8 @@ class GCodeState:
         self.command = None
         self.power = None
         self.speed = None
+        self.laser = None
+        self.air = None
 
 
 @dataclass(slots=True)

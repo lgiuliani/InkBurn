@@ -120,7 +120,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 resolution=spin_resolution.get_value(),
                 kerf_width=spin_kerf.get_value(),
                 laser_mode=chk_laser_mode.get_active(),
-                debug_level=DebugLevel(combo_debug.get_active_id() or "off"),
+                debug_level=DebugLevel(combo_debug.get_active_id() or DebugLevel.WARNING.value),
                 path_optimization=chk_path_opt.get_active(),
                 direction_optimization=chk_dir_opt.get_active(),
                 autolaunch=chk_autolaunch.get_active(),

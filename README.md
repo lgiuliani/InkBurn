@@ -13,7 +13,7 @@
 ### Job Types
 
 **Cut (Contour)**
-- Traces path outlines with configurable offset
+- Traces path outlines (offset / kerf compensation: planned, currently ignored with a warning)
 - Multi-pass support
 - M3 (constant power) or M4 (dynamic power) laser modes
 
@@ -31,16 +31,26 @@
 
 ### G-code Output
 - **GRBL 1.1 compliant** with spec-compliant headers and footers
+- **Units from the document**: SVG user units are converted to millimetres using the
+  document size and `viewBox` (works for mm, px, in… documents)
 - **Layer/job/shape comments** for easy debugging
 - **Power/speed clamping** to prevent exceeding machine limits
-- **Duplicate coordinate suppression** for smaller files
-- **Path optimization** with nearest-neighbor algorithm (~40% travel reduction)
+- **Compact output**:
+  - modal words (G0/G1, F, S) and unchanged coordinates are never repeated
+  - collinear moves with the same power are merged into one move
+  - raster lines merge identical pixels into one move and skip blank margins
+  - with laser mode (`$32=1`) the laser is armed once per job (`M3 S0`/`M4 S0`);
+    travel uses G0, so no M3/M5 toggling per shape
+  - air assist (M8/M9) only switched when it changes
+  - shortest number formatting (`X12.5`, no trailing zeros, no `-0`)
+- **Path optimization** with nearest-neighbor ordering, open-path reversal and
+  closed-loop re-seating on the vertex closest to the laser head
 
 ### Machine Settings
 - Global power/speed limits with automatic clamping
 - Configurable travel speed, resolution, and kerf width
 - INI-based persistence (portable across installations)
-- Debug logging levels (off / minimal / verbose)
+- Debug output levels (critical / warning / info)
 
 ## ⚠️ Development Disclaimer
 
@@ -87,6 +97,9 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 `Extensions > Ink/Burn > Export G-code`
 
 Processes all visible layers and their active jobs, generating a `.nc` file alongside your SVG.
+The document must have been saved once (the G-code is written next to it). The SVG file
+itself is never modified by the export. Sub-layers are processed as layers of their own:
+their shapes are never exported with the parent layer's jobs.
 
 ### 4. Optional: SVG Optimization
 `Extensions > Ink/Burn > Optimize SVG Elements`
@@ -137,7 +150,7 @@ This format is human-readable and version-control friendly.
 ## 🛠️ Requirements
 
 - **Inkscape**: 1.4 or later
-- **Python**: 3.8 or later
+- **Python**: 3.12 or later (bundled with Inkscape 1.4)
 - **Pillow** (optional): For raster jobs only
 
 ## 🤝 Contributing

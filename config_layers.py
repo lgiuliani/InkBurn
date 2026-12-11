@@ -5,14 +5,11 @@ per SVG layer: add/remove/reorder jobs, toggle active state, and
 edit per-job parameters.
 """
 
-import os
-
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 import inkex
-from lxml import etree
 
 from persistence.svg_io import load_layers, save_layers
 from config_core.ui import UIManager
@@ -37,14 +34,7 @@ class LayerConfigDialog(inkex.EffectExtension):
         Gtk.main()
 
         if manager.saved:
-            count = save_layers(layers, elements)
-            if count > 0:
-                etree.ElementTree(self.document.getroot()).write(
-                    self.options.output,
-                    xml_declaration=True,
-                    encoding="utf-8",
-                    pretty_print=True,
-                )
+            save_layers(layers, elements)
 
 
 if __name__ == "__main__":

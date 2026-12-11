@@ -1,0 +1,72 @@
+"""Tests for layer ownership, visibility, units and extraction."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import inkex
+import pytest
+
+from geometry.extractor import PathExtractor
+from geometry.units import document_to_machine
+from raster.processor import _power_runs
+from svg_layers import iter_visible_shapes
+
+SVG = """<svg xmlns="http://www.w3.org/2000/svg"
+  xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+  width="100mm" height="50mm" viewBox="0 0 200 100">
+  <g inkscape:groupmode="layer" id="A">
+    <rect id="a1" x="0" y="0" width="10" height="10"/>
+    <!-- a comment -->
+    <rect id="a2" x="20" y="0" width="10" height="10" display="none"/>
+    <rect id="a3" x="40" y="0" width="10" height="10" style="visibility:hidden"/>
+    <g inkscape:groupmode="layer" id="A_sub">
+      <rect id="s1" x="60" y="0" width="10" height="10"/>
+    </g>
+  </g>
+  <g inkscape:groupmode="layer" id="B">
+    <circle id="b1" cx="50" cy="50" r="5"/>
+    <path id="b2" d="M 0 0 L 10 10"/>
+  </g>
+</svg>"""
+
+
+@pytest.fixture()
+def svg() -> inkex.SvgDocumentElement:
+    """Parsed test document."""
+    return inkex.load_svg(SVG.encode()).getroot()
+
+
+def _ids(layer: inkex.BaseElement) -> list[str]:
+    """Ids of the shapes yielded for a layer."""
+    return [e.get("id") for e in iter_visible_shapes(layer)]
+
+
+def test_sublayer_shapes_not_owned_by_parent(svg: inkex.SvgDocumentElement) -> None:
+    """Sub-layer content belongs only to the sub-layer; hidden shapes are skipped."""
+    assert _ids(svg.getElementById("A")) == ["a1"]
+    assert _ids(svg.getElementById("A_sub")) == ["s1"]
+
+
+def test_units_converted_to_mm(svg: inkex.SvgDocumentElement) -> None:
+    """User units are scaled to mm and Y is flipped."""
+    transform = document_to_machine(svg)
+    point = transform.apply_to_point((200, 0))
+    assert (point.x, point.y) == pytest.approx((100, 50))
+
+
+def test_extractor_cache_never_mixes_layers(svg: inkex.SvgDocumentElement) -> None:
+    """Each element always gets its own geometry, across repeated layer scans."""
+    extractor = PathExtractor(document_to_machine(svg))
+    for _ in range(5):
+        for layer_id in ("A", "B", "A_sub"):
+            for shape in iter_visible_shapes(svg.getElementById(layer_id)):
+                segments = extractor.extract_from_element(shape)
+                assert segments[0].element_id == shape.get("id")
+
+
+def test_power_runs_trim_and_merge() -> None:
+    """Runs of equal power merge; blank margins are dropped."""
+    assert _power_runs([0, 0, 5, 5, 0, 7, 0]) == [(2, 4, 5), (4, 5, 0), (5, 6, 7)]
+    assert _power_runs([0, 0, 0]) == []

@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
-from inkex.transforms import Vector2d
+from inkex.transforms import Transform, Vector2d
 from lxml import etree
 
 from models.job import Job, JobType
@@ -80,9 +80,9 @@ class TestFillPowerColorMapping:
         shape.set("style", "fill:url(#grad)")
 
         bbox = (0.0, 0.0, 10.0, 10.0)
-        dark_power = fill_power(shape, job, Vector2d(0, 10), 10.0, bbox)
-        light_power = fill_power(shape, job, Vector2d(10, 10), 10.0, bbox)
-        mid_power = fill_power(shape, job, Vector2d(5, 10), 10.0, bbox)
+        dark_power = fill_power(shape, job, Vector2d(0, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
+        light_power = fill_power(shape, job, Vector2d(10, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
+        mid_power = fill_power(shape, job, Vector2d(5, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
 
         assert dark_power == pytest.approx(900.0)
         assert light_power == pytest.approx(100.0)
