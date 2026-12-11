@@ -70,3 +70,25 @@ def test_power_runs_trim_and_merge() -> None:
     """Runs of equal power merge; blank margins are dropped."""
     assert _power_runs([0, 0, 5, 5, 0, 7, 0]) == [(2, 4, 5), (4, 5, 0), (5, 6, 7)]
     assert _power_runs([0, 0, 0]) == []
+
+
+def test_viewbox_aspect_ratio_is_centered() -> None:
+    """Default preserveAspectRatio fits and centres a mismatched viewBox."""
+    doc = inkex.load_svg(
+        b'<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" '
+        b'viewBox="0 0 200 200"/>'
+    ).getroot()
+    transform = document_to_machine(doc)
+    top_left = transform.apply_to_point((0, 0))
+    bottom_right = transform.apply_to_point((200, 200))
+    assert (top_left.x, top_left.y) == pytest.approx((25, 50))
+    assert (bottom_right.x, bottom_right.y) == pytest.approx((75, 0))
+
+
+def test_malformed_data_uri_is_skipped() -> None:
+    """A data URI without a comma is logged and skipped, not fatal."""
+    from raster.processor import RasterProcessor
+
+    image = inkex.Image()
+    image.set("href", "data:image/png;base64")
+    assert RasterProcessor()._decode_image(image) is None

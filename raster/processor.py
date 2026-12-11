@@ -189,7 +189,7 @@ class RasterProcessor:
             or ""
         )
         if href.startswith("data:"):
-            _header, data = href.split(",", 1)
+            _header, _comma, data = href.partition(",")
             try:
                 return Image.open(io.BytesIO(base64.b64decode(data)))
             except (ValueError, OSError) as exc:
