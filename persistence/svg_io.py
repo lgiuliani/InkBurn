@@ -10,7 +10,6 @@ from typing import Dict, List, Tuple
 
 from lxml import etree
 
-from constants import inkscape_qname
 from svg_layers import get_layer_name, list_layers, is_visible
 from models.layer import Layer
 
@@ -19,25 +18,12 @@ logger = logging.getLogger(__name__)
 _DATA_JOB_RE = re.compile(r"^data-job-(\d+)$")
 
 
-def _is_layer(elem: etree._Element) -> bool:
-    """Detect Inkscape layer groups.
-
-    Args:
-        elem: An SVG element.
-
-    Returns:
-        True if *elem* is an ``inkscape:groupmode="layer"`` group.
-    """
-    return elem.get(inkscape_qname("groupmode")) == "layer"
-
-
 def load_layers(
     svg_root: etree._Element,
 ) -> Tuple[List[Layer], Dict[str, etree._Element]]:
     """Load all layers and their jobs from an SVG root element.
 
-    Layers are returned in reversed SVG document order to match
-    visual order in Inkscape.
+    Layers are returned topmost first, as listed in Inkscape's Layers panel.
 
     Args:
         svg_root: Root ``<svg>`` element.
@@ -62,7 +48,7 @@ def load_layers(
         )
         layers.append(layer)
         elements[layer_id] = elem
-        
+
     return layers, elements
 
 

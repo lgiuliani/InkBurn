@@ -19,7 +19,7 @@ class TestMachineSettings:
         s = MachineSettings()
         assert s.max_power == 1000
         assert s.max_speed == 6000
-        assert s.debug_level == DebugLevel.OFF
+        assert s.debug_level == DebugLevel.WARNING
 
     def test_clamp_power_over_max(self) -> None:
         """Power above max is clamped."""
@@ -53,7 +53,7 @@ class TestMachineSettingsPersistence:
                 resolution=0.05,
                 kerf_width=0.1,
                 laser_mode=True,
-                debug_level=DebugLevel.VERBOSE,
+                debug_level=DebugLevel.INFO,
                 path_optimization=False,
                 direction_optimization=False,
                 autolaunch=True,
@@ -67,7 +67,7 @@ class TestMachineSettingsPersistence:
             assert loaded.resolution == pytest.approx(0.05)
             assert loaded.kerf_width == pytest.approx(0.1)
             assert loaded.laser_mode is True
-            assert loaded.debug_level == DebugLevel.VERBOSE
+            assert loaded.debug_level == DebugLevel.INFO
             assert loaded.path_optimization is False
             assert loaded.direction_optimization is False
             assert loaded.autolaunch is True

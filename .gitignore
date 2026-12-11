@@ -3,3 +3,6 @@ __pycache__/
 *.py[codz]
 *$py.class
 *.ini
+# Generated G-code (examples are kept)
+*.nc
+!examples/*.nc

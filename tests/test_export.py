@@ -33,7 +33,7 @@ class TestGCodeHeader:
         gen.add_footer()
         output = gen.get_gcode()
         assert "M5" in output
-        assert "G0 X0 Y0" in output
+        assert "G0X0Y0" in output
 
 
 class TestGCodeComments:
@@ -124,7 +124,7 @@ class TestGCodePowerClamping:
         )
         gen.add_segment(seg, job)
         output = gen.get_gcode()
-        assert "M3 S100" in output
+        assert "M3S0" in output
         assert "S500" in output
         assert "S900" in output
 

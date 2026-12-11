@@ -4,11 +4,8 @@ Machine settings are persisted in an INI file and act as defaults and
 upper bounds for per-job values.
 """
 
-import logging
 from dataclasses import dataclass
 from enum import Enum
-
-logger = logging.getLogger(__name__)
 
 
 class DebugLevel(str, Enum):
@@ -59,13 +56,7 @@ class MachineSettings:
         Returns:
             Clamped integer power value.
         """
-        clamped = int(max(0, min(value, self.max_power)))
-        if clamped != int(value):
-            logger.warning(
-                "Power value %.0f clamped to %d (max_power=%d)",
-                value, clamped, self.max_power,
-            )
-        return clamped
+        return round(max(0.0, min(value, float(self.max_power))))
 
     def clamp_speed(self, value: float) -> int:
         """Clamp a speed value to [1, max_speed].
@@ -76,10 +67,4 @@ class MachineSettings:
         Returns:
             Clamped integer speed value.
         """
-        clamped = int(max(1, min(value, self.max_speed)))
-        if clamped != int(value):
-            logger.warning(
-                "Speed value %.0f clamped to %d (max_speed=%d)",
-                value, clamped, self.max_speed,
-            )
-        return clamped
+        return round(max(1.0, min(value, float(self.max_speed))))

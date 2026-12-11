@@ -1,21 +1,28 @@
-#!raster/processor.py
 """Raster image processing for InkBurn extension.
 
-Converts embedded SVG ``<image>`` elements to scan-line G-code by:
-1. Decoding the image data (base64 or file reference).
+Converts embedded SVG ``<image>`` elements to scan-line path segments by:
+
+1. Decoding the image data (base64 data URI or file reference).
 2. Converting to grayscale via PIL.
-3. Resampling at the requested DPI.
-4. Producing scan lines where pixel intensity maps linearly to laser
-   power (white → power_min, black → power_max).
+3. Resampling so that one output dot equals ``25.4 / dpi`` millimetres
+   on the machine, whatever the document units or element transforms.
+4. Producing boustrophedon scan lines where pixel intensity maps
+   linearly to laser power (white → ``power_min``, black → ``power_max``).
+
+Runs of identical power are merged and blank (zero power) margins are
+trimmed so that the generated G-code only contains meaningful moves.
 """
 
 import base64
 import io
 import logging
+import math
+from dataclasses import dataclass
+from collections.abc import Callable, Iterator
 from typing import List, Optional, Tuple
 
+from inkex import Image as SvgImage
 from inkex.transforms import Transform, Vector2d
-from lxml import etree
 
 from models.job import Job
 from models.path import PathSegment, PathType
@@ -28,13 +35,50 @@ except ImportError:  # pragma: no cover
     Image = None  # type: ignore[assignment, misc]
     logger.warning("Pillow (PIL) not available — raster jobs will be skipped")
 
+PowerLookup = Callable[[int, int], int]
+
+
+@dataclass(frozen=True, slots=True)
+class _ImageGeometry:
+    """Placement of an image in its own user space.
+
+    Attributes:
+        x: Left edge in element user units.
+        y: Top edge in element user units.
+        width: Width in element user units.
+        height: Height in element user units.
+        cols: Number of output dots along X.
+        rows: Number of output dots along Y.
+    """
+
+    x: float
+    y: float
+    width: float
+    height: float
+    cols: int
+    rows: int
+
+    def point(self, col_edge: float, row_center: float) -> Tuple[float, float]:
+        """Return the user-space point at a fractional dot position.
+
+        Args:
+            col_edge: Position along X in dots (0 … cols).
+            row_center: Position along Y in dots (0 … rows).
+
+        Returns:
+            ``(x, y)`` in element user units.
+        """
+        return (
+            self.x + col_edge * self.width / self.cols,
+            self.y + row_center * self.height / self.rows,
+        )
+
 
 class RasterProcessor:
     """Processes ``<image>`` SVG elements into scan-line path segments.
 
     Each scan line is a ``PathSegment`` with ``powers`` set (one value per
-    point, aligned with ``points``).  ``GCodeGenerator.add_segment`` clamps
-    powers through ``MachineSettings``.
+    point; ``powers[i]`` is the power of the move ending at ``points[i]``).
 
     Attributes:
         dpi: Output resolution in dots per inch.
@@ -53,20 +97,19 @@ class RasterProcessor:
 
     def process_image_element(
         self,
-        element: etree._Element,
-        viewbox_height: float,
+        element: SvgImage,
+        machine_transform: Transform,
         job: Job,
     ) -> List[PathSegment]:
-        """Convert an ``<image>`` element to scan-line segments with per-point power.
+        """Convert an ``<image>`` element to scan-line segments.
 
         Args:
             element: SVG ``<image>`` element.
-            viewbox_height: SVG viewbox height for Y-axis flip.
+            machine_transform: Document user units → machine millimetres.
             job: Job supplying ``power_min`` / ``power_max``.
 
         Returns:
-            One open ``PathSegment`` per scan line, with ``powers`` parallel
-            to ``points`` (S values before machine clamping).
+            One open ``PathSegment`` per non-blank scan line run.
         """
         if Image is None:
             logger.error("Pillow not installed — cannot process raster job")
@@ -76,47 +119,71 @@ class RasterProcessor:
         if img is None:
             return []
 
-        x_offset = float(element.get("x", "0"))
-        y_offset = float(element.get("y", "0"))
-        img_width = float(element.get("width", str(img.width)))
-        img_height = float(element.get("height", str(img.height)))
+        if min(_length_or(element, "width", 1.0), _length_or(element, "height", 1.0)) <= 0:
+            logger.warning("Image %s has a zero size; skipped", element.get("id"))
+            return []
 
-        transform = Transform(element.composed_transform())
-
-        mm_per_dot = 25.4 / self.dpi
-        cols = max(1, int(img_width / mm_per_dot))
-        rows = max(1, int(img_height / mm_per_dot))
-
-        gray = img.convert("L").resize((cols, rows), Image.LANCZOS)
+        transform = machine_transform @ element.composed_transform()
+        geometry = self._geometry(element, img.width, img.height, transform)
+        gray = img.convert("L").resize((geometry.cols, geometry.rows), Image.LANCZOS)
         pixels = gray.load()
 
-        return self._scan_lines(
-            pixels=pixels,
-            cols=cols,
-            rows=rows,
-            mm_per_dot=mm_per_dot,
-            x_offset=x_offset,
-            y_offset=y_offset,
-            viewbox_height=viewbox_height,
-            transform=transform,
-            power_min=job.power_min,
-            power_range=job.power_max - job.power_min,
+        power_range = job.power_max - job.power_min
+        return list(
+            self._scan_lines(
+                geometry,
+                transform,
+                lambda col, row: self._pixel_to_power(
+                    pixels[col, row], job.power_min, power_range
+                ),
+            )
         )
 
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
 
-    def _decode_image(
-        self, element: etree._Element
-    ) -> "Optional[Image.Image]":
+    def _geometry(
+        self,
+        element: SvgImage,
+        pixel_width: int,
+        pixel_height: int,
+        transform: Transform,
+    ) -> _ImageGeometry:
+        """Compute placement and output dot grid of an image.
+
+        Args:
+            element: SVG ``<image>`` element.
+            pixel_width: Source bitmap width in pixels.
+            pixel_height: Source bitmap height in pixels.
+            transform: Element user units → machine millimetres.
+
+        Returns:
+            Image geometry with dot counts matching the requested DPI.
+        """
+        width = _length_or(element, "width", float(pixel_width))
+        height = _length_or(element, "height", float(pixel_height))
+        mm_per_dot = 25.4 / self.dpi
+        scale_x = math.hypot(transform.a, transform.b)
+        scale_y = math.hypot(transform.c, transform.d)
+        return _ImageGeometry(
+            x=element.to_dimensionless(element.get("x", "0")),
+            y=element.to_dimensionless(element.get("y", "0")),
+            width=width,
+            height=height,
+            cols=max(1, round(width * scale_x / mm_per_dot)),
+            rows=max(1, round(height * scale_y / mm_per_dot)),
+        )
+
+    def _decode_image(self, element: SvgImage) -> "Optional[Image.Image]":
         """Decode an ``<image>`` element's href to a PIL Image.
 
         Args:
             element: SVG ``<image>`` element.
 
         Returns:
-            PIL Image instance, or ``None`` on failure.
+            PIL Image instance, or ``None`` when the data cannot be read
+            (the reason is logged).
         """
         href = (
             element.get("{http://www.w3.org/1999/xlink}href")
@@ -124,18 +191,22 @@ class RasterProcessor:
             or ""
         )
         if href.startswith("data:"):
+            _header, _comma, data = href.partition(",")
             try:
-                _header, data = href.split(",", 1)
                 return Image.open(io.BytesIO(base64.b64decode(data)))
-            except Exception:
-                logger.error("Failed to decode inline image data")
+            except (ValueError, OSError) as exc:
+                logger.error(
+                    "Failed to decode inline image %s: %s", element.get("id"), exc
+                )
                 return None
         if href:
+            path = href.removeprefix("file://")
             try:
-                return Image.open(href)
-            except Exception:
-                logger.error("Failed to open image file: %s", href)
+                return Image.open(path)
+            except OSError as exc:
+                logger.error("Failed to open image file %s: %s", path, exc)
                 return None
+        logger.warning("Image %s has no href; skipped", element.get("id"))
         return None
 
     def _pixel_to_power(
@@ -157,138 +228,97 @@ class RasterProcessor:
 
     def _scan_lines(
         self,
-        pixels: object,
-        cols: int,
-        rows: int,
-        mm_per_dot: float,
-        x_offset: float,
-        y_offset: float,
-        viewbox_height: float,
+        geometry: _ImageGeometry,
         transform: Transform,
-        power_min: float,
-        power_range: float,
-    ) -> List[PathSegment]:
-        """Generate scan-line segments in the configured direction.
+        power_at: PowerLookup,
+    ) -> Iterator[PathSegment]:
+        """Generate boustrophedon scan-line segments.
 
         Horizontal mode iterates over rows as the outer loop; vertical
-        mode iterates over columns.  The inner loop alternates direction
-        (boustrophedon) to minimise travel between lines.
+        mode iterates over columns. Every other line is reversed to
+        minimise travel between lines.
 
         Args:
-            pixels: PIL pixel-access object (``image.load()``).
-            cols: Number of pixel columns.
-            rows: Number of pixel rows.
-            mm_per_dot: Physical size of one pixel in mm.
-            x_offset: Image X position in SVG user units.
-            y_offset: Image Y position in SVG user units.
-            viewbox_height: SVG viewbox height for Y-axis flip.
-            transform: Composed element transform.
-            power_min: Minimum laser power.
-            power_range: ``power_max`` minus ``power_min``.
+            geometry: Image placement and dot grid.
+            transform: Element user units → machine millimetres.
+            power_at: Callable returning the S value of dot ``(col, row)``.
 
-        Returns:
+        Yields:
             Segments with ``powers`` set (one S value per vertex).
         """
-        is_horizontal = (self.direction == "horizontal")
-        outer_count = rows if is_horizontal else cols
-        inner_count = cols if is_horizontal else rows
-
-        results: List[PathSegment] = []
+        horizontal = self.direction == "horizontal"
+        outer_count = geometry.rows if horizontal else geometry.cols
+        inner_count = geometry.cols if horizontal else geometry.rows
 
         for outer in range(outer_count):
-            reversed_pass = (outer % 2 != 0)
-            pixel_indices = (
-                list(reversed(range(inner_count)))
-                if reversed_pass
-                else list(range(inner_count))
+            line_powers = [
+                power_at(inner, outer) if horizontal else power_at(outer, inner)
+                for inner in range(inner_count)
+            ]
+            runs = _power_runs(line_powers)
+            if not runs:
+                continue
+            if outer % 2:
+                runs = [(end, start, power) for start, end, power in reversed(runs)]
+
+            edges = [runs[0][0], *(end for _start, end, _power in runs)]
+            points = [
+                Vector2d(
+                    transform.apply_to_point(
+                        geometry.point(edge, outer + 0.5)
+                        if horizontal
+                        else geometry.point(outer + 0.5, edge)
+                    )
+                )
+                for edge in edges
+            ]
+            powers = [0.0, *(float(power) for _start, _end, power in runs)]
+
+            yield PathSegment(
+                points=points,
+                element_id="raster",
+                element_type="raster",
+                path_type=PathType.OPEN,
+                powers=powers,
             )
 
-            points: List[Vector2d] = []
-            powers: List[int] = []
 
-            for step, inner in enumerate(pixel_indices):
-                col = inner if is_horizontal else outer
-                row = outer if is_horizontal else inner
+def _length_or(element: SvgImage, name: str, default: float) -> float:
+    """Read a length attribute in user units, or *default* when absent.
 
-                if step == 0:
-                    # Leading edge before the first pixel (rapid target).
-                    # Forward → left edge of pixel 0.
-                    # Reverse → right edge of pixel n-1.
-                    sx, sy = self._pixel_edge(
-                        col, row, mm_per_dot, x_offset, y_offset,
-                        is_horizontal, entering=True, reversed_pass=reversed_pass,
-                    )
-                    tx, ty = transform.apply_to_point((sx, sy))
-                    points.append(Vector2d(tx, viewbox_height - ty))
-                    powers.append(0)
+    Args:
+        element: SVG element.
+        name: Attribute name.
+        default: Value used when the attribute is missing.
 
-                # Trailing edge of this pixel (G1 destination).
-                # Forward → right edge of pixel.
-                # Reverse → left edge of pixel.
-                sx, sy = self._pixel_edge(
-                    col, row, mm_per_dot, x_offset, y_offset,
-                    is_horizontal, entering=False, reversed_pass=reversed_pass,
-                )
-                tx, ty = transform.apply_to_point((sx, sy))
-                points.append(Vector2d(tx, viewbox_height - ty))
-                powers.append(
-                    self._pixel_to_power(pixels[col, row], power_min, power_range)
-                )
+    Returns:
+        Length in user units (an explicit ``0`` is kept).
+    """
+    value = element.get(name)
+    return default if value is None else element.to_dimensionless(value)
 
-            if len(points) >= 2 and max(powers) > int(power_min):
-                results.append(
-                    PathSegment(
-                        points=points,
-                        element_id="raster",
-                        element_type="raster",
-                        path_type=PathType.OPEN,
-                        powers=[float(p) for p in powers],
-                    ),
-                )
 
-        return results
+def _power_runs(line_powers: List[int]) -> List[Tuple[int, int, int]]:
+    """Group a scan line into runs of identical power.
 
-    @staticmethod
-    def _pixel_edge(
-        col: int,
-        row: int,
-        mm_per_dot: float,
-        x_offset: float,
-        y_offset: float,
-        is_horizontal: bool,
-        entering: bool,
-        reversed_pass: bool,
-    ) -> Tuple[float, float]:
-        """Return the physical coordinate of a pixel edge.
+    Leading and trailing zero-power runs are dropped since they would only
+    move the head with the laser off.
 
-        For the scan axis (X in horizontal, Y in vertical):
-        - ``entering=True``  → the edge the beam enters from.
-        - ``entering=False`` → the edge the beam exits toward.
+    Args:
+        line_powers: S value of each dot along the scan line.
 
-        Forward pass enters from the left/top edge, exits right/bottom.
-        Reversed pass enters from the right/bottom edge, exits left/top.
-
-        Args:
-            col: Pixel column index.
-            row: Pixel row index.
-            mm_per_dot: Pixel pitch in mm.
-            x_offset: Image X origin in SVG units.
-            y_offset: Image Y origin in SVG units.
-            is_horizontal: Whether the scan axis is X.
-            entering: True for the entry edge, False for the exit edge.
-            reversed_pass: Whether this pass runs in reverse.
-
-        Returns:
-            ``(sx, sy)`` coordinate pair.
-        """
-        # For the scan axis, pick left (col*d) or right ((col+1)*d) edge.
-        # Forward enter / Reverse exit  → left  edge = col * d
-        # Forward exit  / Reverse enter → right edge = (col + 1) * d
-        use_right = (entering == reversed_pass)
-        if is_horizontal:
-            sx = x_offset + (col + (1 if use_right else 0)) * mm_per_dot
-            sy = y_offset + row * mm_per_dot
-        else:
-            sx = x_offset + col * mm_per_dot
-            sy = y_offset + (row + (1 if use_right else 0)) * mm_per_dot
-        return sx, sy
+    Returns:
+        ``(start_edge, end_edge, power)`` tuples in dot units, in scan order.
+        Empty when the whole line is blank.
+    """
+    runs: List[Tuple[int, int, int]] = []
+    start = 0
+    for idx in range(1, len(line_powers) + 1):
+        if idx == len(line_powers) or line_powers[idx] != line_powers[start]:
+            runs.append((start, idx, line_powers[start]))
+            start = idx
+    while runs and runs[0][2] <= 0:
+        runs.pop(0)
+    while runs and runs[-1][2] <= 0:
+        runs.pop()
+    return runs
