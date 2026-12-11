@@ -202,13 +202,15 @@ class GCodeGenerator:
     def set_air_assist(self, enabled: bool) -> None:
         """Switch air assist (M8/M9) only when its state changes.
 
+        The first request is always written, since the controller state
+        is unknown at program start.
+
         Args:
             enabled: Desired air-assist state.
         """
         if self._state.air is enabled:
             return
-        if enabled or self._state.air is not None:
-            self._emit("M8" if enabled else "M9")
+        self._emit("M8" if enabled else "M9")
         self._state.air = enabled
 
     # ------------------------------------------------------------------

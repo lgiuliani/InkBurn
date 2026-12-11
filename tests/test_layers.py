@@ -21,6 +21,10 @@ SVG = """<svg xmlns="http://www.w3.org/2000/svg"
     <!-- a comment -->
     <rect id="a2" x="20" y="0" width="10" height="10" display="none"/>
     <rect id="a3" x="40" y="0" width="10" height="10" style="visibility:hidden"/>
+    <g id="hg" style="visibility:hidden">
+      <rect id="a4" x="0" y="20" width="5" height="5" style="visibility:visible"/>
+      <rect id="a5" x="10" y="20" width="5" height="5"/>
+    </g>
     <g inkscape:groupmode="layer" id="A_sub">
       <rect id="s1" x="60" y="0" width="10" height="10"/>
     </g>
@@ -45,7 +49,7 @@ def _ids(layer: inkex.BaseElement) -> list[str]:
 
 def test_sublayer_shapes_not_owned_by_parent(svg: inkex.SvgDocumentElement) -> None:
     """Sub-layer content belongs only to the sub-layer; hidden shapes are skipped."""
-    assert _ids(svg.getElementById("A")) == ["a1"]
+    assert _ids(svg.getElementById("A")) == ["a1", "a4"]
     assert _ids(svg.getElementById("A_sub")) == ["s1"]
 
 

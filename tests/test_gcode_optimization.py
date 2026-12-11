@@ -104,6 +104,15 @@ class TestLaserToggling:
         assert lines.count("M8") == 1
         assert lines.count("M9") == 1
 
+    def test_air_assist_off_enforced_on_first_job(self) -> None:
+        """A first job without air assist writes M9 (controller state unknown)."""
+        gen = GCodeGenerator()
+        job = Job.create_default(JobType.CUT)
+        job.air_assist = False
+        gen.add_job([_segment([(0, 0), (1, 0)])], job, 0)
+        gen.add_footer()
+        assert _lines(gen).count("M9") == 1
+
     def test_mode_switch_without_m5(self) -> None:
         """Changing from M3 to M4 re-arms the laser without M5."""
         gen = GCodeGenerator()

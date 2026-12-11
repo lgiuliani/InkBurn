@@ -95,9 +95,11 @@ def is_shape_element(elem: etree._Element) -> bool:
 def _iter_layer_content(layer: etree._Element) -> Iterator[etree._Element]:
     """Yield descendants owned by *layer*, in document order.
 
-    Sub-layers, hidden subtrees and non-rendered containers (defs,
-    clip paths, masks, …) are pruned, so every element is attributed to
-    exactly one layer.
+    Sub-layers, ``display:none`` subtrees and non-rendered containers
+    (defs, clip paths, masks, …) are pruned, so every element is attributed
+    to exactly one layer. Other hidden elements are skipped but their
+    children are still visited, since a descendant may override
+    ``visibility``.
 
     Args:
         layer: Layer ``<g>`` element.
@@ -110,9 +112,10 @@ def _iter_layer_content(layer: etree._Element) -> Iterator[etree._Element]:
             continue
         if is_layer(child) or isinstance(child, _NON_RENDERED_CONTAINERS):
             continue
-        if not child.is_visible():
+        if child.cascaded_style().get("display") == "none":
             continue
-        yield child
+        if child.is_visible():
+            yield child
         yield from _iter_layer_content(child)
 
 
