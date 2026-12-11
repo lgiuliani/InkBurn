@@ -119,6 +119,10 @@ class RasterProcessor:
         if img is None:
             return []
 
+        if min(_length_or(element, "width", 1.0), _length_or(element, "height", 1.0)) <= 0:
+            logger.warning("Image %s has a zero size; skipped", element.get("id"))
+            return []
+
         transform = machine_transform @ element.composed_transform()
         geometry = self._geometry(element, img.width, img.height, transform)
         gray = img.convert("L").resize((geometry.cols, geometry.rows), Image.LANCZOS)
@@ -157,10 +161,8 @@ class RasterProcessor:
         Returns:
             Image geometry with dot counts matching the requested DPI.
         """
-        width = element.to_dimensionless(element.get("width")) or float(pixel_width)
-        height = (
-            element.to_dimensionless(element.get("height")) or float(pixel_height)
-        )
+        width = _length_or(element, "width", float(pixel_width))
+        height = _length_or(element, "height", float(pixel_height))
         mm_per_dot = 25.4 / self.dpi
         scale_x = math.hypot(transform.a, transform.b)
         scale_y = math.hypot(transform.c, transform.d)
@@ -279,6 +281,21 @@ class RasterProcessor:
                 path_type=PathType.OPEN,
                 powers=powers,
             )
+
+
+def _length_or(element: SvgImage, name: str, default: float) -> float:
+    """Read a length attribute in user units, or *default* when absent.
+
+    Args:
+        element: SVG element.
+        name: Attribute name.
+        default: Value used when the attribute is missing.
+
+    Returns:
+        Length in user units (an explicit ``0`` is kept).
+    """
+    value = element.get(name)
+    return default if value is None else element.to_dimensionless(value)
 
 
 def _power_runs(line_powers: List[int]) -> List[Tuple[int, int, int]]:

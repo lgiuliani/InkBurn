@@ -96,3 +96,16 @@ def test_malformed_data_uri_is_skipped() -> None:
     image = inkex.Image()
     image.set("href", "data:image/png;base64")
     assert RasterProcessor()._decode_image(image) is None
+
+
+def test_zero_size_image_is_skipped() -> None:
+    """An image with an explicit zero width produces no raster lines."""
+    from models.job import Job, JobType
+    from raster.processor import RasterProcessor
+
+    image = inkex.Image()
+    image.set("width", "0")
+    image.set("height", "10")
+    image.set("href", "data:image/png;base64,AAAA")
+    job = Job.create_default(JobType.RASTER)
+    assert RasterProcessor().process_image_element(image, inkex.Transform(), job) == []
