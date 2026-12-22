@@ -54,6 +54,17 @@ class TestJobSerialization:
         assert restored.params["direction"] == "vertical"
         assert restored.laser_mode == LaserMode.M4
 
+    def test_new_fill_job_uses_m4(self) -> None:
+        """A new fill job defaults to dynamic power; a cut stays on M3."""
+        assert Job.create_default(JobType.FILL).laser_mode is LaserMode.M4
+        assert Job.create_default(JobType.CUT).laser_mode is LaserMode.M3
+
+    @pytest.mark.parametrize("saved", [{"laser_mode": "M3"}, {}])
+    def test_saved_fill_job_keeps_m3(self, saved: dict[str, str]) -> None:
+        """Stored fill jobs stay on M3, even without an explicit mode."""
+        job = Job.from_json(json.dumps({"type": "fill", **saved}))
+        assert job.laser_mode is LaserMode.M3
+
     def test_uuid_generation(self) -> None:
         """Each new job gets a unique UUID."""
         j1 = Job.create_default(JobType.CUT)

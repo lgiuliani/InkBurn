@@ -3,11 +3,12 @@
 import sys
 import os
 import tempfile
+from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
 
-from models.machine import DebugLevel, MachineSettings
+from models.machine import AirCommand, DebugLevel, MachineSettings
 from persistence.preferences import load_machine_settings, save_machine_settings
 
 
@@ -78,3 +79,22 @@ class TestMachineSettingsPersistence:
         """Missing INI file produces default settings."""
         settings = load_machine_settings(path="/nonexistent/path.ini")
         assert settings.max_power == 1000
+
+    @pytest.mark.parametrize("command", list(AirCommand))
+    def test_air_command_round_trip(
+        self, tmp_path: Path, command: AirCommand
+    ) -> None:
+        """Every air command survives a save and load cycle."""
+        path = str(tmp_path / "inkburn.ini")
+        save_machine_settings(MachineSettings(air_command=command), path=path)
+        assert load_machine_settings(path=path).air_command is command
+
+    def test_old_file_without_air_command(self, tmp_path: Path) -> None:
+        """A file written before the setting existed loads and uses M7."""
+        path = tmp_path / "inkburn.ini"
+        path.write_text(
+            "[InkBurn]\nmax_power = 800\nlaser_mode = true\n", encoding="utf-8"
+        )
+        settings = load_machine_settings(path=str(path))
+        assert settings.max_power == 800
+        assert settings.air_command is AirCommand.M7

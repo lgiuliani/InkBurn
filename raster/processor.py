@@ -3,7 +3,8 @@
 Converts embedded SVG ``<image>`` elements to scan-line path segments by:
 
 1. Decoding the image data (base64 data URI or file reference).
-2. Converting to grayscale via PIL.
+2. Laying it on white (transparent pixels do not burn), then converting to
+   grayscale via PIL.
 3. Resampling so that one output dot equals ``25.4 / dpi`` millimetres
    on the machine, whatever the document units or element transforms.
 4. Producing boustrophedon scan lines where pixel intensity maps
@@ -125,7 +126,9 @@ class RasterProcessor:
 
         transform = machine_transform @ element.composed_transform()
         geometry = self._geometry(element, img.width, img.height, transform)
-        gray = img.convert("L").resize((geometry.cols, geometry.rows), Image.LANCZOS)
+        gray = _to_grayscale(img).resize(
+            (geometry.cols, geometry.rows), Image.LANCZOS
+        )
         pixels = gray.load()
 
         power_range = job.power_max - job.power_min
@@ -281,6 +284,22 @@ class RasterProcessor:
                 path_type=PathType.OPEN,
                 powers=powers,
             )
+
+
+def _to_grayscale(img: "Image.Image") -> "Image.Image":
+    """Convert a bitmap to grayscale as it looks on a white background.
+
+    Args:
+        img: Decoded bitmap in any mode, palettes included.
+
+    Returns:
+        Mode ``"L"`` image where transparent pixels are white.
+    """
+    if not img.has_transparency_data:
+        return img.convert("L")
+    rgba = img.convert("RGBA")
+    background = Image.new("RGBA", rgba.size, "white")
+    return Image.alpha_composite(background, rgba).convert("L")
 
 
 def _length_or(element: SvgImage, name: str, default: float) -> float:

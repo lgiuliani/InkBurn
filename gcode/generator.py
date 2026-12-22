@@ -17,7 +17,7 @@ from inkex.transforms import Vector2d
 from constants import COORD_PRECISION, GCODE_SEPARATOR, SIMPLIFY_TOLERANCE
 from geometry.simplify import simplify_polyline
 from models.job import Job
-from models.machine import MachineSettings
+from models.machine import AirCommand, MachineSettings
 from models.path import GCodeState, PathSegment
 
 logger = logging.getLogger(__name__)
@@ -200,17 +200,19 @@ class GCodeGenerator:
         self._state.power = None
 
     def set_air_assist(self, enabled: bool) -> None:
-        """Switch air assist (M8/M9) only when its state changes.
+        """Switch air assist on or off (M9) only when its state changes.
 
         The first request is always written, since the controller state
-        is unknown at program start.
+        is unknown at program start. Nothing is written when the machine
+        has no air command.
 
         Args:
             enabled: Desired air-assist state.
         """
-        if self._state.air is enabled:
+        command = self.settings.air_command
+        if command is AirCommand.NONE or self._state.air is enabled:
             return
-        self._emit("M8" if enabled else "M9")
+        self._emit(command.value if enabled else "M9")
         self._state.air = enabled
 
     # ------------------------------------------------------------------

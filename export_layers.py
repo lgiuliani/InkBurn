@@ -7,9 +7,10 @@ single ``.nc`` file with GRBL 1.1 compatible G-code next to the SVG.
 
 import logging
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from sys import platform
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 import inkex
 from inkex.transforms import Transform
@@ -27,7 +28,13 @@ from models.path import OptimizationMetrics, PathSegment, PathType
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_layers
 from raster.processor import RasterProcessor
-from svg_layers import get_image_elements, is_visible, iter_visible_shapes
+from svg_layers import (
+    get_image_elements,
+    get_object_name,
+    is_visible,
+    iter_clip_owners,
+    iter_visible_shapes,
+)
 from svg_style import (
     apply_fill_power_to_hatch,
     fill_rule,
@@ -53,6 +60,27 @@ def _open_file(filename: Path) -> None:
     else:
         opener = "open" if platform == "darwin" else "xdg-open"
         subprocess.Popen([opener, str(filename)])
+
+
+def _exported_elements(
+    elem: inkex.Layer, jobs: List[Job]
+) -> Iterator[inkex.BaseElement]:
+    """Yield each object of a layer that at least one job engraves.
+
+    Args:
+        elem: SVG element of the layer.
+        jobs: Active jobs of the layer.
+
+    Yields:
+        Visible shapes and images, once each.
+    """
+    types = {job.type for job in jobs}
+    if types & {JobType.CUT, JobType.FILL}:
+        for shape in iter_visible_shapes(elem):
+            if JobType.CUT in types or has_visible_fill(shape):
+                yield shape
+    if JobType.RASTER in types:
+        yield from get_image_elements(elem)
 
 
 class ExportGCode(inkex.OutputExtension):
@@ -131,6 +159,7 @@ class ExportGCode(inkex.OutputExtension):
     ) -> None:
         """Process all active jobs for a single layer."""
         self._extractor.clear_cache()
+        self._warn_ignored_clips(layer, elem)
         for idx, job in enumerate(layer.active_jobs()):
             match job.type:
                 case JobType.CUT:
@@ -142,6 +171,26 @@ class ExportGCode(inkex.OutputExtension):
             if segments:
                 self._generator.add_comment(f"Layer: {layer.label}")
                 self._generator.add_job(segments, job, idx)
+
+    def _warn_ignored_clips(self, layer: Layer, elem: inkex.Layer) -> None:
+        """Warn once per clip or mask that the active jobs will ignore.
+
+        Args:
+            layer: Layer about to be exported.
+            elem: SVG element of the layer.
+        """
+        clipped: Dict[inkex.BaseElement, List[str]] = {}
+        for exported in _exported_elements(elem, layer.active_jobs()):
+            for owner in iter_clip_owners(exported):
+                clipped.setdefault(owner, []).append(get_object_name(exported))
+        for owner, names in clipped.items():
+            debug_output(
+                self._settings,
+                f"Layer '{layer.label}': the clip or mask set on "
+                f"'{get_object_name(owner)}' is ignored; engraved in full: "
+                f"{', '.join(names)}.",
+                DebugLevel.WARNING,
+            )
 
     def _cut_segments(
         self,

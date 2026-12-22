@@ -4,12 +4,13 @@ import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import pytest
 from inkex.transforms import Vector2d
 
 from gcode.generator import GCodeGenerator
 from models.job import Job, JobType
 from models.layer import Layer
-from models.machine import MachineSettings
+from models.machine import AirCommand, MachineSettings
 from models.path import PathSegment, PathType
 
 
@@ -124,7 +125,7 @@ class TestGCodePowerClamping:
         )
         gen.add_segment(seg, job)
         output = gen.get_gcode()
-        assert "M3S0" in output
+        assert "M4S0" in output
         assert "S500" in output
         assert "S900" in output
 
@@ -169,3 +170,37 @@ class TestGCodeDuplicateSuppression:
             element_type="path",
         )
         assert gen.get_gcode().strip() == ""
+
+
+class TestAirAssist:
+    """Air-assist command selection."""
+
+    def _air_lines(self, settings: MachineSettings) -> list[str]:
+        """Coolant blocks of a program with one air-assisted job."""
+        gen = GCodeGenerator(settings)
+        segment = PathSegment(
+            points=[Vector2d(0, 0), Vector2d(10, 0)],
+            element_id="test",
+            element_type="path",
+        )
+        gen.add_job([segment], Job(air_assist=True), 0)
+        gen.add_footer()
+        return [l for l in gen.get_gcode().splitlines() if l in ("M7", "M8", "M9")]
+
+    def test_default_is_m7(self) -> None:
+        """The Sculpfun S10 air relay answers to M7."""
+        assert self._air_lines(MachineSettings()) == ["M7", "M9"]
+
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            (AirCommand.M7, ["M7", "M9"]),
+            (AirCommand.M8, ["M8", "M9"]),
+            (AirCommand.NONE, []),
+        ],
+    )
+    def test_configured_command(
+        self, command: AirCommand, expected: list[str]
+    ) -> None:
+        """The configured command is emitted, or no air command at all."""
+        assert self._air_lines(MachineSettings(air_command=command)) == expected

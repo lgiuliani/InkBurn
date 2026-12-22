@@ -94,14 +94,14 @@ class TestLaserToggling:
         assert lines.index("M5") < lines.index("G0X20")
 
     def test_air_assist_switched_only_on_change(self) -> None:
-        """M8 is written once for consecutive jobs with air assist."""
+        """M7 is written once for consecutive jobs with air assist."""
         gen = GCodeGenerator()
         job = Job.create_default(JobType.CUT)
         gen.add_job([_segment([(0, 0), (1, 0)])], job, 0)
         gen.add_job([_segment([(2, 0), (3, 0)])], job, 1)
         gen.add_footer()
         lines = _lines(gen)
-        assert lines.count("M8") == 1
+        assert lines.count("M7") == 1
         assert lines.count("M9") == 1
 
     def test_air_assist_off_enforced_on_first_job(self) -> None:

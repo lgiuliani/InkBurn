@@ -9,7 +9,7 @@ import logging
 import os
 from typing import Optional
 
-from models.machine import DebugLevel, MachineSettings
+from models.machine import AirCommand, DebugLevel, MachineSettings
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,7 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         resolution=cfg.getfloat("resolution", fallback=0.1),
         kerf_width=cfg.getfloat("kerf_width", fallback=0.0),
         laser_mode=cfg.getboolean("laser_mode", fallback=True),
+        air_command=AirCommand(cfg.get("air_command", fallback="M7")),
         debug_level=DebugLevel(cfg.get("debug_level", fallback="warning")),
         path_optimization=cfg.getboolean("path_optimization", fallback=True),
         direction_optimization=cfg.getboolean("direction_optimization", fallback=True),
@@ -78,6 +79,7 @@ def save_machine_settings(
         "resolution": str(settings.resolution),
         "kerf_width": str(settings.kerf_width),
         "laser_mode": str(settings.laser_mode).lower(),
+        "air_command": settings.air_command.value,
         "debug_level": settings.debug_level.value,
         "path_optimization": str(settings.path_optimization).lower(),
         "direction_optimization": str(settings.direction_optimization).lower(),

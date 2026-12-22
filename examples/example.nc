@@ -5,7 +5,7 @@ G21
 G90
 ; Layer: Layer 3 - With Inactive Job
 ; Job: cut 0 (id=550e8400-e29b-41d4-a716-446655440004)
-M8
+M7
 ; Pass 1/2
 ; Shape: path#path1
 G0X50Y67

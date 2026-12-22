@@ -1,10 +1,16 @@
 """Tests for raster power interpolation."""
 
+import base64
+import io
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import inkex
 import pytest
+from PIL import Image as PilImage
+
+from models.job import Job, JobType
 
 try:
     from raster.processor import RasterProcessor
@@ -62,3 +68,73 @@ class TestRasterPowerInterpolation:
         ]
         for i in range(len(powers) - 1):
             assert powers[i] <= powers[i + 1]
+
+
+def _raster_powers(image: PilImage.Image, **save_options: object) -> list[float]:
+    """Engrave a bitmap one dot per pixel and return the power of each dot.
+
+    Args:
+        image: Single-row source bitmap.
+        **save_options: Extra options of the PNG encoder.
+
+    Returns:
+        S value of each dot, with ``power_min=100`` and ``power_max=900``.
+    """
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", **save_options)
+    element = inkex.Image()
+    element.set("width", str(image.width))
+    element.set("height", str(image.height))
+    data = base64.b64encode(buffer.getvalue()).decode()
+    element.set("href", f"data:image/png;base64,{data}")
+    job = Job(type=JobType.RASTER, power_min=100.0, power_max=900.0)
+    (line,) = RasterProcessor(dpi=254).process_image_element(
+        element, inkex.Transform(scale=0.1), job
+    )
+    powers: list[float] = []
+    for start, end, power in zip(line.points, line.points[1:], line.powers[1:]):
+        powers += [power] * round((end.x - start.x) / 0.1)
+    return powers
+
+
+class TestRasterTransparency:
+    """Transparent pixels are engraved as if laid on white."""
+
+    def test_rgba(self) -> None:
+        """Transparent, half-transparent and opaque black pixels."""
+        image = PilImage.new("RGBA", (3, 1), (0, 0, 0, 0))
+        image.putpixel((1, 0), (0, 0, 0, 128))
+        image.putpixel((2, 0), (0, 0, 0, 255))
+        clear, half, black = _raster_powers(image)
+        assert clear == 100
+        assert half == pytest.approx(500, abs=5)
+        assert black == 900
+
+    def test_gray_with_alpha(self) -> None:
+        """A grayscale image with an alpha channel."""
+        image = PilImage.new("LA", (2, 1), (0, 0))
+        image.putpixel((1, 0), (0, 255))
+        assert _raster_powers(image) == [100, 900]
+
+    def test_palette_with_transparent_index(self) -> None:
+        """A palette image where one black entry is transparent."""
+        image = PilImage.new("P", (2, 1), 0)
+        image.putpalette([0, 0, 0, 0, 0, 0])
+        image.putpixel((1, 0), 1)
+        assert _raster_powers(image, transparency=0) == [100, 900]
+
+    def test_palette_with_alpha_table(self) -> None:
+        """A palette image with one alpha value per entry."""
+        image = PilImage.new("P", (3, 1), 0)
+        image.putpalette([0, 0, 0] * 3)
+        image.putpixel((1, 0), 1)
+        image.putpixel((2, 0), 2)
+        clear, half, black = _raster_powers(image, transparency=bytes([0, 128, 255]))
+        assert (clear, black) == (100, 900)
+        assert half == pytest.approx(500, abs=5)
+
+    def test_opaque_image_is_unchanged(self) -> None:
+        """An opaque image keeps its white-to-black power mapping."""
+        image = PilImage.new("RGB", (2, 1), "white")
+        image.putpixel((1, 0), (0, 0, 0))
+        assert _raster_powers(image) == [100, 900]

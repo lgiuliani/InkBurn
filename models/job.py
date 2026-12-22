@@ -245,7 +245,7 @@ class Job:
             New Job instance with default parameters.
         """
         params = _default_params_for_type(job_type).copy()
-        laser_mode = LaserMode.M4 if job_type == JobType.RASTER else LaserMode.M3
+        laser_mode = LaserMode.M3 if job_type == JobType.CUT else LaserMode.M4
         return cls(type=job_type, laser_mode=laser_mode, params=params)
 
     def get_summary(self) -> str:

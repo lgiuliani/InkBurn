@@ -16,6 +16,14 @@ class DebugLevel(str, Enum):
     INFO = "info"
 
 
+class AirCommand(str, Enum):
+    """G-code word that switches the air assist on (``M9`` switches it off)."""
+
+    M7 = "M7"
+    M8 = "M8"
+    NONE = "none"
+
+
 @dataclass(slots=True)
 class MachineSettings:
     """Machine-level configuration.
@@ -30,6 +38,7 @@ class MachineSettings:
         resolution: Minimum positioning resolution in mm.
         kerf_width: Laser kerf width in mm (for offset compensation).
         laser_mode: Whether $32=1 laser mode is enabled.
+        air_command: Air-assist command, or ``NONE`` to never emit one.
         debug_level: Logging verbosity.
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
@@ -42,6 +51,7 @@ class MachineSettings:
     resolution: float = 0.1
     kerf_width: float = 0.0
     laser_mode: bool = True
+    air_command: AirCommand = AirCommand.M7
     debug_level: DebugLevel = DebugLevel.WARNING
     path_optimization: bool = True
     direction_optimization: bool = True

@@ -16,16 +16,19 @@
 - Traces path outlines (offset / kerf compensation: planned, currently ignored with a warning)
 - Multi-pass support
 - M3 (constant power) or M4 (dynamic power) laser modes
+- Clips and masks are not applied yet: the object is processed in full and a warning names it
 
 **Fill (Hatching)**
 - Vector scanline hatching for filled areas
 - Solid and gradient fill color → laser power interpolation (white=min, black=max)
 - Configurable angle (0-360°), spacing, and alternating direction
 - Processes closed paths only
+- New jobs use M4 (dynamic power); saved jobs keep their mode
 
 **Raster (Image Engraving)**
 - Converts embedded SVG images to G-code
 - Grayscale → laser power interpolation (white=min, black=max)
+- Transparent areas count as white
 - Configurable DPI and scan direction
 - Requires Pillow (PIL): `pip install Pillow`
 
@@ -41,7 +44,7 @@
   - raster lines merge identical pixels into one move and skip blank margins
   - with laser mode (`$32=1`) the laser is armed once per job (`M3 S0`/`M4 S0`);
     travel uses G0, so no M3/M5 toggling per shape
-  - air assist (M8/M9) only switched when it changes
+  - air assist (M7 or M8, then M9) only switched when it changes
   - shortest number formatting (`X12.5`, no trailing zeros, no `-0`)
 - **Path optimization** with nearest-neighbor ordering, open-path reversal and
   closed-loop re-seating on the vertex closest to the laser head
@@ -49,6 +52,11 @@
 ### Machine Settings
 - Global power/speed limits with automatic clamping
 - Configurable travel speed, resolution, and kerf width
+- **Air assist command**: `M7` (default, used by the Sculpfun S10 air relay), `M8`, or
+  `None` to never emit an air command (`M9` included). Applies to jobs with "Air assist"
+  checked. Settings files saved by older versions have no such entry and use `M7`; choose
+  `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
+  with `ENABLE_M7`
 - INI-based persistence (portable across installations)
 - Debug output levels (critical / warning / info)
 

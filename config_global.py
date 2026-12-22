@@ -11,8 +11,14 @@ from gi.repository import Gtk
 
 import inkex
 
-from models.machine import DebugLevel, MachineSettings
+from models.machine import AirCommand, DebugLevel, MachineSettings
 from persistence.preferences import load_machine_settings, save_machine_settings
+
+_AIR_LABELS = {
+    AirCommand.M7: "M7 (Sculpfun S10)",
+    AirCommand.M8: "M8",
+    AirCommand.NONE: "None",
+}
 
 
 class GlobalOptionsDialog(inkex.EffectExtension):
@@ -75,6 +81,15 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         grid.attach(chk_laser_mode, 0, row, 2, 1)
         row += 1
 
+        # Air-assist command
+        grid.attach(Gtk.Label(label="Air assist command", xalign=0), 0, row, 1, 1)
+        combo_air = Gtk.ComboBoxText()
+        for command, label in _AIR_LABELS.items():
+            combo_air.append(command.value, label)
+        combo_air.set_active_id(settings.air_command.value)
+        grid.attach(combo_air, 1, row, 1, 1)
+        row += 1
+
         # Path optimization
         chk_path_opt = Gtk.CheckButton(label="Enable path order optimization")
         chk_path_opt.set_active(settings.path_optimization)
@@ -120,6 +135,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 resolution=spin_resolution.get_value(),
                 kerf_width=spin_kerf.get_value(),
                 laser_mode=chk_laser_mode.get_active(),
+                air_command=AirCommand(combo_air.get_active_id()),
                 debug_level=DebugLevel(combo_debug.get_active_id() or DebugLevel.WARNING.value),
                 path_optimization=chk_path_opt.get_active(),
                 direction_optimization=chk_dir_opt.get_active(),
@@ -136,6 +152,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             spin_resolution.set_value(defaults.resolution)
             spin_kerf.set_value(defaults.kerf_width)
             chk_laser_mode.set_active(defaults.laser_mode)
+            combo_air.set_active_id(defaults.air_command.value)
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
             chk_autolaunch.set_active(defaults.autolaunch)

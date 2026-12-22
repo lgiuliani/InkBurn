@@ -48,6 +48,34 @@ def get_layer_name(layer: etree._Element) -> str:
     return layer.get(inkscape_qname("label")) or layer.get("id") or "Unnamed Layer"
 
 
+def get_object_name(elem: etree._Element) -> str:
+    """Get the name of an object as shown in Inkscape's Objects panel.
+
+    Args:
+        elem: SVG element.
+
+    Returns:
+        Label, falling back to ``id`` or the tag name.
+    """
+    return elem.get(inkscape_qname("label")) or elem.get("id") or elem.tag_name
+
+
+def iter_clip_owners(elem: etree._Element) -> Iterator[etree._Element]:
+    """Yield the elements whose clip or mask applies to an element.
+
+    Args:
+        elem: SVG element.
+
+    Yields:
+        *elem* itself then its ancestors, when they carry a ``clip-path``
+        or a ``mask``.
+    """
+    for candidate in (elem, *elem.iterancestors()):
+        style = candidate.cascaded_style()
+        if any("url(" in (style.get(name) or "") for name in ("clip-path", "mask")):
+            yield candidate
+
+
 def is_layer(elem: etree._Element) -> bool:
     """Detect Inkscape layer groups.
 
