@@ -1,0 +1,113 @@
+# CLAUDE.md
+
+InkBurn (shown as "Ink/Burn" in Inkscape) is an Inkscape 1.4+ extension that
+turns SVG layers into GRBL 1.1 G-code for laser engraving and cutting. The
+reference machine is a Sculpfun S10; files are sent with LaserGRBL.
+
+Talk to the maintainer in French. Write code, docstrings, comments and commit
+messages in English.
+
+## Scope
+
+- Inkscape owns every SVG manipulation. InkBurn only converts SVG to G-code.
+- Before writing geometry or image code, look for an `inkex` API, then for an
+  Inkscape action run through `inkex.command`. Custom code comes last.
+- Out of scope: preview, simulation, machine control, firmwares other than
+  GRBL 1.1, Z-axis laser control.
+- The user's SVG is never modified, except for job parameters stored in
+  `data-*` attributes and the explicit "SVG Optimization" command.
+
+## Commands
+
+```bash
+python -m venv .venv                            # once
+# Activate: .venv\Scripts\activate (Windows) or source .venv/bin/activate
+pip install inkex pillow numpy pytest           # once
+python -m pytest tests -q                       # full suite
+python -m pytest tests/test_raster.py -q        # one file
+```
+
+The tests need neither Inkscape nor a laser. `preprocess()` and the GTK dialogs
+do need Inkscape, so say clearly when a change was not tried there.
+
+## Architecture
+
+Entry points, each with its `.inx` file:
+
+| File | Role |
+| --- | --- |
+| `export_layers.py` | Export orchestration (`inkex.OutputExtension`) |
+| `config_layers.py` | Layer and job dialog |
+| `config_global.py` | Machine settings dialog |
+| `svg_optimize.py` | Reorders shapes in the SVG |
+
+Export flow: `preprocess()` converts objects to paths, `load_layers()` reads the
+jobs, each visible layer runs its active jobs in order, and the generator
+streams a `.nc` file next to the SVG.
+
+| Module | Role |
+| --- | --- |
+| `models/job.py` | `Job` and `JOB_PARAM_SPECS`, the single source for job fields, defaults and UI rows |
+| `models/machine.py` | `MachineSettings`, saved in `inkburn.ini` |
+| `models/path.py` | `PathSegment`, the unit passed from geometry to G-code |
+| `persistence/` | Reads and writes `data-job-X` attributes and the INI file |
+| `svg_layers.py` | Layer listing, visibility, shape and image iteration |
+| `svg_style.py` | Fill, gradient and color to laser power |
+| `geometry/units.py` | Document units to machine millimetres |
+| `geometry/` (others) | Extraction, hatching, path ordering, simplification |
+| `raster/processor.py` | Images to scan-line segments |
+| `gcode/generator.py` | Modal GRBL output; the only place that writes G-code |
+| `config_core/` | GTK 3 interface |
+
+## Invariants
+
+- Geometry after extraction is in machine millimetres, Y up, origin at the
+  bottom-left corner of the page. Never mix it with SVG user units.
+- `powers[i]` is the S value of the move that ends at `points[i]`.
+- A shape belongs only to its nearest layer; sublayers run their own jobs.
+- Hidden layers and hidden objects are never exported.
+- `data-job-X` JSON must stay backward compatible: existing keys keep their name
+  and meaning, and new ones have a default. Put new type-specific options in
+  `params` through `JOB_PARAM_SPECS`.
+- `inkburn.ini` files written by older versions must still load.
+- Cache by lxml element, never by `id(element)`: proxies are recycled.
+
+## G-code rules
+
+- Laser control uses M3, M4 and M5 only. Feed rates are in mm/min.
+- With `$32=1`, G0 turns the beam off. With `$32=0`, emit M5 before each travel.
+- Arm the laser with `S0`; the burning power goes on the following G1.
+- Never repeat a modal word that has not changed.
+- Clamp every S and F value to the machine limits.
+- The program always ends with the laser and the air off.
+
+## Sculpfun S10
+
+- No limit switches: zero is where the head sits when LaserGRBL connects. Do not
+  assume homing, and warn when a move leaves the work area.
+- The air relay answers to M7, not M8 (documented by Sculpfun; a later firmware
+  may differ), so the command must stay configurable.
+- Max rate and acceleration are not confirmed. Ask for the `$$` output instead of
+  hardcoding values taken from another model.
+
+## Code rules
+
+- Python 3.12+. Runtime dependencies: only what Inkscape ships (`inkex`, `numpy`,
+  Pillow, GTK 3). No Pydantic.
+- Type hints on every function; avoid `Any` unless justified. Google-style
+  docstrings on every public module, class and function.
+- Small single-purpose functions, `@dataclass` for data, classes only when they
+  add clarity. Prefer docstrings to inline comments.
+- `print` is forbidden. Use `logging`, and `debug_output()` for messages meant for
+  the Inkscape user.
+- Let programming errors crash. Do not add `try/except` that hides a failure.
+- Stream large output; do not build the whole G-code in memory.
+
+## Workflow
+
+- One topic per branch and pull request. Never commit to `main` directly.
+- Every bug fix comes with a test that fails without it.
+- When the output changes on purpose, update `examples/` and say why.
+- Update `README.md` when a user-visible option changes.
+- Any change to emitted G-code needs a low-power trial on the real machine before
+  merging. List what to try in the pull request.
