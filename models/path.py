@@ -155,6 +155,21 @@ class Bounds:
         self.x_min, self.x_max = min(self.x_min, x), max(self.x_max, x)
         self.y_min, self.y_max = min(self.y_min, y), max(self.y_max, y)
 
+    @property
+    def is_empty(self) -> bool:
+        """Whether no point was added."""
+        return self.x_min > self.x_max
+
+    @property
+    def width(self) -> float:
+        """Extent along X."""
+        return self.x_max - self.x_min
+
+    @property
+    def height(self) -> float:
+        """Extent along Y."""
+        return self.y_max - self.y_min
+
     def exceeds(self, width: float, height: float) -> bool:
         """Check whether the box leaves the work area.
 

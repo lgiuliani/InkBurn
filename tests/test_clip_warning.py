@@ -43,7 +43,7 @@ def _export(content: str, *job_types: JobType) -> None:
     svg = inkex.load_svg(SVG.format(content=content).encode()).getroot()
     exporter = ExportGCode()
     layer = Layer("L", "Work", jobs=[Job.create_default(t) for t in job_types])
-    exporter._process_layer(layer, svg.getElementById("L"), OptimizationMetrics())
+    exporter._export_layers([(layer, svg.getElementById("L"))], OptimizationMetrics())
 
 
 @pytest.mark.parametrize(

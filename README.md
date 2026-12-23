@@ -15,6 +15,7 @@
 **Cut (Contour)**
 - Traces path outlines (offset / kerf compensation: planned, currently ignored with a warning)
 - Multi-pass support
+- Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes
 - Clips and masks are not applied yet: the object is processed in full and a warning names it
 
@@ -52,6 +53,9 @@
     off per job and stays off until the acceleration is entered in Machine Settings
   - blanks inside a raster line are crossed with G0 above a configurable length
   - *Scan offsets* realign forward and backward lines
+- **Job report** — size, head travel and estimated duration are shown after the export. The
+  estimate follows the GRBL planner (acceleration, corners, look-ahead) but not the serial
+  link, so very dense images can take longer. Set the debug level to `critical` to hide it
 - **Work area check** — a warning is shown when a move, overscan included, goes below
   zero or beyond the configured work area
 - **Path optimization** with nearest-neighbor ordering, open-path reversal and
@@ -65,6 +69,13 @@
   checked. Settings files saved by older versions have no such entry and use `M7`; choose
   `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
   with `ENABLE_M7`
+- **Machine zero**: bottom-left corner (default) or center of the page, or of the drawing
+  (objects that have an active job, without overscan). Place the head on that point before
+  starting. Except for the page corner, only the overall size is checked against the work area
+- **Engrave all layers before cutting**: runs every fill and raster job of the document, then
+  the cuts, so that parts do not move while they are engraved. Off by default: jobs run
+  layer by layer
+- **Travel speed**: the `$110` rate, only used to estimate the duration
 - **Acceleration**: the lowest of `$120` and `$121` from the `$$` output, in mm/s²
 - **Work area** width and height in mm (0 = unknown: only negative positions are reported)
 - **Cross blanks with G0 above**: length in mm, 5 by default, 0 to disable

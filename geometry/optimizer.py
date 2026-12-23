@@ -6,7 +6,7 @@ loops on the vertex nearest to the laser head.
 """
 
 import logging
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 from inkex.transforms import Vector2d
@@ -66,6 +66,7 @@ class PathOptimizer:
         self,
         segments: List[PathSegment],
         enable_direction_optimization: bool = True,
+        containers: Optional[List[List[int]]] = None,
     ) -> Tuple[List[PathSegment], OptimizationMetrics]:
         """Optimize path order using a greedy nearest-neighbour search.
 
@@ -73,6 +74,8 @@ class PathOptimizer:
             segments: Path segments to optimize.
             enable_direction_optimization: Reverse open paths and re-seat
                 closed loops when it shortens travel.
+            containers: For each segment, the indices of the segments that
+                must come after it (see ``geometry.nesting``).
 
         Returns:
             Tuple of (optimized segments, metrics).
@@ -95,20 +98,26 @@ class PathOptimizer:
             ]
         )
         remaining = np.ones(len(segments), dtype=bool)
+        containers = containers or [[] for _ in segments]
+        pending = np.zeros(len(segments), dtype=int)
+        for outers in containers:
+            pending[outers] += 1
         position = self.start_position
         optimized: List[PathSegment] = []
 
         for _ in range(len(segments)):
             here = np.array((position.x, position.y))
-            d_start = np.where(remaining, np.hypot(*(starts - here).T), np.inf)
+            available = remaining & (pending == 0)
+            d_start = np.where(available, np.hypot(*(starts - here).T), np.inf)
             d_end = np.where(
-                remaining & reversible, np.hypot(*(ends - here).T), np.inf
+                available & reversible, np.hypot(*(ends - here).T), np.inf
             )
             idx_start = int(np.argmin(d_start))
             idx_end = int(np.argmin(d_end))
             reverse = d_end[idx_end] < d_start[idx_start]
             idx = idx_end if reverse else idx_start
             remaining[idx] = False
+            pending[containers[idx]] -= 1
 
             segment = segments[idx]
             if reverse:

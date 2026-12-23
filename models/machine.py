@@ -28,6 +28,15 @@ class AirCommand(str, Enum):
     NONE = "none"
 
 
+class Origin(str, Enum):
+    """Point of the page or of the drawing placed at the machine zero."""
+
+    PAGE_CORNER = "page_corner"
+    PAGE_CENTER = "page_center"
+    DRAWING_CORNER = "drawing_corner"
+    DRAWING_CENTER = "drawing_center"
+
+
 def parse_scan_offsets(text: str) -> ScanOffsets:
     """Read a scan offset table such as ``"3000:0.05; 6000:0.1"``.
 
@@ -77,7 +86,7 @@ class MachineSettings:
     Attributes:
         max_power: Maximum S value the controller supports.
         max_speed: Maximum feed rate in mm/min.
-        travel_speed: Rapid travel speed in mm/min.
+        travel_speed: Rate of G0 moves (``$110``) in mm/min, for the estimate.
         resolution: Minimum positioning resolution in mm.
         kerf_width: Laser kerf width in mm (for offset compensation).
         laser_mode: Whether $32=1 laser mode is enabled.
@@ -88,6 +97,8 @@ class MachineSettings:
         rapid_gap: Blank length in mm above which a scan line is crossed
             with G0, 0 to never do so.
         scan_offsets: Gap between forward and backward lines per feed rate.
+        origin: Point placed at the machine zero.
+        cut_last: Run every fill and raster job before the first cut.
         debug_level: Logging verbosity.
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
@@ -106,6 +117,8 @@ class MachineSettings:
     work_height: float = 0.0
     rapid_gap: float = 5.0
     scan_offsets: ScanOffsets = ()
+    origin: Origin = Origin.PAGE_CORNER
+    cut_last: bool = False
     debug_level: DebugLevel = DebugLevel.WARNING
     path_optimization: bool = True
     direction_optimization: bool = True

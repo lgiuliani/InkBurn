@@ -15,6 +15,7 @@ from typing import List, Optional, TextIO
 from inkex.transforms import Vector2d
 
 from constants import COORD_PRECISION, GCODE_SEPARATOR, SIMPLIFY_TOLERANCE
+from gcode.estimator import TimeEstimator
 from geometry.simplify import simplify_polyline
 from models.job import Job
 from models.machine import AirCommand, MachineSettings
@@ -47,13 +48,17 @@ class GCodeGenerator:
 
     Attributes:
         settings: Machine-level configuration for clamping and laser mode.
-        bounds: Extent of every move emitted so far.
+        origin: Point of the page placed at the machine zero. Input geometry
+            stays relative to the page corner.
+        bounds: Extent of every move emitted so far, in machine coordinates.
+        burn_bounds: Same, for the burning moves only.
     """
 
     def __init__(
         self,
         settings: Optional[MachineSettings] = None,
         out: Optional[TextIO] = None,
+        origin: Optional[Vector2d] = None,
     ) -> None:
         """Initialize G-code generator.
 
@@ -61,11 +66,15 @@ class GCodeGenerator:
             settings: Machine settings. Uses defaults if not provided.
             out: Text stream receiving G-code lines. Defaults to an
                 in-memory buffer readable with :meth:`get_gcode`.
+            origin: Machine zero in page millimetres. Page corner if omitted.
         """
         self.settings = settings or MachineSettings()
         self._out: TextIO = out if out is not None else io.StringIO()
         self._state = GCodeState()
+        self.origin = origin or Vector2d(0.0, 0.0)
         self.bounds = Bounds()
+        self.burn_bounds = Bounds()
+        self._timer = TimeEstimator(self.settings.acceleration)
         self._last_element_id: Optional[str] = None
 
     def reset(self) -> None:
@@ -74,11 +83,14 @@ class GCodeGenerator:
         self._last_element_id = None
 
     @property
-    def position(self) -> Optional[Vector2d]:
-        """Last emitted tool position, or ``None`` before the first move."""
-        if self._state.x is None or self._state.y is None:
-            return None
-        return Vector2d(self._state.x, self._state.y)
+    def position(self) -> Vector2d:
+        """Head position on the page; the head starts at the machine zero."""
+        return self.origin + Vector2d(self._state.x or 0.0, self._state.y or 0.0)
+
+    @property
+    def duration(self) -> float:
+        """Estimated duration of the moves emitted so far, in seconds."""
+        return self._timer.seconds
 
     # ------------------------------------------------------------------
     # Output primitives
@@ -126,7 +138,7 @@ class GCodeGenerator:
         self._state.laser = None
         self._state.power = None
         self.set_air_assist(False)
-        self.move_to(Vector2d(0.0, 0.0), is_cutting=False)
+        self.move_to(self.origin, is_cutting=False)
         self._emit("M2")
 
     # ------------------------------------------------------------------
@@ -146,13 +158,13 @@ class GCodeGenerator:
         position.
 
         Args:
-            point: Target position in mm.
+            point: Target position in mm from the page corner.
             is_cutting: ``True`` for a burning move (G1), ``False`` for travel (G0).
             speed: Feed rate in mm/min (G1 only).
             power: Laser S value (G1 only).
         """
-        x = round(point.x, COORD_PRECISION) + 0.0
-        y = round(point.y, COORD_PRECISION) + 0.0
+        x = round(point.x - self.origin.x, COORD_PRECISION) + 0.0
+        y = round(point.y - self.origin.y, COORD_PRECISION) + 0.0
         coords: List[str] = []
         if x != self._state.x:
             coords.append(f"X{format_number(x)}")
@@ -167,8 +179,8 @@ class GCodeGenerator:
             words.append(command)
             self._state.command = command
         words.extend(coords)
+        last_x, last_y = self._state.x or 0.0, self._state.y or 0.0
         self._state.x, self._state.y = x, y
-        self.bounds.add(x, y)
 
         if is_cutting and speed is not None and speed != self._state.speed:
             words.append(f"F{speed}")
@@ -177,6 +189,14 @@ class GCodeGenerator:
             words.append(f"S{power}")
             self._state.power = power
 
+        self.bounds.add(x, y)
+        if is_cutting and self._state.power:
+            self.burn_bounds.add(last_x, last_y)
+            self.burn_bounds.add(x, y)
+        rate = self._state.speed if is_cutting else self.settings.travel_speed
+        self._timer.add(
+            x - last_x, y - last_y, rate or self.settings.max_speed
+        )
         self._emit(*words)
 
     def enable_laser(self, mode: str) -> None:
@@ -191,6 +211,7 @@ class GCodeGenerator:
         if self._state.laser == mode:
             return
         self._emit(mode, "S0")
+        self._timer.stop()
         self._state.laser = mode
         self._state.power = 0
 
@@ -199,6 +220,7 @@ class GCodeGenerator:
         if self._state.laser is None:
             return
         self._emit("M5")
+        self._timer.stop()
         self._state.laser = None
         self._state.power = None
 
@@ -216,6 +238,7 @@ class GCodeGenerator:
         if command is AirCommand.NONE or self._state.air is enabled:
             return
         self._emit(command.value if enabled else "M9")
+        self._timer.stop()
         self._state.air = enabled
 
     # ------------------------------------------------------------------

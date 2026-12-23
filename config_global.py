@@ -17,6 +17,7 @@ from models.machine import (
     AirCommand,
     DebugLevel,
     MachineSettings,
+    Origin,
     format_scan_offsets,
     parse_scan_offsets,
 )
@@ -26,6 +27,12 @@ _AIR_LABELS = {
     AirCommand.M7: "M7 (Sculpfun S10)",
     AirCommand.M8: "M8",
     AirCommand.NONE: "None",
+}
+_ORIGIN_LABELS = {
+    Origin.PAGE_CORNER: "Page, bottom-left corner",
+    Origin.PAGE_CENTER: "Page, center",
+    Origin.DRAWING_CORNER: "Drawing, bottom-left corner",
+    Origin.DRAWING_CENTER: "Drawing, center",
 }
 _MOTION_ROWS = (
     ("acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)", 50000, 10),
@@ -67,7 +74,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         row += 1
 
         # Travel speed
-        grid.attach(Gtk.Label(label="Travel speed (mm/min)", xalign=0), 0, row, 1, 1)
+        grid.attach(Gtk.Label(label="Travel speed (mm/min, $110)", xalign=0), 0, row, 1, 1)
         spin_travel_speed = Gtk.SpinButton.new_with_range(100, 50000, 100)
         spin_travel_speed.set_value(settings.travel_speed)
         grid.attach(spin_travel_speed, 1, row, 1, 1)
@@ -121,6 +128,20 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         entry_offsets = Gtk.Entry(text=format_scan_offsets(settings.scan_offsets))
         entry_offsets.set_placeholder_text("speed:gap; speed:gap")
         grid.attach(entry_offsets, 1, row, 1, 1)
+        row += 1
+
+        # Placement and order
+        grid.attach(Gtk.Label(label="Machine zero", xalign=0), 0, row, 1, 1)
+        combo_origin = Gtk.ComboBoxText()
+        for origin, label in _ORIGIN_LABELS.items():
+            combo_origin.append(origin.value, label)
+        combo_origin.set_active_id(settings.origin.value)
+        grid.attach(combo_origin, 1, row, 1, 1)
+        row += 1
+
+        chk_cut_last = Gtk.CheckButton(label="Engrave all layers before cutting")
+        chk_cut_last.set_active(settings.cut_last)
+        grid.attach(chk_cut_last, 0, row, 2, 1)
         row += 1
 
         # Path optimization
@@ -181,6 +202,8 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 laser_mode=chk_laser_mode.get_active(),
                 air_command=AirCommand(combo_air.get_active_id()),
                 scan_offsets=scan_offsets,
+                origin=Origin(combo_origin.get_active_id()),
+                cut_last=chk_cut_last.get_active(),
                 **{name: spin.get_value() for name, spin in motion_spins.items()},
                 debug_level=DebugLevel(combo_debug.get_active_id() or DebugLevel.WARNING.value),
                 path_optimization=chk_path_opt.get_active(),
@@ -201,6 +224,8 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             entry_offsets.set_text(format_scan_offsets(defaults.scan_offsets))
             for name, spin in motion_spins.items():
                 spin.set_value(getattr(defaults, name))
+            combo_origin.set_active_id(defaults.origin.value)
+            chk_cut_last.set_active(defaults.cut_last)
             combo_air.set_active_id(defaults.air_command.value)
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
