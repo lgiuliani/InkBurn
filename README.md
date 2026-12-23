@@ -23,6 +23,9 @@
 - **Tabs per contour** and **Tab width**: uncut bridges that keep the parts in the sheet (0 =
   none). The width is the one left in the material, kerf included. Small contours get fewer
   tabs, or none
+- **Cut shared lines once**: objects drawn twice and edges common to two parts are cut a single
+  time, within the job. With the kerf compensation, common edges move apart: leave exactly one
+  kerf between the parts, and the two cuts become one at the right size
 - Multi-pass support
 - Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes

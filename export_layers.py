@@ -27,6 +27,7 @@ from geometry.nesting import find_containers, order_inner_first
 from geometry.offset import OffsetRequest, offset_paths
 from geometry.optimizer import PathOptimizer
 from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
+from geometry.shared import drop_duplicates, merge_shared_lines
 from geometry.tabs import add_tabs
 from geometry.units import document_to_machine
 from models import DebugLevel
@@ -311,6 +312,10 @@ class ExportGCode(inkex.OutputExtension):
                     continue
                 key = (layer.layer_id, idx)
                 paths, segments = self._split_contours(elem)
+                if job.params.get("merge_lines", False):
+                    kept = drop_duplicates(segments)
+                    paths = [paths[i] for i in kept]
+                    segments = [segments[i] for i in kept]
                 cuts[key] = segments
                 for position, outers in enumerate(find_containers(segments)):
                     if segments[position].path_type is PathType.CLOSED:
@@ -608,11 +613,53 @@ class ExportGCode(inkex.OutputExtension):
             for segment in segments
         ]
         containers = find_containers(segments)
+        if job.params.get("merge_lines", False):
+            segments, containers = self._merge_lines(
+                segments, containers, job.power_max, layer.label
+            )
         if not self._settings.path_optimization:
             return order_inner_first(segments, containers)
         return self._optimize_segments(
             segments, layer.label, total_metrics, containers
         )
+
+    def _merge_lines(
+        self,
+        segments: List[PathSegment],
+        containers: List[List[int]],
+        power: float,
+        label: str,
+    ) -> Tuple[List[PathSegment], List[List[int]]]:
+        """Cut only once the lines shared by several contours.
+
+        Args:
+            segments: Contours of the job.
+            containers: Contours around each one.
+            power: S value of the job.
+            label: Layer name, for the message.
+
+        Returns:
+            Remaining pieces, and the pieces each one must precede.
+        """
+        merged = merge_shared_lines(segments, power)
+        pieces_of: Dict[int, List[int]] = {}
+        for position, (source, _piece) in enumerate(merged):
+            pieces_of.setdefault(source, []).append(position)
+        pieces = [piece for _source, piece in merged]
+        saved = sum(s.length for s in segments) - sum(p.length for p in pieces)
+        debug_output(
+            self._settings,
+            f"Layer '{label}': {saved:.1f} mm of shared lines cut once",
+            DebugLevel.INFO,
+        )
+        return pieces, [
+            [
+                position
+                for outer in containers[source]
+                for position in pieces_of.get(outer, [])
+            ]
+            for source, _piece in merged
+        ]
 
     def _fill_segments(
         self,

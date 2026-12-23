@@ -68,6 +68,9 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             JobParamSpec(
                 "tab_width", "Tab width (mm)", float, 0.1, 20, 0.1, "params", 0.5
             ),
+            JobParamSpec(
+                "merge_lines", "Cut shared lines once", bool, 0, 1, 1, "params", False
+            ),
         ),
         JobType.FILL: (
             JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
