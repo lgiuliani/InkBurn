@@ -49,9 +49,12 @@ class UIManager:
     def _build_window(self) -> None:
         """Build the main GTK window with layer and job panels."""
         self.window = Gtk.Window(title="Ink/Burn : Layer & Job Configuration")
-        self.window.set_default_size(900, 600)
+        self.window.set_default_size(1100, 600)
 
-        main_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, margin=8)
+        panes = Gtk.Paned(
+            orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True, margin=8
+        )
+        panes.set_position(270)
 
         # Left: layer list
         left_frame = Gtk.Frame(label="Layers")
@@ -60,11 +63,11 @@ class UIManager:
         self._layer_tv = Gtk.TreeView(model=self._layer_store)
         self._setup_layer_columns()
         scroll_layers = Gtk.ScrolledWindow()
-        scroll_layers.set_min_content_width(250)
+        scroll_layers.set_min_content_width(120)
         scroll_layers.add(self._layer_tv)
         left_box.pack_start(scroll_layers, True, True, 0)
         left_frame.add(left_box)
-        main_box.pack_start(left_frame, False, True, 0)
+        panes.pack1(left_frame, resize=False, shrink=False)
 
         # Right: jobs + detail
         right_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -118,8 +121,8 @@ class UIManager:
         bottom_bar.pack_end(btn_save, False, False, 0)
         right_box.pack_start(bottom_bar, False, False, 0)
 
-        main_box.pack_start(right_box, True, True, 0)
-        self.window.add(main_box)
+        panes.pack2(right_box, resize=True, shrink=False)
+        self.window.add(panes)
 
         # Connect selection signals
         self._layer_tv.get_selection().connect("changed", self._on_layer_selected)
@@ -135,7 +138,7 @@ class UIManager:
         """Set up columns for the layer treeview."""
         rend_name = Gtk.CellRendererText()
         col_name = Gtk.TreeViewColumn("Layer", rend_name, text=1)
-        col_name.set_expand(True)
+        col_name.set_resizable(True)
         self._layer_tv.append_column(col_name)
 
         rend_summary = Gtk.CellRendererText()
