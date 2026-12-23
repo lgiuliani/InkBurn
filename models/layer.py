@@ -149,8 +149,8 @@ class Layer:
 
     def get_summary(self) -> str:
         """Return a short human-readable summary of the layer."""
-        material = f" – {self.material}" if self.material else ""
+        material = f"{self.material}\n" if self.material else ""
         if not self.jobs:
-            return f"No jobs{material}"
+            return f"{material}No jobs"
         active = sum(1 for j in self.jobs if j.active)
-        return f"{len(self.jobs)} job(s), {active} active{material}"
+        return f"{material}{len(self.jobs)} job(s), {active} active"

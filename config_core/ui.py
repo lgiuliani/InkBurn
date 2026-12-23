@@ -5,8 +5,9 @@ with job management controls (add/remove/reorder/edit).
 """
 
 import gi
+gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 from typing import Dict, List, Optional
 
 from config_core.helpers import (
@@ -23,6 +24,9 @@ from persistence.materials import (
     save_materials,
     store_jobs,
 )
+
+_WINDOW_SIZE = (1440, 700)
+"""Size in pixels that shows every parameter of every job type."""
 
 
 class UIManager:
@@ -55,12 +59,16 @@ class UIManager:
     def _build_window(self) -> None:
         """Build the main GTK window with layer and job panels."""
         self.window = Gtk.Window(title="Ink/Burn : Layer & Job Configuration")
-        self.window.set_default_size(1100, 600)
+        area = Gdk.Display.get_default().get_monitor(0).get_workarea()
+        self.window.set_default_size(
+            min(_WINDOW_SIZE[0], area.width - 40),
+            min(_WINDOW_SIZE[1], area.height - 80),
+        )
 
         panes = Gtk.Paned(
             orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True, margin=8
         )
-        panes.set_position(270)
+        panes.set_position(360)
 
         # Left: layer list
         left_frame = Gtk.Frame(label="Layers")
@@ -76,7 +84,9 @@ class UIManager:
         panes.pack1(left_frame, resize=False, shrink=False)
 
         # Right: jobs + detail
-        right_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        right_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=8
+        )
 
         # Job list
         job_frame = Gtk.Frame(label="Jobs")
@@ -90,33 +100,19 @@ class UIManager:
         scroll_jobs.add(self._job_tv)
         job_box.pack_start(scroll_jobs, True, True, 0)
 
-        # Job buttons
-        btn_bar = Gtk.Box(spacing=4)
-        btn_add_cut = Gtk.Button(label="+ Cut")
-        btn_add_contour = Gtk.Button(label="+ Contour")
-        btn_add_fill = Gtk.Button(label="+ Fill")
-        btn_add_raster = Gtk.Button(label="+ Raster")
-        btn_remove = Gtk.Button(label="— Remove")
-        btn_up = Gtk.Button(label="↑ Up")
-        btn_down = Gtk.Button(label="↓ Down")
-        for btn in (btn_add_cut, btn_add_contour, btn_add_fill, btn_add_raster, btn_remove, btn_up, btn_down):
-            btn_bar.pack_start(btn, False, False, 0)
-        btn_add_cut.connect("clicked", lambda _: self._add_job(JobType.CUT))
-        btn_add_contour.connect("clicked", lambda _: self._add_job(JobType.CONTOUR))
-        btn_add_fill.connect("clicked", lambda _: self._add_job(JobType.FILL))
-        btn_add_raster.connect("clicked", lambda _: self._add_job(JobType.RASTER))
-        btn_remove.connect("clicked", lambda _: self._remove_job())
-        btn_up.connect("clicked", lambda _: self._move_job(-1))
-        btn_down.connect("clicked", lambda _: self._move_job(1))
+        btn_bar = self._build_job_buttons()
         job_box.pack_start(btn_bar, False, False, 0)
         job_frame.add(job_box)
         right_box.pack_start(job_frame, False, True, 0)
 
         # Job detail area
-        detail_frame = Gtk.Frame(label="Job Parameters")
-        self._detail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=8)
-        detail_scroll = Gtk.ScrolledWindow()
-        detail_scroll.add(self._detail_box)
+        self._detail_frame = detail_frame = Gtk.Frame(label="Job Parameters")
+        self._detail_grid = Gtk.Grid(
+            column_spacing=32, row_spacing=6, margin=8
+        )
+        # Without a horizontal scrollbar, the window is never too narrow.
+        detail_scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        detail_scroll.add(self._detail_grid)
         detail_frame.add(detail_scroll)
         right_box.pack_start(detail_frame, True, True, 0)
 
@@ -138,6 +134,48 @@ class UIManager:
         self._job_tv.get_selection().connect("changed", self._on_job_selected)
 
         self.saved = False
+
+    def _build_job_buttons(self) -> Gtk.Box:
+        """Build the buttons under the job list, in three separate groups.
+
+        Returns:
+            Row with the buttons that add, move and remove jobs.
+        """
+        bar = Gtk.Box(spacing=36, margin_top=4)
+        add_group = Gtk.Box(spacing=4)
+        for job_type in JobType:
+            button = Gtk.Button(label=f"+ {job_type.value.capitalize()}")
+            button.connect("clicked", lambda _w, t=job_type: self._add_job(t))
+            add_group.pack_start(button, False, False, 0)
+
+        move_group = Gtk.Box(spacing=4)
+        up, down = Gtk.Button(label="↑ Up"), Gtk.Button(label="↓ Down")
+        up.connect("clicked", lambda _: self._move_job(-1))
+        down.connect("clicked", lambda _: self._move_job(1))
+        move_group.pack_start(up, False, False, 0)
+        move_group.pack_start(down, False, False, 0)
+
+        remove = Gtk.Button(label="— Remove")
+        remove.connect("clicked", lambda _: self._remove_job())
+        self._job_buttons = (up, down, remove)
+        for button in self._job_buttons:
+            button.set_sensitive(False)
+        bar.pack_start(add_group, False, False, 0)
+        bar.pack_end(remove, False, False, 0)
+        bar.pack_end(move_group, False, False, 0)
+        return bar
+
+    def _select_job(self, index: int) -> None:
+        """Select a job so that its parameters are shown.
+
+        Args:
+            index: Position in the list; the nearest one is used.
+        """
+        count = len(self._job_store)
+        if count:
+            path = Gtk.TreePath(max(0, min(index, count - 1)))
+            self._job_tv.get_selection().select_path(path)
+            self._job_tv.scroll_to_cell(path, None, False, 0, 0)
 
     # ------------------------------------------------------------------
     # Layer columns & population
@@ -217,6 +255,7 @@ class UIManager:
         self._current_layer_idx = path.get_indices()[0]
         self._refresh_material_bar()
         self._populate_job_list()
+        self._select_job(0)
 
     def _on_job_selected(self, selection: Gtk.TreeSelection) -> None:
         """Handle job selection change."""
@@ -261,6 +300,7 @@ class UIManager:
         job = layer.add_job(job_type)
         layer.jobs[-1:] = apply_to_jobs(load_materials(), layer.material, [job])
         self._populate_job_list()
+        self._select_job(len(layer.jobs) - 1)
         self._update_layer_summary()
 
     def _remove_job(self) -> None:
@@ -268,9 +308,10 @@ class UIManager:
         layer = self._current_layer()
         if layer is None or self._current_job_idx is None:
             return
-        layer.remove_job(self._current_job_idx)
-        self._current_job_idx = None
+        index = self._current_job_idx
+        layer.remove_job(index)
         self._populate_job_list()
+        self._select_job(index)
         self._update_layer_summary()
 
     def _move_job(self, direction: int) -> None:
@@ -287,9 +328,7 @@ class UIManager:
             new_idx = idx + 1 if moved else idx
 
         self._populate_job_list()
-        if moved:
-            self._current_job_idx = new_idx
-            self._job_tv.get_selection().select_path(Gtk.TreePath(new_idx))
+        self._select_job(new_idx)
 
     # ------------------------------------------------------------------
     # Job detail form
@@ -297,9 +336,12 @@ class UIManager:
 
     def _clear_detail(self) -> None:
         """Remove all widgets from the detail panel."""
-        for child in self._detail_box.get_children():
-            self._detail_box.remove(child)
+        for child in self._detail_grid.get_children():
+            self._detail_grid.remove(child)
         self._param_widgets.clear()
+        self._detail_frame.set_label("Job Parameters")
+        for button in self._job_buttons:
+            button.set_sensitive(self._current_job() is not None)
 
     def _build_detail_form(self) -> None:
         """Build the parameter form for the selected job."""
@@ -309,10 +351,8 @@ class UIManager:
         if job is None:
             return
 
-        # Job type (read-only label)
-        type_lbl = Gtk.Label(xalign=0)
-        type_lbl.set_markup(f"<b>Type:</b> {job.type.value.capitalize()}")
-        self._detail_box.pack_start(type_lbl, False, False, 0)
+        self._detail_frame.set_label(f"Job Parameters: {job.type.value.capitalize()}")
+        rows: List[Gtk.Box] = []
 
         # Laser mode combo
         box_lm, combo_lm = make_labeled_combo("Laser mode", [
@@ -321,13 +361,13 @@ class UIManager:
         ])
         combo_lm.set_active_id(job.laser_mode.value)
         combo_lm.connect("changed", self._on_laser_mode_changed)
-        self._detail_box.pack_start(box_lm, False, False, 0)
+        rows.append(box_lm)
 
         # Air assist checkbox
         box_air, chk_air = make_labeled_check("Air assist")
         chk_air.set_active(job.air_assist)
         chk_air.connect("toggled", lambda w: self._update_job_field("air_assist", w.get_active()))
-        self._detail_box.pack_start(box_air, False, False, 0)
+        rows.append(box_air)
 
         # Type-specific parameters
         for spec in JOB_PARAM_SPECS[job.type]:
@@ -353,9 +393,14 @@ class UIManager:
                     widget.set_digits(0)
                 widget.connect("value-changed", lambda w, n=name, t=ptype: self._on_param_changed(w, n, t))
                 self._param_widgets[name] = widget
-            self._detail_box.pack_start(box, False, False, 0)
+            rows.append(box)
 
-        self._detail_box.show_all()
+        # Two columns, read from top to bottom, keep everything in view.
+        height = (len(rows) + 1) // 2
+        for idx, row in enumerate(rows):
+            row.set_hexpand(True)
+            self._detail_grid.attach(row, idx // height, idx % height, 1, 1)
+        self._detail_grid.show_all()
 
     # ------------------------------------------------------------------
     # Material of the layer

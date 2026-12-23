@@ -25,6 +25,7 @@ def make_labeled_spin(
     lbl = Gtk.Label(label=label_text, xalign=0)
     lbl.set_width_chars(22)
     spin = Gtk.SpinButton.new_with_range(min_val, max_val, step)
+    spin.set_width_chars(8)
     box.pack_start(lbl, False, False, 0)
     box.pack_start(spin, True, True, 0)
     return box, spin
