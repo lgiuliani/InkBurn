@@ -17,6 +17,13 @@ from config_core.helpers import (
 )
 from models.job import Job, JobType, LaserMode
 from models.layer import Layer
+from persistence.materials import (
+    Material,
+    load_materials,
+    remove_material,
+    save_materials,
+    store_material,
+)
 
 
 class UIManager:
@@ -303,6 +310,8 @@ class UIManager:
         type_lbl.set_markup(f"<b>Type:</b> {job.type.value.capitalize()}")
         self._detail_box.pack_start(type_lbl, False, False, 0)
 
+        self._detail_box.pack_start(self._build_material_bar(job), False, False, 0)
+
         # Laser mode combo
         box_lm, combo_lm = make_labeled_combo("Laser mode", [
             ("M3", "M3 (Constant Power)"),
@@ -344,6 +353,75 @@ class UIManager:
             self._detail_box.pack_start(box, False, False, 0)
 
         self._detail_box.show_all()
+
+    def _build_material_bar(self, job: Job) -> Gtk.Box:
+        """Build the material selector of the selected job.
+
+        Args:
+            job: Selected job.
+
+        Returns:
+            Row with the material name and its buttons.
+        """
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        combo = Gtk.ComboBoxText.new_with_entry()
+        for material in load_materials():
+            if material.job_type is job.type:
+                combo.append_text(material.name)
+        combo.get_child().set_placeholder_text("Material name")
+        bar.pack_start(Gtk.Label(label="Material", xalign=0), False, False, 0)
+        bar.pack_start(combo, True, True, 0)
+        for label, action in (
+            ("Apply", self._apply_material),
+            ("Save", self._save_material),
+            ("Delete", self._delete_material),
+        ):
+            button = Gtk.Button(label=label)
+            button.connect(
+                "clicked",
+                lambda _w, run=action: run((combo.get_active_text() or "").strip()),
+            )
+            bar.pack_start(button, False, False, 0)
+        return bar
+
+    def _apply_material(self, name: str) -> None:
+        """Copy the settings of a material to the selected job.
+
+        Args:
+            name: Name of the material; unknown names do nothing.
+        """
+        layer, job = self._current_layer(), self._current_job()
+        if layer is None or job is None or self._current_job_idx is None:
+            return
+        for material in load_materials():
+            if (material.name, material.job_type) == (name, job.type):
+                layer.jobs[self._current_job_idx] = material.apply(job)
+                self._refresh_job_row()
+                self._build_detail_form()
+
+    def _save_material(self, name: str) -> None:
+        """Save the settings of the selected job in the library.
+
+        Args:
+            name: Name of the material; an existing one is replaced.
+        """
+        job = self._current_job()
+        if job is None or not name:
+            return
+        save_materials(store_material(load_materials(), Material.from_job(name, job)))
+        self._build_detail_form()
+
+    def _delete_material(self, name: str) -> None:
+        """Remove a material from the library.
+
+        Args:
+            name: Name of the material.
+        """
+        job = self._current_job()
+        if job is None:
+            return
+        save_materials(remove_material(load_materials(), name, job.type))
+        self._build_detail_form()
 
     def _get_job_value(self, job: Job, name: str) -> float:
         """Get a numeric value from a job, checking top-level attrs first.

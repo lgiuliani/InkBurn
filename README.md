@@ -132,7 +132,10 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
 - **Toggle active/inactive** — inactive jobs won't export
-- **Save** when done
+- **Material**: type a name and press *Save* to keep the settings of the selected job, or pick
+  one and press *Apply*. Materials are listed per job type and stored in `materials.json`,
+  next to the extension; the library starts empty because good values depend on your machine
+- **Save & Close** when done
 
 ### 3. Export G-code
 `Extensions > Ink/Burn > Export G-code`
