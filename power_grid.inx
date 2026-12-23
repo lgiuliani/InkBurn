@@ -5,6 +5,7 @@
   <param name="job_type" type="optiongroup" appearance="combo" gui-text="Test">
     <option value="fill">Engraving (filled squares)</option>
     <option value="cut">Cutting (outlined squares)</option>
+    <option value="contour">Marking (outlined squares)</option>
   </param>
   <param name="power_min" type="int" min="1" max="65535" gui-text="Lowest power (S)">200</param>
   <param name="power_max" type="int" min="1" max="65535" gui-text="Highest power (S)">1000</param>

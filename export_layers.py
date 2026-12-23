@@ -81,6 +81,8 @@ JobKey = Tuple[str, int]
 """Layer id and index among the active jobs of the layer."""
 
 _ALL_JOBS = frozenset(JobType)
+_LINE_JOBS = frozenset({JobType.CUT, JobType.CONTOUR})
+"""Jobs that follow the lines of the drawing."""
 
 
 def _open_file(filename: Path) -> None:
@@ -126,9 +128,10 @@ def _exported_elements(
     if any(map(_renders_layer, jobs)):
         # A bitmap shows the strokes too, like a cut follows every contour.
         types |= {JobType.CUT}
-    if types & {JobType.CUT, JobType.FILL}:
+    follows_lines = bool(types & _LINE_JOBS)
+    if follows_lines or JobType.FILL in types:
         for shape in iter_visible_shapes(elem):
-            if JobType.CUT in types or has_visible_fill(shape):
+            if follows_lines or has_visible_fill(shape):
                 yield shape
     if JobType.RASTER in types:
         yield from get_image_elements(elem)
@@ -472,13 +475,13 @@ class ExportGCode(inkex.OutputExtension):
             if job.type not in job_types:
                 continue
             match job.type:
-                case JobType.CUT:
+                case JobType.CUT | JobType.CONTOUR:
                     segments = self._cut_segments(layer, elem, idx, total_metrics)
                 case JobType.FILL:
                     segments = self._fill_segments(layer, elem, job, total_metrics)
                 case JobType.RASTER:
                     segments = self._raster_segments(layer, elem, idx)
-            if job.type is not JobType.CUT:
+            if job.type not in _LINE_JOBS:
                 segments = self._adjust_scan_lines(segments, job)
             if segments:
                 self._generator.add_comment(f"Layer: {layer.label}")
@@ -605,7 +608,7 @@ class ExportGCode(inkex.OutputExtension):
         job_index: int,
         total_metrics: OptimizationMetrics,
     ) -> List[PathSegment]:
-        """Build the ordered contour segments of a cut job."""
+        """Build the ordered lines of a cut or contour job."""
         job = layer.active_jobs()[job_index]
         segments = self._offset_cuts.get((layer.layer_id, job_index))
         if segments is None:

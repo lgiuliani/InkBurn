@@ -6,13 +6,20 @@
 
 ### Multi-Job Per Layer
 - **Unlimited jobs per layer** — Each SVG layer can have multiple laser operations
-- **Three job types**: Cut (contour), Fill (vector hatching), and Raster (image engraving)
+- **Four job types**: Cut, Contour (marking), Fill (vector hatching), and Raster (image engraving)
 - **Job ordering** — Add, remove, and reorder jobs via the UI
 - **Active/Inactive toggle** — Enable or disable jobs without deletion
 
 ### Job Types
 
-**Cut (Contour)**
+**Contour (marking)**
+- Marks the lines of the drawing exactly where they are: no kerf, no offset, no tabs
+- Runs with the engravings when *Engrave all layers before cutting* is on; M4 by default so
+  that corners do not burn
+- Keeps its own settings in each material, apart from the cuts
+- Files that use it need this version of InkBurn or a later one
+
+**Cut**
 - Traces path outlines
 - **Kerf compensation**: outlines grow and holes shrink by half the kerf width set in Machine
   Settings, so parts keep their drawn size. Uncheck it on jobs that only mark lines
@@ -29,7 +36,7 @@
 - Multi-pass support
 - Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes
-- Clips and masks are not applied to cut, fill and image-only jobs: the object is processed in
+- Clips and masks are not applied to cut, contour, fill and image-only jobs: the object is processed in
   full and a warning names it. A raster job set to the whole layer applies them
 
 **Fill (Hatching)**
@@ -91,7 +98,7 @@
 - **Machine zero**: bottom-left corner (default) or center of the page, or of the drawing
   (objects that have an active job, without overscan). Place the head on that point before
   starting. Except for the page corner, only the overall size is checked against the work area
-- **Engrave all layers before cutting**: runs every fill and raster job of the document, then
+- **Engrave all layers before cutting**: runs every contour, fill and raster job of the document, then
   the cuts, so that parts do not move while they are engraved. Off by default: jobs run
   layer by layer
 - **Travel speed**: the `$110` rate, only used to estimate the duration
@@ -103,7 +110,7 @@
   each line is moved back by half of it. Use a negative gap if the correction goes the wrong
   way. Values are interpolated between speeds and the last one is kept above. This is also
   applied with `$32=0`
-- **Write curves as arcs (G2/G3)**: cut contours follow the drawing more closely (0.03 mm) with
+- **Write curves as arcs (G2/G3)**: cut and contour jobs follow the drawing more closely (0.03 mm) with
   fewer lines, which helps when the serial link slows the head down. Off by default
 - **Start G-code** and **End G-code**: your own lines, run before the first job and after the
   return to zero. They are written as they are: InkBurn does not check them, nor count them in
@@ -146,12 +153,12 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 `Extensions > Ink/Burn > Configure Layer & Job`
 
 - **Select a layer** from the left panel
-- **Add jobs** using the "+" button — choose cut, fill, or raster
+- **Add jobs** using the "+" button — choose cut, contour, fill, or raster
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
 - **Toggle active/inactive** — inactive jobs won't export
 - **Layer material**: one material per layer, remembered in the SVG. Picking it in the list
-  gives every job of the layer the settings saved for its type (cut, fill, raster); jobs added
+  gives every job of the layer the settings saved for its type (cut, contour, fill, raster); jobs added
   later get them too. Values can still be changed afterwards; *Apply* restores the material
 - To create or update a material, type its name, set up the jobs and press *Save*: it stores one
   configuration per job type (the selected job, or else the first of its type). The library is

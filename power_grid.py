@@ -156,7 +156,8 @@ class PowerSpeedGrid(inkex.EffectExtension):
             job.params.update({"spacing": options.spacing, "angle": 0.0})
             style = "fill:#000000;stroke:none"
         else:
-            job.params["kerf"] = False
+            if options.job_type is JobType.CUT:
+                job.params["kerf"] = False
             style = "fill:none;stroke:#000000;stroke-width:0.1"
         layer = self._new_layer(f"S{power} F{speed}", job)
         start = _MARGIN + _LABEL_SPACE
@@ -179,10 +180,8 @@ class PowerSpeedGrid(inkex.EffectExtension):
             Layer of labels, drawn on the line at low power.
         """
         options = self.options
-        job = Job.create_default(JobType.CUT)
-        job.laser_mode = LaserMode.M4
+        job = Job.create_default(JobType.CONTOUR)
         job.speed, job.power_max = options.label_speed, options.label_power
-        job.params["kerf"] = False
         layer = self._new_layer("Labels", job)
         start = _MARGIN + _LABEL_SPACE
         pitch = options.cell + options.gap

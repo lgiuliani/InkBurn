@@ -1,13 +1,13 @@
 """Job data model for InkBurn extension.
 
-A Job represents a single laser operation (cut, fill, or raster) on a layer.
+A Job represents a single laser operation (cut, contour, fill, or raster) on a layer.
 Jobs are serialized as JSON and stored in ``data-job-X`` attributes on the
 SVG layer ``<g>`` element.
 """
 
 import json
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Dict, List, Literal, Tuple, Type
 
@@ -15,9 +15,14 @@ StorageKind = Literal["job", "params"]
 
 
 class JobType(str, Enum):
-    """Laser job type."""
+    """Laser job type.
+
+    ``CUT`` separates parts and is compensated for the kerf; ``CONTOUR``
+    marks the outline exactly on the line.
+    """
 
     CUT = "cut"
+    CONTOUR = "contour"
     FILL = "fill"
     RASTER = "raster"
 
@@ -52,6 +57,11 @@ _OVERSCAN_SPEC = JobParamSpec(
 )
 
 
+_MERGE_LINES_SPEC = JobParamSpec(
+    "merge_lines", "Cut shared lines once", bool, 0, 1, 1, "params", False
+)
+
+
 def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
     """Authoritative job parameter list per type (order = UI order)."""
     return {
@@ -68,9 +78,13 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             JobParamSpec(
                 "tab_width", "Tab width (mm)", float, 0.1, 20, 0.1, "params", 0.5
             ),
-            JobParamSpec(
-                "merge_lines", "Cut shared lines once", bool, 0, 1, 1, "params", False
-            ),
+            _MERGE_LINES_SPEC,
+        ),
+        JobType.CONTOUR: (
+            JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
+            JobParamSpec("power_max", "Power (S value)", float, 0, 10000, 10),
+            JobParamSpec("passes", "Passes", int, 1, 100, 1),
+            replace(_MERGE_LINES_SPEC, label="Mark shared lines once"),
         ),
         JobType.FILL: (
             JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
@@ -185,7 +199,7 @@ class Job:
 
     Attributes:
         id: Unique identifier (UUID string).
-        type: One of cut / fill / raster.
+        type: One of cut / contour / fill / raster.
         active: Whether this job participates in export.
         passes: Number of repeated passes.
         speed: Feed rate in mm/min.
@@ -289,9 +303,9 @@ class Job:
         """Return a short human-readable summary of the job."""
         mode = self.laser_mode.value
         active = "✓" if self.active else "✗"
-        if self.type == JobType.CUT:
+        if self.type in (JobType.CUT, JobType.CONTOUR):
             return (
-                f"[{active}] Cut: S{self.power_max:.0f} "
+                f"[{active}] {self.type.value.capitalize()}: S{self.power_max:.0f} "
                 f"F{self.speed:.0f} {self.passes}× {mode}"
             )
         if self.type == JobType.FILL:

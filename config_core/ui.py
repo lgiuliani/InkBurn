@@ -93,14 +93,16 @@ class UIManager:
         # Job buttons
         btn_bar = Gtk.Box(spacing=4)
         btn_add_cut = Gtk.Button(label="+ Cut")
+        btn_add_contour = Gtk.Button(label="+ Contour")
         btn_add_fill = Gtk.Button(label="+ Fill")
         btn_add_raster = Gtk.Button(label="+ Raster")
         btn_remove = Gtk.Button(label="— Remove")
         btn_up = Gtk.Button(label="↑ Up")
         btn_down = Gtk.Button(label="↓ Down")
-        for btn in (btn_add_cut, btn_add_fill, btn_add_raster, btn_remove, btn_up, btn_down):
+        for btn in (btn_add_cut, btn_add_contour, btn_add_fill, btn_add_raster, btn_remove, btn_up, btn_down):
             btn_bar.pack_start(btn, False, False, 0)
         btn_add_cut.connect("clicked", lambda _: self._add_job(JobType.CUT))
+        btn_add_contour.connect("clicked", lambda _: self._add_job(JobType.CONTOUR))
         btn_add_fill.connect("clicked", lambda _: self._add_job(JobType.FILL))
         btn_add_raster.connect("clicked", lambda _: self._add_job(JobType.RASTER))
         btn_remove.connect("clicked", lambda _: self._remove_job())

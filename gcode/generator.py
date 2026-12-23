@@ -373,7 +373,7 @@ class GCodeGenerator:
             self.disable_laser()
         self.move_to(points[0], is_cutting=False)
         self.enable_laser(job.laser_mode.value)
-        if self.settings.arcs and job.type is JobType.CUT:
+        if self.settings.arcs and job.type in (JobType.CUT, JobType.CONTOUR):
             self._add_curves(points, powers, speed)
             return
         last = len(points) - 1
