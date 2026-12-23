@@ -6,6 +6,10 @@ upper bounds for per-job values.
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import Tuple
+
+ScanOffsets = Tuple[Tuple[float, float], ...]
+"""``(feed rate in mm/min, gap in mm)`` pairs, by rising feed rate."""
 
 
 class DebugLevel(str, Enum):
@@ -24,6 +28,45 @@ class AirCommand(str, Enum):
     NONE = "none"
 
 
+def parse_scan_offsets(text: str) -> ScanOffsets:
+    """Read a scan offset table such as ``"3000:0.05; 6000:0.1"``.
+
+    Decimal commas are accepted.
+
+    Args:
+        text: ``speed:offset`` entries separated by semicolons.
+
+    Returns:
+        Table sorted by feed rate (empty for blank text).
+
+    Raises:
+        ValueError: If an entry is malformed, a feed rate is not positive or
+            the same feed rate is given twice.
+    """
+    table = []
+    for entry in filter(str.strip, text.replace(",", ".").split(";")):
+        speed, separator, offset = entry.partition(":")
+        if not separator:
+            raise ValueError(f"Expected speed:offset, got '{entry.strip()}'")
+        table.append((float(speed), float(offset)))
+    speeds = {speed for speed, _offset in table}
+    if len(speeds) != len(table) or any(speed <= 0 for speed in speeds):
+        raise ValueError("Feed rates must be positive and all different")
+    return tuple(sorted(table))
+
+
+def format_scan_offsets(table: ScanOffsets) -> str:
+    """Write a scan offset table in the form read by the parser.
+
+    Args:
+        table: Scan offset table.
+
+    Returns:
+        ``speed:offset`` entries separated by semicolons.
+    """
+    return "; ".join(f"{speed:g}:{offset:g}" for speed, offset in table)
+
+
 @dataclass(slots=True)
 class MachineSettings:
     """Machine-level configuration.
@@ -39,6 +82,12 @@ class MachineSettings:
         kerf_width: Laser kerf width in mm (for offset compensation).
         laser_mode: Whether $32=1 laser mode is enabled.
         air_command: Air-assist command, or ``NONE`` to never emit one.
+        acceleration: Lowest of ``$120`` and ``$121`` in mm/s², 0 if unknown.
+        work_width: Usable X travel in mm, 0 if unknown.
+        work_height: Usable Y travel in mm, 0 if unknown.
+        rapid_gap: Blank length in mm above which a scan line is crossed
+            with G0, 0 to never do so.
+        scan_offsets: Gap between forward and backward lines per feed rate.
         debug_level: Logging verbosity.
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
@@ -52,6 +101,11 @@ class MachineSettings:
     kerf_width: float = 0.0
     laser_mode: bool = True
     air_command: AirCommand = AirCommand.M7
+    acceleration: float = 0.0
+    work_width: float = 0.0
+    work_height: float = 0.0
+    rapid_gap: float = 5.0
+    scan_offsets: ScanOffsets = ()
     debug_level: DebugLevel = DebugLevel.WARNING
     path_optimization: bool = True
     direction_optimization: bool = True

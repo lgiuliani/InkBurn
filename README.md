@@ -46,6 +46,14 @@
     travel uses G0, so no M3/M5 toggling per shape
   - air assist (M7 or M8, then M9) only switched when it changes
   - shortest number formatting (`X12.5`, no trailing zeros, no `-0`)
+- **Fast engraving** (fill and raster jobs, laser mode `$32=1`):
+  - *Overscan*: each line starts earlier and ends later with the laser at `S0`, by
+    speed² / (2 × acceleration), so the head burns at constant speed. It can be switched
+    off per job and stays off until the acceleration is entered in Machine Settings
+  - blanks inside a raster line are crossed with G0 above a configurable length
+  - *Scan offsets* realign forward and backward lines
+- **Work area check** — a warning is shown when a move, overscan included, goes below
+  zero or beyond the configured work area
 - **Path optimization** with nearest-neighbor ordering, open-path reversal and
   closed-loop re-seating on the vertex closest to the laser head
 
@@ -57,6 +65,14 @@
   checked. Settings files saved by older versions have no such entry and use `M7`; choose
   `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
   with `ENABLE_M7`
+- **Acceleration**: the lowest of `$120` and `$121` from the `$$` output, in mm/s²
+- **Work area** width and height in mm (0 = unknown: only negative positions are reported)
+- **Cross blanks with G0 above**: length in mm, 5 by default, 0 to disable
+- **Scan offsets**: `speed:gap` entries separated by `;`, for example `3000:0.05; 6000:0.1`.
+  The gap is the distance in mm measured between the edges of forward and backward lines;
+  each line is moved back by half of it. Use a negative gap if the correction goes the wrong
+  way. Values are interpolated between speeds and the last one is kept above. This is also
+  applied with `$32=0`
 - INI-based persistence (portable across installations)
 - Debug output levels (critical / warning / info)
 

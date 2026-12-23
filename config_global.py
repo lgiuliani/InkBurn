@@ -5,13 +5,21 @@ are persisted in ``inkburn.ini`` and act as defaults / upper bounds
 for per-job values.
 """
 
+from typing import Dict
+
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 import inkex
 
-from models.machine import AirCommand, DebugLevel, MachineSettings
+from models.machine import (
+    AirCommand,
+    DebugLevel,
+    MachineSettings,
+    format_scan_offsets,
+    parse_scan_offsets,
+)
 from persistence.preferences import load_machine_settings, save_machine_settings
 
 _AIR_LABELS = {
@@ -19,6 +27,12 @@ _AIR_LABELS = {
     AirCommand.M8: "M8",
     AirCommand.NONE: "None",
 }
+_MOTION_ROWS = (
+    ("acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)", 50000, 10),
+    ("work_width", "Work area width (mm, 0 = unknown)", 5000, 10),
+    ("work_height", "Work area height (mm, 0 = unknown)", 5000, 10),
+    ("rapid_gap", "Cross blanks with G0 above (mm, 0 = never)", 1000, 1),
+)
 
 
 class GlobalOptionsDialog(inkex.EffectExtension):
@@ -90,6 +104,25 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         grid.attach(combo_air, 1, row, 1, 1)
         row += 1
 
+        # Fast engraving
+        motion_spins: Dict[str, Gtk.SpinButton] = {}
+        for name, label, maximum, step in _MOTION_ROWS:
+            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
+            spin = Gtk.SpinButton.new_with_range(0, maximum, step)
+            spin.set_digits(1)
+            spin.set_value(getattr(settings, name))
+            grid.attach(spin, 1, row, 1, 1)
+            motion_spins[name] = spin
+            row += 1
+
+        grid.attach(
+            Gtk.Label(label="Scan offsets (mm/min:mm; …)", xalign=0), 0, row, 1, 1
+        )
+        entry_offsets = Gtk.Entry(text=format_scan_offsets(settings.scan_offsets))
+        entry_offsets.set_placeholder_text("speed:gap; speed:gap")
+        grid.attach(entry_offsets, 1, row, 1, 1)
+        row += 1
+
         # Path optimization
         chk_path_opt = Gtk.CheckButton(label="Enable path order optimization")
         chk_path_opt.set_active(settings.path_optimization)
@@ -128,6 +161,17 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         vbox.pack_start(btns, False, False, 0)
 
         def on_save(_: object) -> None:
+            try:
+                scan_offsets = parse_scan_offsets(entry_offsets.get_text())
+            except ValueError as exc:
+                entry_offsets.set_icon_from_icon_name(
+                    Gtk.EntryIconPosition.SECONDARY, "dialog-error"
+                )
+                entry_offsets.set_icon_tooltip_text(
+                    Gtk.EntryIconPosition.SECONDARY, str(exc)
+                )
+                entry_offsets.grab_focus()
+                return
             new_settings = MachineSettings(
                 max_power=int(spin_max_power.get_value()),
                 max_speed=int(spin_max_speed.get_value()),
@@ -136,6 +180,8 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 kerf_width=spin_kerf.get_value(),
                 laser_mode=chk_laser_mode.get_active(),
                 air_command=AirCommand(combo_air.get_active_id()),
+                scan_offsets=scan_offsets,
+                **{name: spin.get_value() for name, spin in motion_spins.items()},
                 debug_level=DebugLevel(combo_debug.get_active_id() or DebugLevel.WARNING.value),
                 path_optimization=chk_path_opt.get_active(),
                 direction_optimization=chk_dir_opt.get_active(),
@@ -152,6 +198,9 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             spin_resolution.set_value(defaults.resolution)
             spin_kerf.set_value(defaults.kerf_width)
             chk_laser_mode.set_active(defaults.laser_mode)
+            entry_offsets.set_text(format_scan_offsets(defaults.scan_offsets))
+            for name, spin in motion_spins.items():
+                spin.set_value(getattr(defaults, name))
             combo_air.set_active_id(defaults.air_command.value)
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)

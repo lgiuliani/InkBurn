@@ -46,6 +46,11 @@ class JobParamSpec:
     default: Any = None
 
 
+_OVERSCAN_SPEC = JobParamSpec(
+    "overscan", "Overscan", bool, 0, 1, 1, "params", True
+)
+
+
 def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
     """Authoritative job parameter list per type (order = UI order)."""
     return {
@@ -91,6 +96,7 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 "params",
                 True,
             ),
+            _OVERSCAN_SPEC,
         ),
         JobType.RASTER: (
             JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
@@ -116,6 +122,7 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 "params",
                 "horizontal",
             ),
+            _OVERSCAN_SPEC,
         ),
     }
 

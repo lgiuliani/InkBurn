@@ -18,7 +18,7 @@ from constants import COORD_PRECISION, GCODE_SEPARATOR, SIMPLIFY_TOLERANCE
 from geometry.simplify import simplify_polyline
 from models.job import Job
 from models.machine import AirCommand, MachineSettings
-from models.path import GCodeState, PathSegment
+from models.path import Bounds, GCodeState, PathSegment, distance
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,7 @@ class GCodeGenerator:
 
     Attributes:
         settings: Machine-level configuration for clamping and laser mode.
+        bounds: Extent of every move emitted so far.
     """
 
     def __init__(
@@ -64,6 +65,7 @@ class GCodeGenerator:
         self.settings = settings or MachineSettings()
         self._out: TextIO = out if out is not None else io.StringIO()
         self._state = GCodeState()
+        self.bounds = Bounds()
         self._last_element_id: Optional[str] = None
 
     def reset(self) -> None:
@@ -166,6 +168,7 @@ class GCodeGenerator:
             self._state.command = command
         words.extend(coords)
         self._state.x, self._state.y = x, y
+        self.bounds.add(x, y)
 
         if is_cutting and speed is not None and speed != self._state.speed:
             words.append(f"F{speed}")
@@ -265,8 +268,35 @@ class GCodeGenerator:
             self.disable_laser()
         self.move_to(points[0], is_cutting=False)
         self.enable_laser(job.laser_mode.value)
-        for point, power in zip(points[1:], powers[1:]):
-            self.move_to(point, is_cutting=True, speed=speed, power=int(power))
+        last = len(points) - 1
+        for idx in range(1, last + 1):
+            rapid = 1 < idx < last and self._crosses_blank(
+                points[idx - 1], points[idx], powers[idx]
+            )
+            self.move_to(
+                points[idx], is_cutting=not rapid, speed=speed, power=int(powers[idx])
+            )
+
+    def _crosses_blank(self, start: Vector2d, end: Vector2d, power: float) -> bool:
+        """Check whether a move inside a line is a blank worth a G0.
+
+        GRBL turns the beam off during G0 only in laser mode (``$32=1``),
+        and does not stop between aligned G1 and G0 moves.
+
+        Args:
+            start: Start of the move.
+            end: End of the move.
+            power: S value of the move.
+
+        Returns:
+            True when the move burns nothing and is longer than the threshold.
+        """
+        threshold = self.settings.rapid_gap
+        return (
+            power == 0
+            and self.settings.laser_mode
+            and 0 < threshold < distance(start, end)
+        )
 
     def add_job(
         self,

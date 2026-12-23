@@ -9,7 +9,13 @@ import logging
 import os
 from typing import Optional
 
-from models.machine import AirCommand, DebugLevel, MachineSettings
+from models.machine import (
+    AirCommand,
+    DebugLevel,
+    MachineSettings,
+    format_scan_offsets,
+    parse_scan_offsets,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +60,11 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         kerf_width=cfg.getfloat("kerf_width", fallback=0.0),
         laser_mode=cfg.getboolean("laser_mode", fallback=True),
         air_command=AirCommand(cfg.get("air_command", fallback="M7")),
+        acceleration=cfg.getfloat("acceleration", fallback=0.0),
+        work_width=cfg.getfloat("work_width", fallback=0.0),
+        work_height=cfg.getfloat("work_height", fallback=0.0),
+        rapid_gap=cfg.getfloat("rapid_gap", fallback=5.0),
+        scan_offsets=parse_scan_offsets(cfg.get("scan_offsets", fallback="")),
         debug_level=DebugLevel(cfg.get("debug_level", fallback="warning")),
         path_optimization=cfg.getboolean("path_optimization", fallback=True),
         direction_optimization=cfg.getboolean("direction_optimization", fallback=True),
@@ -80,6 +91,11 @@ def save_machine_settings(
         "kerf_width": str(settings.kerf_width),
         "laser_mode": str(settings.laser_mode).lower(),
         "air_command": settings.air_command.value,
+        "acceleration": str(settings.acceleration),
+        "work_width": str(settings.work_width),
+        "work_height": str(settings.work_height),
+        "rapid_gap": str(settings.rapid_gap),
+        "scan_offsets": format_scan_offsets(settings.scan_offsets),
         "debug_level": settings.debug_level.value,
         "path_optimization": str(settings.path_optimization).lower(),
         "direction_optimization": str(settings.direction_optimization).lower(),

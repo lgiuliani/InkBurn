@@ -130,6 +130,50 @@ class GCodeState:
 
 
 @dataclass(slots=True)
+class Bounds:
+    """Bounding box of the emitted moves, in machine millimetres.
+
+    Attributes:
+        x_min: Lowest X.
+        y_min: Lowest Y.
+        x_max: Highest X.
+        y_max: Highest Y.
+    """
+
+    x_min: float = math.inf
+    y_min: float = math.inf
+    x_max: float = -math.inf
+    y_max: float = -math.inf
+
+    def add(self, x: float, y: float) -> None:
+        """Extend the box to contain a point.
+
+        Args:
+            x: X coordinate.
+            y: Y coordinate.
+        """
+        self.x_min, self.x_max = min(self.x_min, x), max(self.x_max, x)
+        self.y_min, self.y_max = min(self.y_min, y), max(self.y_max, y)
+
+    def exceeds(self, width: float, height: float) -> bool:
+        """Check whether the box leaves the work area.
+
+        Args:
+            width: Work area width, 0 when unknown.
+            height: Work area height, 0 when unknown.
+
+        Returns:
+            True for any negative coordinate or a known limit exceeded.
+        """
+        return (
+            self.x_min < 0
+            or self.y_min < 0
+            or (width > 0 and self.x_max > width)
+            or (height > 0 and self.y_max > height)
+        )
+
+
+@dataclass(slots=True)
 class OptimizationMetrics:
     """Metrics collected during path optimization.
 

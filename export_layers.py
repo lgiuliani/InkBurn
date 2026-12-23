@@ -20,6 +20,7 @@ from gcode.generator import GCodeGenerator
 from geometry.extractor import PathExtractor
 from geometry.hatching import generate_hatch_lines_for_polygons
 from geometry.optimizer import PathOptimizer
+from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
 from geometry.units import document_to_machine
 from models import DebugLevel
 from models.job import Job, JobType
@@ -97,6 +98,8 @@ class ExportGCode(inkex.OutputExtension):
         self._generator = GCodeGenerator(self._settings)
         self._machine_transform = Transform()
         self._extractor = PathExtractor(self._machine_transform)
+        self._max_overscan = 0.0
+        self._overscan_unavailable = False
 
     def save(self, stream: object) -> None:
         """Generate the G-code file next to the SVG document.
@@ -134,6 +137,7 @@ class ExportGCode(inkex.OutputExtension):
                     self._process_layer(layer, elem, total_metrics)
             self._generator.add_footer()
 
+        self._warn_motion_limits()
         logger.info("G-code written to %s", output_path)
         self._log_optimization_summary(total_metrics)
         if self._settings.autolaunch:
@@ -168,9 +172,60 @@ class ExportGCode(inkex.OutputExtension):
                     segments = self._fill_segments(layer, elem, job, total_metrics)
                 case JobType.RASTER:
                     segments = self._raster_segments(layer, elem, job)
+            if job.type is not JobType.CUT:
+                segments = self._adjust_scan_lines(segments, job)
             if segments:
                 self._generator.add_comment(f"Layer: {layer.label}")
                 self._generator.add_job(segments, job, idx)
+
+    def _adjust_scan_lines(
+        self, segments: List[PathSegment], job: Job
+    ) -> List[PathSegment]:
+        """Apply overscan and line shift to the lines of a fill or raster job.
+
+        Overscan needs GRBL laser mode: with ``$32=0`` the head stops at
+        each power change anyway.
+
+        Args:
+            segments: Ordered scan lines.
+            job: Fill or raster job.
+
+        Returns:
+            Adjusted scan lines, in the same order.
+        """
+        speed = self._settings.clamp_speed(job.speed)
+        overscan = 0.0
+        if segments and self._settings.laser_mode and job.params.get("overscan", True):
+            overscan = overscan_distance(speed, self._settings.acceleration)
+            self._max_overscan = max(self._max_overscan, overscan)
+            self._overscan_unavailable |= self._settings.acceleration <= 0
+        offset = scan_offset(self._settings.scan_offsets, speed)
+        return [
+            adjust_scan_line(segment, job.power_max, overscan, offset)
+            for segment in segments
+        ]
+
+    def _warn_motion_limits(self) -> None:
+        """Warn about missing overscan and moves outside the work area."""
+        settings = self._settings
+        if self._overscan_unavailable:
+            debug_output(
+                settings,
+                "Overscan is off because the acceleration is unknown: enter the "
+                "lowest of $120 and $121 in Machine Settings.",
+                DebugLevel.WARNING,
+            )
+        bounds = self._generator.bounds
+        if bounds.exceeds(settings.work_width, settings.work_height):
+            debug_output(
+                settings,
+                f"The head leaves the work area: X {bounds.x_min:.2f} to "
+                f"{bounds.x_max:.2f} mm, Y {bounds.y_min:.2f} to "
+                f"{bounds.y_max:.2f} mm (overscan: up to "
+                f"{self._max_overscan:.2f} mm). Move the drawing or lower the "
+                "engraving speed.",
+                DebugLevel.WARNING,
+            )
 
     def _warn_ignored_clips(self, layer: Layer, elem: inkex.Layer) -> None:
         """Warn once per clip or mask that the active jobs will ignore.
