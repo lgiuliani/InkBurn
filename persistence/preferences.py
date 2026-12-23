@@ -73,6 +73,7 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         path_optimization=cfg.getboolean("path_optimization", fallback=True),
         direction_optimization=cfg.getboolean("direction_optimization", fallback=True),
         autolaunch=cfg.getboolean("autolaunch", fallback=False),
+        arcs=cfg.getboolean("arcs", fallback=False),
         # JSON keeps line breaks and lines starting with ";" in a single value.
         start_gcode=json.loads(cfg.get("start_gcode", fallback='""')),
         end_gcode=json.loads(cfg.get("end_gcode", fallback='""')),
@@ -109,6 +110,7 @@ def save_machine_settings(
         "path_optimization": str(settings.path_optimization).lower(),
         "direction_optimization": str(settings.direction_optimization).lower(),
         "autolaunch": str(settings.autolaunch).lower(),
+        "arcs": str(settings.arcs).lower(),
         "start_gcode": json.dumps(settings.start_gcode),
         "end_gcode": json.dumps(settings.end_gcode),
     }

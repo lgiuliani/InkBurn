@@ -103,6 +103,8 @@
   each line is moved back by half of it. Use a negative gap if the correction goes the wrong
   way. Values are interpolated between speeds and the last one is kept above. This is also
   applied with `$32=0`
+- **Write curves as arcs (G2/G3)**: cut contours follow the drawing more closely (0.03 mm) with
+  fewer lines, which helps when the serial link slows the head down. Off by default
 - **Start G-code** and **End G-code**: your own lines, run before the first job and after the
   return to zero. They are written as they are: InkBurn does not check them, nor count them in
   the size and time. Units, absolute mode and laser off are set again after them

@@ -103,6 +103,7 @@ class MachineSettings:
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
         autolaunch: Auto-open generated file after export.
+        arcs: Write curves with G2 and G3 instead of short straight moves.
         start_gcode: Lines of G-code run before the first job.
         end_gcode: Lines of G-code run after the return to the machine zero.
     """
@@ -125,6 +126,7 @@ class MachineSettings:
     path_optimization: bool = True
     direction_optimization: bool = True
     autolaunch: bool = False
+    arcs: bool = False
     start_gcode: str = ""
     end_gcode: str = ""
 

@@ -39,6 +39,8 @@ def inkscape_qname(local: str) -> str:
 COORD_PRECISION = 2       # Decimal precision for coordinate output (mm)
 GCODE_SEPARATOR = ''      # Separator between words of a G-code block
 SIMPLIFY_TOLERANCE = 0.01  # Max deviation (mm) when merging collinear moves
+ARC_TOLERANCE = 0.03      # Max deviation (mm) between moves and the arc replacing them
+ARC_CENTER_PRECISION = 3  # Decimal precision for I and J (mm)
 
 
 # =============================================================================
@@ -46,5 +48,6 @@ SIMPLIFY_TOLERANCE = 0.01  # Max deviation (mm) when merging collinear moves
 # =============================================================================
 
 CURVE_PRECISION = 0.1    # Bézier flattening tolerance (mm)
+ARC_CURVE_PRECISION = 0.01  # Same, when arcs replace the moves (mm)
 CLOSED_PATH_TOLERANCE = 0.01  # Distance threshold to consider a path closed (mm)
 

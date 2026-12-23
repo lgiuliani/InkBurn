@@ -10,14 +10,20 @@ switched on once per job instead of once per shape.
 import io
 import logging
 from datetime import datetime, timezone
-from typing import List, Optional, TextIO
+from typing import List, Optional, Sequence, TextIO
 
 from inkex.transforms import Vector2d
 
-from constants import COORD_PRECISION, GCODE_SEPARATOR, SIMPLIFY_TOLERANCE
+from constants import (
+    ARC_CENTER_PRECISION,
+    COORD_PRECISION,
+    GCODE_SEPARATOR,
+    SIMPLIFY_TOLERANCE,
+)
+from gcode.arcs import Arc, Point, find_arcs
 from gcode.estimator import TimeEstimator
 from geometry.simplify import simplify_polyline
-from models.job import Job
+from models.job import Job, JobType
 from models.machine import AirCommand, MachineSettings
 from models.path import Bounds, GCodeState, PathSegment, distance
 
@@ -192,41 +198,88 @@ class GCodeGenerator:
             speed: Feed rate in mm/min (G1 only).
             power: Laser S value (G1 only).
         """
-        x = round(point.x - self.origin.x, COORD_PRECISION) + 0.0
-        y = round(point.y - self.origin.y, COORD_PRECISION) + 0.0
-        coords: List[str] = []
-        if x != self._state.x:
-            coords.append(f"X{format_number(x)}")
-        if y != self._state.y:
-            coords.append(f"Y{format_number(y)}")
+        target = self._machine_point(point)
+        coords = self._axis_words(target)
         if not coords:
             return
-
-        words: List[str] = []
-        command = "G1" if is_cutting else "G0"
-        if command != self._state.command:
-            words.append(command)
-            self._state.command = command
+        words = self._motion_words("G1" if is_cutting else "G0")
         words.extend(coords)
-        last_x, last_y = self._state.x or 0.0, self._state.y or 0.0
-        self._state.x, self._state.y = x, y
+        if is_cutting:
+            words.extend(self._burn_words(speed, power))
+        self._emit(*words)
+        self._track(target, is_cutting)
 
-        if is_cutting and speed is not None and speed != self._state.speed:
+    def arc_to(self, points: Sequence[Point], arc: Arc, speed: int, power: int) -> None:
+        """Emit a burning arc that replaces straight moves.
+
+        Args:
+            points: Rounded machine positions followed by the arc, the first
+                one being the current position.
+            arc: Arc to write.
+            speed: Feed rate in mm/min.
+            power: Laser S value.
+        """
+        words = self._motion_words("G2" if arc.clockwise else "G3")
+        words.extend(self._axis_words(points[-1]))
+        for word, center, start in zip("IJ", arc.center, points[0]):
+            offset = format_number(center - start, ARC_CENTER_PRECISION)
+            if offset != "0":
+                words.append(f"{word}{offset}")
+        words.extend(self._burn_words(speed, power))
+        self._emit(*words)
+        for point in points[1:]:
+            self._track(point, is_cutting=True)
+
+    def _machine_point(self, point: Vector2d) -> Point:
+        """Convert a page position to rounded machine coordinates."""
+        return (
+            round(point.x - self.origin.x, COORD_PRECISION) + 0.0,
+            round(point.y - self.origin.y, COORD_PRECISION) + 0.0,
+        )
+
+    def _motion_words(self, command: str) -> List[str]:
+        """Select a motion mode, returning the word to write if it changes."""
+        if command == self._state.command:
+            return []
+        self._state.command = command
+        return [command]
+
+    def _axis_words(self, target: Point) -> List[str]:
+        """List the coordinates that differ from the current position."""
+        words: List[str] = []
+        if target[0] != self._state.x:
+            words.append(f"X{format_number(target[0])}")
+        if target[1] != self._state.y:
+            words.append(f"Y{format_number(target[1])}")
+        return words
+
+    def _burn_words(self, speed: Optional[int], power: Optional[int]) -> List[str]:
+        """Update the feed rate and the power, returning the words that change."""
+        words: List[str] = []
+        if speed is not None and speed != self._state.speed:
             words.append(f"F{speed}")
             self._state.speed = speed
-        if is_cutting and power is not None and power != self._state.power:
+        if power is not None and power != self._state.power:
             words.append(f"S{power}")
             self._state.power = power
+        return words
 
+    def _track(self, target: Point, is_cutting: bool) -> None:
+        """Record a straight move in the position, the extents and the duration.
+
+        Args:
+            target: Rounded machine position.
+            is_cutting: ``True`` for a burning move.
+        """
+        x, y = target
+        last_x, last_y = self._state.x or 0.0, self._state.y or 0.0
+        self._state.x, self._state.y = x, y
         self.bounds.add(x, y)
         if is_cutting and self._state.power:
             self.burn_bounds.add(last_x, last_y)
             self.burn_bounds.add(x, y)
         rate = self._state.speed if is_cutting else self.settings.travel_speed
-        self._timer.add(
-            x - last_x, y - last_y, rate or self.settings.max_speed
-        )
-        self._emit(*words)
+        self._timer.add(x - last_x, y - last_y, rate or self.settings.max_speed)
 
     def enable_laser(self, mode: str) -> None:
         """Switch the laser on in the given mode, if not already.
@@ -320,6 +373,9 @@ class GCodeGenerator:
             self.disable_laser()
         self.move_to(points[0], is_cutting=False)
         self.enable_laser(job.laser_mode.value)
+        if self.settings.arcs and job.type is JobType.CUT:
+            self._add_curves(points, powers, speed)
+            return
         last = len(points) - 1
         for idx in range(1, last + 1):
             rapid = 1 < idx < last and self._crosses_blank(
@@ -328,6 +384,28 @@ class GCodeGenerator:
             self.move_to(
                 points[idx], is_cutting=not rapid, speed=speed, power=int(powers[idx])
             )
+
+    def _add_curves(
+        self, points: List[Vector2d], powers: List[float], speed: int
+    ) -> None:
+        """Emit the moves of a contour, with arcs where they fit.
+
+        Args:
+            points: Contour, starting at the current position.
+            powers: S value of the move ending at each point.
+            speed: Feed rate in mm/min.
+        """
+        rounded = [self._machine_point(point) for point in points]
+        idx = 0
+        for arc in find_arcs(rounded, powers):
+            if arc is None:
+                idx += 1
+                self.move_to(points[idx], True, speed, int(powers[idx]))
+            else:
+                self.arc_to(
+                    rounded[idx : arc.end + 1], arc, speed, int(powers[arc.end])
+                )
+                idx = arc.end
 
     def _crosses_blank(self, start: Vector2d, end: Vector2d, power: float) -> bool:
         """Check whether a move inside a line is a blank worth a G0.

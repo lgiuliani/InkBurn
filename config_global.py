@@ -181,6 +181,12 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         grid.attach(chk_dir_opt, 0, row, 2, 1)
         row += 1
 
+        # Arcs
+        chk_arcs = Gtk.CheckButton(label="Write curves as arcs (G2/G3)")
+        chk_arcs.set_active(settings.arcs)
+        grid.attach(chk_arcs, 0, row, 2, 1)
+        row += 1
+
         # Autolaunch
         chk_autolaunch = Gtk.CheckButton(label="Auto-open file after export")
         chk_autolaunch.set_active(settings.autolaunch)
@@ -245,6 +251,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 path_optimization=chk_path_opt.get_active(),
                 direction_optimization=chk_dir_opt.get_active(),
                 autolaunch=chk_autolaunch.get_active(),
+                arcs=chk_arcs.get_active(),
                 start_gcode=_buffer_text(start_gcode),
                 end_gcode=_buffer_text(end_gcode),
             )
@@ -268,6 +275,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
             chk_autolaunch.set_active(defaults.autolaunch)
+            chk_arcs.set_active(defaults.arcs)
             start_gcode.set_text(defaults.start_gcode)
             end_gcode.set_text(defaults.end_gcode)
             combo_debug.set_active_id(defaults.debug_level.value)

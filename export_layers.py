@@ -17,7 +17,7 @@ from PIL import Image
 from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import BoundingBox, Transform, Vector2d
 
-from constants import COORD_PRECISION
+from constants import ARC_CURVE_PRECISION, COORD_PRECISION, CURVE_PRECISION
 from debug_utils import debug_output
 from gcode.estimator import format_duration
 from gcode.generator import GCodeGenerator
@@ -177,7 +177,9 @@ class ExportGCode(inkex.OutputExtension):
         self.preprocess()
         svg = self.document.getroot()
         self._machine_transform = document_to_machine(svg)
-        self._extractor = PathExtractor(self._machine_transform)
+        self._extractor = PathExtractor(
+            self._machine_transform, self._curve_precision
+        )
 
         layers, elements = load_layers(svg)
         visible = [
@@ -211,6 +213,11 @@ class ExportGCode(inkex.OutputExtension):
                     f"opened automatically: {exc}",
                     DebugLevel.WARNING,
                 )
+
+    @property
+    def _curve_precision(self) -> float:
+        """Flattening tolerance in mm, finer when arcs replace the moves."""
+        return ARC_CURVE_PRECISION if self._settings.arcs else CURVE_PRECISION
 
     def preprocess(self) -> None:
         """Unlink clones and convert objects to paths in a temporary copy.
@@ -339,7 +346,7 @@ class ExportGCode(inkex.OutputExtension):
                 too_small.setdefault(layer.label, []).append(source.element_id)
                 continue
             replaced[key, position] = flatten_path(
-                path, source.element_id, source.element_type
+                path, source.element_id, source.element_type, self._curve_precision
             )
         self._warn_too_small(too_small)
         return {
@@ -401,7 +408,10 @@ class ExportGCode(inkex.OutputExtension):
         for shape in iter_visible_shapes(elem):
             for path in self._extractor.machine_path(shape).break_apart():
                 for segment in flatten_path(
-                    path, shape.get("id") or "", shape.tag_name or "unknown"
+                    path,
+                    shape.get("id") or "",
+                    shape.tag_name or "unknown",
+                    self._curve_precision,
                 ):
                     paths.append(path)
                     segments.append(segment)
