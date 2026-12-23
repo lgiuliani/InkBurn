@@ -34,9 +34,9 @@ def rotate_closed_loop(segment: PathSegment, position: Vector2d) -> PathSegment:
     points = ring[best:] + ring[:best]
     powers = None
     if segment.powers is not None:
-        ring_powers = segment.powers[:-1]
-        powers = ring_powers[best:] + ring_powers[:best]
-        powers.append(powers[0])
+        # The closing move ends at the first vertex of the ring.
+        ring_powers = [segment.powers[-1], *segment.powers[1:-1]]
+        powers = [*ring_powers[best:], *ring_powers[:best], ring_powers[best]]
     return PathSegment(
         points=[*points, points[0]],
         element_id=segment.element_id,

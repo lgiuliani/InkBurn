@@ -63,7 +63,7 @@ class TestPathSegment:
         assert rev.end_point.x == 0
         assert rev.element_id == seg.element_id
         assert rev.power == seg.power
-        assert rev.powers == [300, 200, 100]
+        assert rev.powers == [100, 300, 200]  # powers[0] belongs to no move
 
     def test_is_closed(self) -> None:
         """Segment with start ≈ end is closed."""

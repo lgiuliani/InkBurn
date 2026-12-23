@@ -79,14 +79,15 @@ class PathSegment:
         return self._length
 
     def reverse(self) -> "PathSegment":
-        """Return a reversed copy of this segment."""
+        """Return a reversed copy; each move keeps its power."""
+        powers = self.powers
         return PathSegment(
             points=list(reversed(self.points)),
             element_id=self.element_id,
             element_type=self.element_type,
             path_type=self.path_type,
             power=self.power,
-            powers=list(reversed(self.powers)) if self.powers is not None else None,
+            powers=[powers[0], *reversed(powers[1:])] if powers else None,
         )
 
     def is_closed(self) -> bool:
