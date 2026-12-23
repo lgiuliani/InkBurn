@@ -4,13 +4,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
-from typing import Dict, List, Tuple
-
-from models.job import JobParamSchemaRow, JobType, job_param_schema_rows
-
-ParamDef = JobParamSchemaRow
-
-PARAM_SCHEMA: Dict[JobType, List[ParamDef]] = job_param_schema_rows()
+from typing import List, Tuple
 
 
 def make_labeled_spin(

@@ -13,7 +13,7 @@ from PIL import Image as PilImage
 from models.job import Job, JobType
 
 try:
-    from raster.processor import RasterProcessor
+    from raster.processor import RasterProcessor, _render, _to_grayscale
     HAS_PIL = True
 except ImportError:
     HAS_PIL = False
@@ -138,3 +138,65 @@ class TestRasterTransparency:
         image = PilImage.new("RGB", (2, 1), "white")
         image.putpixel((1, 0), (0, 0, 0))
         assert _raster_powers(image) == [100, 900]
+
+
+def _dots(image: PilImage.Image, **params: object) -> PilImage.Image:
+    """Dots engraved for an image, using the options of a raster job."""
+    return _render(
+        _to_grayscale(image, bool(params.get("invert", False))),
+        float(params.get("gamma", 1.0)),
+        str(params.get("dither", "none")),
+    )
+
+
+class TestRasterRendering:
+    """Inversion, gamma and dithering."""
+
+    def test_invert_leaves_transparent_areas_blank(self) -> None:
+        """Black turns white, white turns black, transparent stays white."""
+        image = PilImage.new("RGBA", (3, 1), (0, 0, 0, 255))
+        image.putpixel((1, 0), (255, 255, 255, 255))
+        image.putpixel((2, 0), (0, 0, 0, 0))
+        assert list(_dots(image, invert=True).tobytes()) == [255, 0, 255]
+
+    def test_gamma_lightens_mid_tones_only(self) -> None:
+        """Black and white do not move."""
+        image = PilImage.frombytes("L", (3, 1), bytes([0, 128, 255]))
+        black, middle, white = _dots(image, gamma=2.0).tobytes()
+        assert (black, white) == (0, 255)
+        assert middle == pytest.approx(181, abs=1)
+
+    def test_dithering_keeps_the_average(self) -> None:
+        """A 25 % gray gives one black dot out of four."""
+        dots = _dots(PilImage.new("L", (64, 64), 191), dither="floyd").tobytes()
+        assert set(dots) == {0, 255}
+        assert dots.count(0) / len(dots) == pytest.approx(0.25, abs=0.02)
+
+    def test_threshold(self) -> None:
+        """Each dot goes to the nearest of black and white."""
+        image = PilImage.frombytes("L", (4, 1), bytes([0, 100, 200, 255]))
+        assert list(_dots(image, dither="threshold").tobytes()) == [0, 0, 255, 255]
+
+    def test_job_options_reach_the_powers(self) -> None:
+        """An inverted, dithered job only uses power min and max."""
+        buffer = io.BytesIO()
+        PilImage.new("L", (20, 20), 100).save(buffer, "PNG")
+        element = inkex.Image()
+        element.set("width", "20")
+        element.set("height", "20")
+        data = base64.b64encode(buffer.getvalue()).decode()
+        element.set("href", f"data:image/png;base64,{data}")
+        job = Job.create_default(JobType.RASTER)
+        job.params.update({"dither": "floyd", "invert": True})
+        job.power_min, job.power_max = 100.0, 900.0
+        lines = RasterProcessor(dpi=254).process_image_element(
+            element, inkex.Transform(scale=0.1), job
+        )
+        assert {p for line in lines for p in line.powers[1:]} == {100, 900}
+
+    def test_saved_jobs_keep_their_rendering(self) -> None:
+        """Older jobs stay in grayscale, not inverted."""
+        params = Job.from_dict({"type": "raster", "params": {"dpi": 100}}).params
+        assert (params["dither"], params["invert"], params["gamma"]) == (
+            "none", False, 1.0,
+        )

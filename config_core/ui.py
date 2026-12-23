@@ -10,12 +10,11 @@ from gi.repository import Gtk
 from typing import Dict, List, Optional
 
 from config_core.helpers import (
-    PARAM_SCHEMA,
     make_labeled_check,
     make_labeled_combo,
     make_labeled_spin,
 )
-from models.job import Job, JobType, LaserMode
+from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
 from persistence.materials import (
     Material,
@@ -328,8 +327,8 @@ class UIManager:
         self._detail_box.pack_start(box_air, False, False, 0)
 
         # Type-specific parameters
-        schema = PARAM_SCHEMA.get(job.type, [])
-        for name, label, ptype, min_v, max_v, step in schema:
+        for spec in JOB_PARAM_SPECS[job.type]:
+            name, label, ptype = spec.name, spec.label, spec.value_type
             if ptype is bool:
                 box, widget = make_labeled_check(label)
                 val = job.params.get(name, False)
@@ -337,13 +336,14 @@ class UIManager:
                 widget.connect("toggled", lambda w, n=name: self._on_param_changed_bool(w, n))
                 self._param_widgets[name] = widget
             elif ptype is str:
-                options = [("horizontal", "Horizontal"), ("vertical", "Vertical")]
-                box, widget = make_labeled_combo(label, options)
-                widget.set_active_id(str(job.params.get(name, "horizontal")))
+                box, widget = make_labeled_combo(label, list(spec.options))
+                widget.set_active_id(str(job.params.get(name, spec.default)))
                 widget.connect("changed", lambda w, n=name: self._on_param_changed_combo(w, n))
                 self._param_widgets[name] = widget
             else:
-                box, widget = make_labeled_spin(label, min_v, max_v, step)
+                box, widget = make_labeled_spin(
+                    label, spec.min_v, spec.max_v, spec.step
+                )
                 val = self._get_job_value(job, name)
                 widget.set_value(float(val))
                 if ptype is int:

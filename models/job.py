@@ -13,9 +13,6 @@ from typing import Any, Dict, List, Literal, Tuple, Type
 
 StorageKind = Literal["job", "params"]
 
-# GTK / schema row: (name, label, type, min, max, step) — matches ``ParamDef`` in config_core.
-JobParamSchemaRow = Tuple[str, str, Type[Any], float, float, float]
-
 
 class JobType(str, Enum):
     """Laser job type."""
@@ -34,7 +31,10 @@ class LaserMode(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class JobParamSpec:
-    """Single configurable job field: UI metadata and optional ``params`` default."""
+    """Single configurable job field: UI metadata and optional ``params`` default.
+
+    ``options`` lists the ``(value, label)`` choices of a text field.
+    """
 
     name: str
     label: str
@@ -44,6 +44,7 @@ class JobParamSpec:
     step: float
     storage: StorageKind = "job"
     default: Any = None
+    options: Tuple[Tuple[str, str], ...] = ()
 
 
 _OVERSCAN_SPEC = JobParamSpec(
@@ -124,24 +125,31 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 0,
                 "params",
                 "horizontal",
+                (("horizontal", "Horizontal"), ("vertical", "Vertical")),
             ),
+            JobParamSpec(
+                "dither",
+                "Rendering",
+                str,
+                0,
+                0,
+                0,
+                "params",
+                "none",
+                (
+                    ("none", "Grayscale (variable power)"),
+                    ("floyd", "Dithering (dots at power max)"),
+                    ("threshold", "Black and white, no dots"),
+                ),
+            ),
+            JobParamSpec("invert", "Invert", bool, 0, 1, 1, "params", False),
+            JobParamSpec("gamma", "Gamma (above 1 = lighter)", float, 0.1, 5, 0.1, "params", 1.0),
             _OVERSCAN_SPEC,
         ),
     }
 
 
 JOB_PARAM_SPECS: Dict[JobType, Tuple[JobParamSpec, ...]] = _job_param_specs()
-
-
-def job_param_schema_rows() -> Dict[JobType, List[JobParamSchemaRow]]:
-    """Schema tuples for the layer/job GTK dialog (``PARAM_SCHEMA``)."""
-    return {
-        jt: [
-            (s.name, s.label, s.value_type, s.min_v, s.max_v, s.step)
-            for s in JOB_PARAM_SPECS[jt]
-        ]
-        for jt in JobType
-    }
 
 
 def _default_params_for_type(job_type: JobType) -> Dict[str, Any]:

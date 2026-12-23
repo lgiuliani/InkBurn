@@ -7,7 +7,8 @@ Converts embedded SVG ``<image>`` elements to scan-line path segments by:
    grayscale via PIL.
 3. Resampling so that one output dot equals ``25.4 / dpi`` millimetres
    on the machine, whatever the document units or element transforms.
-4. Producing boustrophedon scan lines where pixel intensity maps
+4. Applying gamma, then dithering or a threshold when asked.
+5. Producing boustrophedon scan lines where pixel intensity maps
    linearly to laser power (white → ``power_min``, black → ``power_max``).
 
 Runs of identical power are merged and blank (zero power) margins are
@@ -31,7 +32,7 @@ from models.path import PathSegment, PathType
 logger = logging.getLogger(__name__)
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageOps
 except ImportError:  # pragma: no cover
     Image = None  # type: ignore[assignment, misc]
     logger.warning("Pillow (PIL) not available — raster jobs will be skipped")
@@ -126,8 +127,13 @@ class RasterProcessor:
 
         transform = machine_transform @ element.composed_transform()
         geometry = self._geometry(element, img.width, img.height, transform)
-        gray = _to_grayscale(img).resize(
+        gray = _to_grayscale(img, bool(job.params.get("invert", False))).resize(
             (geometry.cols, geometry.rows), Image.LANCZOS
+        )
+        gray = _render(
+            gray,
+            float(job.params.get("gamma", 1.0)),
+            str(job.params.get("dither", "none")),
         )
         pixels = gray.load()
 
@@ -286,20 +292,47 @@ class RasterProcessor:
             )
 
 
-def _to_grayscale(img: "Image.Image") -> "Image.Image":
+def _to_grayscale(img: "Image.Image", invert: bool = False) -> "Image.Image":
     """Convert a bitmap to grayscale as it looks on a white background.
 
     Args:
         img: Decoded bitmap in any mode, palettes included.
+        invert: Swap black and white. Transparent areas stay white.
 
     Returns:
         Mode ``"L"`` image where transparent pixels are white.
     """
     if not img.has_transparency_data:
-        return img.convert("L")
+        gray = img.convert("L")
+        return ImageOps.invert(gray) if invert else gray
     rgba = img.convert("RGBA")
-    background = Image.new("RGBA", rgba.size, "white")
-    return Image.alpha_composite(background, rgba).convert("L")
+    gray = rgba.convert("L")
+    background = Image.new("L", rgba.size, 255)
+    background.paste(
+        ImageOps.invert(gray) if invert else gray, mask=rgba.getchannel("A")
+    )
+    return background
+
+
+def _render(gray: "Image.Image", gamma: float, dither: str) -> "Image.Image":
+    """Prepare the dots of a resampled image.
+
+    Args:
+        gray: Mode ``"L"`` image with one pixel per dot.
+        gamma: Values above 1 lighten the mid-tones.
+        dither: ``"none"``, ``"floyd"`` or ``"threshold"``.
+
+    Returns:
+        Mode ``"L"`` image, only black and white unless *dither* is ``"none"``.
+    """
+    if gamma != 1.0:
+        gray = gray.point([round(255 * (v / 255) ** (1 / gamma)) for v in range(256)])
+    if dither == "none":
+        return gray
+    method = (
+        Image.Dither.FLOYDSTEINBERG if dither == "floyd" else Image.Dither.NONE
+    )
+    return gray.convert("1", dither=method).convert("L")
 
 
 def _length_or(element: SvgImage, name: str, default: float) -> float:

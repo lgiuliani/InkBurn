@@ -35,7 +35,11 @@
 **Raster (Image Engraving)**
 - Converts embedded SVG images to G-code
 - Grayscale → laser power interpolation (white=min, black=max)
-- Transparent areas count as white
+- Transparent areas count as white, even when the image is inverted
+- **Rendering**: grayscale (variable power), Floyd–Steinberg dithering, or plain black and
+  white. The last two only use power min and power max, which suits materials that do not
+  render grays
+- **Invert** and **Gamma** (above 1 lightens the mid-tones)
 - Configurable DPI and scan direction
 - Requires Pillow (PIL): `pip install Pillow`
 
