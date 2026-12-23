@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>Power / Speed Test Grid</name>
+  <id>org.inkburn.power_grid</id>
+  <param name="job_type" type="optiongroup" appearance="combo" gui-text="Test">
+    <option value="fill">Engraving (filled squares)</option>
+    <option value="cut">Cutting (outlined squares)</option>
+  </param>
+  <param name="power_min" type="int" min="1" max="65535" gui-text="Lowest power (S)">200</param>
+  <param name="power_max" type="int" min="1" max="65535" gui-text="Highest power (S)">1000</param>
+  <param name="power_steps" type="int" min="1" max="20" gui-text="Number of powers">5</param>
+  <param name="speed_min" type="int" min="1" max="50000" gui-text="Lowest speed (mm/min)">1000</param>
+  <param name="speed_max" type="int" min="1" max="50000" gui-text="Highest speed (mm/min)">5000</param>
+  <param name="speed_steps" type="int" min="1" max="20" gui-text="Number of speeds">5</param>
+  <param name="passes" type="int" min="1" max="100" gui-text="Passes">1</param>
+  <param name="laser_mode" type="optiongroup" appearance="combo" gui-text="Laser mode">
+    <option value="M4">M4 (Dynamic Power)</option>
+    <option value="M3">M3 (Constant Power)</option>
+  </param>
+  <param name="spacing" type="float" min="0.01" max="10" precision="2" gui-text="Line spacing, engraving (mm)">0.10</param>
+  <param name="cell" type="float" min="1" max="100" precision="1" gui-text="Square size (mm)">8</param>
+  <param name="gap" type="float" min="0" max="100" precision="1" gui-text="Gap between squares (mm)">3</param>
+  <param name="label_power" type="int" min="1" max="65535" gui-text="Label power (S)">300</param>
+  <param name="label_speed" type="int" min="1" max="50000" gui-text="Label speed (mm/min)">1000</param>
+  <effect needs-live-preview="false">
+    <effects-menu>
+      <submenu name="Ink/Burn" translatable="no"/>
+    </effects-menu>
+  </effect>
+  <script>
+    <command location="inx" interpreter="python">power_grid.py</command>
+  </script>
+</inkscape-extension>

@@ -148,6 +148,13 @@ to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 
 Reorders shapes within each layer using nearest-neighbor to minimize travel distance (non-destructive).
 
+### 5. Optional: Power / Speed Test Grid
+`Extensions > Ink/Burn > Power / Speed Test Grid`
+
+Adds a "Test grid" layer to the document: one square per power (columns) and speed (rows),
+each with its own job, plus labels. Export it like any drawing, then keep the best values.
+Values above the machine limits are refused.
+
 ## 📖 Example Workflow
 
 1. Create an SVG with multiple layers:
