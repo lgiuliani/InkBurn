@@ -123,7 +123,8 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 Processes all visible layers and their active jobs, generating a `.nc` file alongside your SVG.
 The document must have been saved once (the G-code is written next to it). The SVG file
 itself is never modified by the export. Sub-layers are processed as layers of their own:
-their shapes are never exported with the parent layer's jobs.
+their shapes are never exported with the parent layer's jobs. Texts and clones are converted
+to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 
 ### 4. Optional: SVG Optimization
 `Extensions > Ink/Burn > Optimize SVG Elements`

@@ -13,6 +13,7 @@ from sys import platform
 from typing import Dict, List, Tuple
 
 import inkex
+from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import Transform
 
 from debug_utils import debug_output
@@ -44,6 +45,26 @@ from svg_style import (
 )
 
 logger = logging.getLogger(__name__)
+
+_TYPES_TO_PATH = (
+    "rect", "circle", "ellipse", "line", "polyline", "polygon", "text",
+)
+_PREPARE_ACTIONS = (
+    "unlock-all",
+    # Selecting nested clones directly corrupts the memory of Inkscape 1.4.3.
+    "select-all:layers",
+    "clone-unlink-recursively",
+    "select-clear",
+    # Flow roots contain rectangles, so they are converted on their own.
+    "select-by-element:flowRoot",
+    "object-to-path",
+    "select-clear",
+    *(f"select-by-element:{name}" for name in _TYPES_TO_PATH),
+    "object-to-path",
+    "export-overwrite",
+    "export-do",
+)
+"""Inkscape actions run on a temporary copy before reading the shapes."""
 
 ShapeSegments = Tuple[inkex.ShapeElement, List[PathSegment]]
 
@@ -111,7 +132,8 @@ class ExportGCode(inkex.OutputExtension):
             stream: Inkscape output stream (unused; G-code goes to a file).
 
         Raises:
-            inkex.AbortExtension: If the document has never been saved.
+            inkex.AbortExtension: If the document has never been saved or
+                Inkscape cannot prepare it.
         """
         document_path = self.document_path()
         if not document_path:
@@ -150,6 +172,31 @@ class ExportGCode(inkex.OutputExtension):
                     f"opened automatically: {exc}",
                     DebugLevel.WARNING,
                 )
+
+    def preprocess(self) -> None:
+        """Unlink clones and convert objects to paths in a temporary copy.
+
+        Replaces the inkex version, which unlinks clones after the path
+        conversion: Inkscape 1.4.3 crashes when the original of a clone has
+        just been converted.
+
+        Raises:
+            inkex.AbortExtension: If Inkscape fails, since the G-code would
+                lack every text and clone.
+        """
+        copy = Path(self.tempdir) / "input.svg"
+        write_svg(self.document, str(copy))
+        try:
+            inkscape(str(copy), actions=";".join(_PREPARE_ACTIONS))
+        except ProgramRunError as exc:
+            logger.error("Inkscape exited with code %s", exc.returncode)
+            raise inkex.AbortExtension(
+                "Inkscape failed while converting the document to paths. No "
+                "G-code was written, because texts and clones would be missing."
+            ) from exc
+        with copy.open("rb") as stream:
+            self.document = inkex.load_svg(stream)
+        self.svg = self.document.getroot()
 
     # ------------------------------------------------------------------
     # Layer processing
