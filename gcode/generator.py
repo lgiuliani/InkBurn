@@ -128,17 +128,46 @@ class GCodeGenerator:
         self.add_comment(f"Date: {now}")
         self._emit("G21")
         self._emit("G90")
+        if self._add_custom_gcode("Start", self.settings.start_gcode):
+            # The user's lines may have changed any mode.
+            self._emit("G21")
+            self._emit("G90")
+            self._emit("M5")
+
+    def _add_custom_gcode(self, name: str, text: str) -> bool:
+        """Write the user's G-code and forget the modal state.
+
+        Args:
+            name: Name of the block, for the comment.
+            text: Lines of G-code, written unchanged.
+
+        Returns:
+            True when there was something to write.
+        """
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if not lines:
+            return False
+        self.add_comment(f"{name} G-code")
+        for line in lines:
+            self._out.write(line + "\n")
+        self._timer.stop()
+        self.reset()
+        return True
 
     def add_footer(self) -> None:
         """Turn laser and air off, return to origin and end the program.
 
-        ``M5`` is always written, as a safety net, even if no job ran.
+        ``M5`` is always written, as a safety net, even if no job ran, and
+        again after the user's own lines.
         """
         self._emit("M5")
         self._state.laser = None
         self._state.power = None
         self.set_air_assist(False)
         self.move_to(self.origin, is_cutting=False)
+        if self._add_custom_gcode("End", self.settings.end_gcode):
+            self._emit("M5")
+            self.set_air_assist(False)
         self._emit("M2")
 
     # ------------------------------------------------------------------

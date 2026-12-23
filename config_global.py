@@ -5,7 +5,7 @@ are persisted in ``inkburn.ini`` and act as defaults / upper bounds
 for per-job values.
 """
 
-from typing import Dict
+from typing import Dict, Tuple
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -42,6 +42,28 @@ _MOTION_ROWS = (
 )
 
 
+def _gcode_editor(text: str) -> Tuple[Gtk.ScrolledWindow, Gtk.TextBuffer]:
+    """Build a small editor for lines of G-code.
+
+    Args:
+        text: Initial content.
+
+    Returns:
+        Widget to place in the window, and its text.
+    """
+    view = Gtk.TextView(monospace=True)
+    view.get_buffer().set_text(text)
+    frame = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+    frame.set_min_content_height(60)
+    frame.add(view)
+    return frame, view.get_buffer()
+
+
+def _buffer_text(buffer: Gtk.TextBuffer) -> str:
+    """Read the whole content of a text buffer."""
+    return buffer.get_text(*buffer.get_bounds(), False)
+
+
 class GlobalOptionsDialog(inkex.EffectExtension):
     """Inkscape effect extension for machine settings."""
 
@@ -51,11 +73,14 @@ class GlobalOptionsDialog(inkex.EffectExtension):
 
         window = Gtk.Window(title="Ink/Burn : Machine Settings")
         window.connect("delete-event", Gtk.main_quit)
-        window.set_default_size(600, 420)
+        window.set_default_size(620, 760)
 
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         grid = Gtk.Grid(row_spacing=6, column_spacing=12, margin=6)
-        vbox.pack_start(grid, True, True, 0)
+        # Scrolling keeps the buttons visible on small screens.
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.add(grid)
+        vbox.pack_start(scroll, True, True, 0)
 
         row = 0
 
@@ -171,6 +196,17 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         grid.attach(combo_debug, 1, row, 1, 1)
         row += 1
 
+        # Custom G-code
+        frame_start, start_gcode = _gcode_editor(settings.start_gcode)
+        frame_end, end_gcode = _gcode_editor(settings.end_gcode)
+        for label, frame in (
+            ("Start G-code (not checked)", frame_start),
+            ("End G-code (not checked)", frame_end),
+        ):
+            grid.attach(Gtk.Label(label=label, xalign=0, yalign=0), 0, row, 1, 1)
+            grid.attach(frame, 1, row, 1, 1)
+            row += 1
+
         # Buttons
         btns = Gtk.ButtonBox(spacing=10)
         btn_save = Gtk.Button(label="Save")
@@ -209,6 +245,8 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 path_optimization=chk_path_opt.get_active(),
                 direction_optimization=chk_dir_opt.get_active(),
                 autolaunch=chk_autolaunch.get_active(),
+                start_gcode=_buffer_text(start_gcode),
+                end_gcode=_buffer_text(end_gcode),
             )
             save_machine_settings(new_settings)
             Gtk.main_quit()
@@ -230,6 +268,8 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
             chk_autolaunch.set_active(defaults.autolaunch)
+            start_gcode.set_text(defaults.start_gcode)
+            end_gcode.set_text(defaults.end_gcode)
             combo_debug.set_active_id(defaults.debug_level.value)
 
         btn_save.connect("clicked", on_save)

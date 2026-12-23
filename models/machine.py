@@ -103,6 +103,8 @@ class MachineSettings:
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
         autolaunch: Auto-open generated file after export.
+        start_gcode: Lines of G-code run before the first job.
+        end_gcode: Lines of G-code run after the return to the machine zero.
     """
 
     max_power: int = 1000
@@ -123,6 +125,8 @@ class MachineSettings:
     path_optimization: bool = True
     direction_optimization: bool = True
     autolaunch: bool = False
+    start_gcode: str = ""
+    end_gcode: str = ""
 
     def clamp_power(self, value: float) -> int:
         """Clamp a power value to [0, max_power].

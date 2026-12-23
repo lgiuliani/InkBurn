@@ -103,6 +103,9 @@
   each line is moved back by half of it. Use a negative gap if the correction goes the wrong
   way. Values are interpolated between speeds and the last one is kept above. This is also
   applied with `$32=0`
+- **Start G-code** and **End G-code**: your own lines, run before the first job and after the
+  return to zero. They are written as they are: InkBurn does not check them, nor count them in
+  the size and time. Units, absolute mode and laser off are set again after them
 - INI-based persistence (portable across installations)
 - Debug output levels (critical / warning / info)
 

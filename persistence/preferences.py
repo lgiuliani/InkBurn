@@ -5,6 +5,7 @@ the extension scripts.
 """
 
 import configparser
+import json
 import logging
 import os
 from typing import Optional
@@ -45,7 +46,7 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         Populated MachineSettings instance.
     """
     path = path or _config_path()
-    cp = configparser.ConfigParser()
+    cp = configparser.ConfigParser(interpolation=None)
     if os.path.exists(path):
         cp.read(path, encoding="utf-8")
 
@@ -72,6 +73,9 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         path_optimization=cfg.getboolean("path_optimization", fallback=True),
         direction_optimization=cfg.getboolean("direction_optimization", fallback=True),
         autolaunch=cfg.getboolean("autolaunch", fallback=False),
+        # JSON keeps line breaks and lines starting with ";" in a single value.
+        start_gcode=json.loads(cfg.get("start_gcode", fallback='""')),
+        end_gcode=json.loads(cfg.get("end_gcode", fallback='""')),
     )
 
 
@@ -85,7 +89,7 @@ def save_machine_settings(
         path: Optional override for the INI file path.
     """
     path = path or _config_path()
-    cp = configparser.ConfigParser()
+    cp = configparser.ConfigParser(interpolation=None)
     cp[_CONFIG_SECTION] = {
         "max_power": str(settings.max_power),
         "max_speed": str(settings.max_speed),
@@ -105,6 +109,8 @@ def save_machine_settings(
         "path_optimization": str(settings.path_optimization).lower(),
         "direction_optimization": str(settings.direction_optimization).lower(),
         "autolaunch": str(settings.autolaunch).lower(),
+        "start_gcode": json.dumps(settings.start_gcode),
+        "end_gcode": json.dumps(settings.end_gcode),
     }
     parent = os.path.dirname(path)
     if parent:
