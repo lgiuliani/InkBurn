@@ -20,6 +20,9 @@
   smaller holes). Earlier versions stored this value but ignored it
 - Open paths are always cut on the line, and contours too small to shrink are cut on the line
   with a warning. Offsets under 0.01 mm are ignored
+- **Tabs per contour** and **Tab width**: uncut bridges that keep the parts in the sheet (0 =
+  none). The width is the one left in the material, kerf included. Small contours get fewer
+  tabs, or none
 - Multi-pass support
 - Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes

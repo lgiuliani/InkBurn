@@ -27,6 +27,7 @@ from geometry.nesting import find_containers, order_inner_first
 from geometry.offset import OffsetRequest, offset_paths
 from geometry.optimizer import PathOptimizer
 from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
+from geometry.tabs import add_tabs
 from geometry.units import document_to_machine
 from models import DebugLevel
 from models.job import Job, JobType
@@ -590,6 +591,7 @@ class ExportGCode(inkex.OutputExtension):
         total_metrics: OptimizationMetrics,
     ) -> List[PathSegment]:
         """Build the ordered contour segments of a cut job."""
+        job = layer.active_jobs()[job_index]
         segments = self._offset_cuts.get((layer.layer_id, job_index))
         if segments is None:
             segments = [
@@ -597,6 +599,14 @@ class ExportGCode(inkex.OutputExtension):
                 for shape in iter_visible_shapes(elem)
                 for segment in self._extractor.extract_from_element(shape)
             ]
+        # The beam also eats half of its width at each end of a tab.
+        tab_width = float(job.params.get("tab_width", 0.5)) + self._settings.kerf_width
+        segments = [
+            add_tabs(
+                segment, int(job.params.get("tabs", 0)), tab_width, job.power_max
+            )
+            for segment in segments
+        ]
         containers = find_containers(segments)
         if not self._settings.path_optimization:
             return order_inner_first(segments, containers)
