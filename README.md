@@ -23,7 +23,8 @@
 - Multi-pass support
 - Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes
-- Clips and masks are not applied yet: the object is processed in full and a warning names it
+- Clips and masks are not applied to cut, fill and image-only jobs: the object is processed in
+  full and a warning names it. A raster job set to the whole layer applies them
 
 **Fill (Hatching)**
 - Vector scanline hatching for filled areas
@@ -33,7 +34,9 @@
 - New jobs use M4 (dynamic power); saved jobs keep their mode
 
 **Raster (Image Engraving)**
-- Converts embedded SVG images to G-code
+- **Engrave**: images only, or the whole layer as displayed. In the second case Inkscape
+  renders the layer (without its sublayers), so texts, strokes, effects, clips and masks are
+  engraved as you see them; anything outside the page is left out
 - Grayscale → laser power interpolation (white=min, black=max)
 - Transparent areas count as white, even when the image is inverted
 - **Rendering**: grayscale (variable power), Floyd–Steinberg dithering, or plain black and

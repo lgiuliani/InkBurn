@@ -127,6 +127,60 @@ class RasterProcessor:
 
         transform = machine_transform @ element.composed_transform()
         geometry = self._geometry(element, img.width, img.height, transform)
+        return self._bitmap_lines(img, geometry, transform, job)
+
+    def process_page(
+        self, img: "Image.Image", page_width: float, page_height: float, job: Job
+    ) -> List[PathSegment]:
+        """Convert a bitmap covering the whole page to scan-line segments.
+
+        Args:
+            img: ``RGBA`` image, transparent where nothing is engraved.
+            page_width: Page width in mm.
+            page_height: Page height in mm.
+            job: Job supplying the power range and the rendering options.
+
+        Returns:
+            One open ``PathSegment`` per non-blank scan line run.
+        """
+        box = img.getchannel("A").getbbox()
+        if box is None:
+            return []
+        left, top, right, bottom = box
+        step_x, step_y = page_width / img.width, page_height / img.height
+        geometry = _ImageGeometry(
+            x=left * step_x,
+            y=top * step_y,
+            width=(right - left) * step_x,
+            height=(bottom - top) * step_y,
+            cols=right - left,
+            rows=bottom - top,
+        )
+        flip = Transform(((1.0, 0.0, 0.0), (0.0, -1.0, page_height)))
+        return self._bitmap_lines(img.crop(box), geometry, flip, job)
+
+    # ------------------------------------------------------------------
+    # Internal
+    # ------------------------------------------------------------------
+
+    def _bitmap_lines(
+        self,
+        img: "Image.Image",
+        geometry: _ImageGeometry,
+        transform: Transform,
+        job: Job,
+    ) -> List[PathSegment]:
+        """Turn a placed bitmap into scan lines.
+
+        Args:
+            img: Decoded bitmap.
+            geometry: Placement and dot grid.
+            transform: Geometry units to machine millimetres.
+            job: Job supplying the power range and the rendering options.
+
+        Returns:
+            One open ``PathSegment`` per non-blank scan line run.
+        """
         gray = _to_grayscale(img, bool(job.params.get("invert", False))).resize(
             (geometry.cols, geometry.rows), Image.LANCZOS
         )
@@ -147,10 +201,6 @@ class RasterProcessor:
                 ),
             )
         )
-
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
 
     def _geometry(
         self,

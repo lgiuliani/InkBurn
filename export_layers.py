@@ -13,6 +13,7 @@ from sys import platform
 from typing import Dict, FrozenSet, List, Optional, Tuple
 
 import inkex
+from PIL import Image
 from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import BoundingBox, Transform, Vector2d
 
@@ -34,6 +35,7 @@ from models.machine import Origin
 from models.path import OptimizationMetrics, PathSegment, PathType
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_layers
+from raster.layer import render_layer
 from raster.processor import RasterProcessor
 from svg_layers import (
     get_image_elements,
@@ -94,6 +96,18 @@ def _open_file(filename: Path) -> None:
         subprocess.Popen([opener, str(filename)])
 
 
+def _renders_layer(job: Job) -> bool:
+    """Tell whether a job engraves its whole layer as a bitmap.
+
+    Args:
+        job: Any job.
+
+    Returns:
+        True for a raster job set to the whole layer.
+    """
+    return job.type is JobType.RASTER and job.params.get("source") == "layer"
+
+
 def _exported_elements(
     elem: inkex.Layer, jobs: List[Job]
 ) -> Iterator[inkex.BaseElement]:
@@ -107,6 +121,9 @@ def _exported_elements(
         Visible shapes and images, once each.
     """
     types = {job.type for job in jobs}
+    if any(map(_renders_layer, jobs)):
+        # A bitmap shows the strokes too, like a cut follows every contour.
+        types |= {JobType.CUT}
     if types & {JobType.CUT, JobType.FILL}:
         for shape in iter_visible_shapes(elem):
             if JobType.CUT in types or has_visible_fill(shape):
@@ -131,6 +148,7 @@ class ExportGCode(inkex.OutputExtension):
         self._machine_transform = Transform()
         self._extractor = PathExtractor(self._machine_transform)
         self._offset_cuts: Dict[JobKey, List[PathSegment]] = {}
+        self._bitmaps: Dict[JobKey, Image.Image] = {}
         self._max_overscan = 0.0
         self._overscan_unavailable = False
 
@@ -167,6 +185,7 @@ class ExportGCode(inkex.OutputExtension):
         ]
         origin = self._origin(svg, visible)
         self._offset_cuts = self._compensate_cuts(visible)
+        self._bitmaps = self._render_layers(visible)
 
         output_path = Path(document_path).with_suffix(".nc")
         total_metrics = OptimizationMetrics()
@@ -326,6 +345,40 @@ class ExportGCode(inkex.OutputExtension):
             for key, segments in cuts.items()
         }
 
+    def _render_layers(
+        self, layers: List[VisibleLayer]
+    ) -> Dict[JobKey, Image.Image]:
+        """Render the layers engraved as a whole.
+
+        Args:
+            layers: Layers to export.
+
+        Returns:
+            Page-sized bitmap of each such job.
+
+        Raises:
+            inkex.AbortExtension: If Inkscape fails.
+        """
+        bitmaps: Dict[JobKey, Image.Image] = {}
+        for layer, _elem in layers:
+            for idx, job in enumerate(layer.active_jobs()):
+                if not _renders_layer(job):
+                    continue
+                try:
+                    bitmaps[layer.layer_id, idx] = render_layer(
+                        self.document,
+                        layer.layer_id,
+                        int(job.params.get("dpi", 300)),
+                        self.tempdir,
+                    )
+                except ProgramRunError as exc:
+                    logger.error("Inkscape exited with code %s", exc.returncode)
+                    raise inkex.AbortExtension(
+                        f"Inkscape failed while rendering layer '{layer.label}'. "
+                        "No G-code was written."
+                    ) from exc
+        return bitmaps
+
     def _split_contours(
         self, elem: inkex.Layer
     ) -> Tuple[List[inkex.Path], List[PathSegment]]:
@@ -408,7 +461,7 @@ class ExportGCode(inkex.OutputExtension):
                 case JobType.FILL:
                     segments = self._fill_segments(layer, elem, job, total_metrics)
                 case JobType.RASTER:
-                    segments = self._raster_segments(layer, elem, job)
+                    segments = self._raster_segments(layer, elem, idx)
             if job.type is not JobType.CUT:
                 segments = self._adjust_scan_lines(segments, job)
             if segments:
@@ -515,7 +568,9 @@ class ExportGCode(inkex.OutputExtension):
             elem: SVG element of the layer.
         """
         clipped: Dict[inkex.BaseElement, List[str]] = {}
-        for exported in _exported_elements(elem, layer.active_jobs()):
+        # Whole-layer bitmaps are rendered with their clips and masks.
+        jobs = [job for job in layer.active_jobs() if not _renders_layer(job)]
+        for exported in _exported_elements(elem, jobs):
             for owner in iter_clip_owners(exported):
                 clipped.setdefault(owner, []).append(get_object_name(exported))
         for owner, names in clipped.items():
@@ -575,22 +630,33 @@ class ExportGCode(inkex.OutputExtension):
         self,
         layer: Layer,
         elem: inkex.Layer,
-        job: Job,
+        job_index: int,
     ) -> List[PathSegment]:
         """Build the scan-line segments of a raster job."""
-        images = get_image_elements(elem)
-        if not images:
-            debug_output(
-                self._settings,
-                f"Layer '{layer.label}': no images for raster job",
-                DebugLevel.WARNING,
-            )
-            return []
-
+        job = layer.active_jobs()[job_index]
         processor = RasterProcessor(
             dpi=int(job.params.get("dpi", 300)),
             direction=str(job.params.get("direction", "horizontal")),
         )
+        bitmap = self._bitmaps.get((layer.layer_id, job_index))
+        if bitmap is not None:
+            svg = elem.root
+            return processor.process_page(
+                bitmap,
+                svg.to_dimensional(svg.viewport_width, "mm"),
+                svg.to_dimensional(svg.viewport_height, "mm"),
+                job,
+            )
+        images = get_image_elements(elem)
+        if not images:
+            debug_output(
+                self._settings,
+                f"Layer '{layer.label}': no images for raster job. To engrave "
+                "shapes and texts, set 'Engrave' to the whole layer.",
+                DebugLevel.WARNING,
+            )
+            return []
+
         return [
             segment
             for image in images

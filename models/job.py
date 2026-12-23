@@ -107,6 +107,17 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             JobParamSpec("power_max", "Power max (S value)", float, 0, 10000, 10),
             JobParamSpec("power_min", "Power min (S value)", float, 0, 10000, 10),
             JobParamSpec(
+                "source",
+                "Engrave",
+                str,
+                0,
+                0,
+                0,
+                "params",
+                "images",
+                (("images", "Images only"), ("layer", "Whole layer, as displayed")),
+            ),
+            JobParamSpec(
                 "dpi",
                 "Resolution (DPI)",
                 int,
