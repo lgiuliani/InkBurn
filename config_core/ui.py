@@ -17,11 +17,11 @@ from config_core.helpers import (
 from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
 from persistence.materials import (
-    Material,
+    apply_to_jobs,
     load_materials,
     remove_material,
     save_materials,
-    store_material,
+    store_jobs,
 )
 
 
@@ -81,6 +81,7 @@ class UIManager:
         # Job list
         job_frame = Gtk.Frame(label="Jobs")
         job_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4)
+        job_box.pack_start(self._build_material_bar(), False, False, 0)
         self._job_store = Gtk.ListStore(str, str, bool)
         self._job_tv = Gtk.TreeView(model=self._job_store)
         self._setup_job_columns()
@@ -212,6 +213,7 @@ class UIManager:
             return
         path = model.get_path(it)
         self._current_layer_idx = path.get_indices()[0]
+        self._refresh_material_bar()
         self._populate_job_list()
 
     def _on_job_selected(self, selection: Gtk.TreeSelection) -> None:
@@ -254,7 +256,8 @@ class UIManager:
         layer = self._current_layer()
         if layer is None:
             return
-        layer.add_job(job_type)
+        job = layer.add_job(job_type)
+        layer.jobs[-1:] = apply_to_jobs(load_materials(), layer.material, [job])
         self._populate_job_list()
         self._update_layer_summary()
 
@@ -309,8 +312,6 @@ class UIManager:
         type_lbl.set_markup(f"<b>Type:</b> {job.type.value.capitalize()}")
         self._detail_box.pack_start(type_lbl, False, False, 0)
 
-        self._detail_box.pack_start(self._build_material_bar(job), False, False, 0)
-
         # Laser mode combo
         box_lm, combo_lm = make_labeled_combo("Laser mode", [
             ("M3", "M3 (Constant Power)"),
@@ -354,74 +355,95 @@ class UIManager:
 
         self._detail_box.show_all()
 
-    def _build_material_bar(self, job: Job) -> Gtk.Box:
-        """Build the material selector of the selected job.
+    # ------------------------------------------------------------------
+    # Material of the layer
+    # ------------------------------------------------------------------
 
-        Args:
-            job: Selected job.
+    def _build_material_bar(self) -> Gtk.Box:
+        """Build the material selector of the selected layer.
 
         Returns:
             Row with the material name and its buttons.
         """
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        combo = Gtk.ComboBoxText.new_with_entry()
-        for material in load_materials():
-            if material.job_type is job.type:
-                combo.append_text(material.name)
-        combo.get_child().set_placeholder_text("Material name")
-        bar.pack_start(Gtk.Label(label="Material", xalign=0), False, False, 0)
-        bar.pack_start(combo, True, True, 0)
-        for label, action in (
-            ("Apply", self._apply_material),
-            ("Save", self._save_material),
-            ("Delete", self._delete_material),
+        self._material_combo = Gtk.ComboBoxText.new_with_entry()
+        entry = self._material_combo.get_child()
+        entry.set_placeholder_text("Choose a material, or type a new name")
+        self._material_handler = self._material_combo.connect(
+            "changed", self._on_material_changed
+        )
+        entry.connect("activate", lambda _: self._apply_material())
+        bar.pack_start(Gtk.Label(label="Layer material", xalign=0), False, False, 0)
+        bar.pack_start(self._material_combo, True, True, 0)
+        for label, tooltip, action in (
+            ("Apply", "Reset the jobs to the material", self._apply_material),
+            ("Save", "Save the jobs as this material", self._save_material),
+            ("Delete", "Remove from the library", self._delete_material),
         ):
-            button = Gtk.Button(label=label)
-            button.connect(
-                "clicked",
-                lambda _w, run=action: run((combo.get_active_text() or "").strip()),
-            )
+            button = Gtk.Button(label=label, tooltip_text=tooltip)
+            button.connect("clicked", lambda _w, run=action: run())
             bar.pack_start(button, False, False, 0)
+        bar.set_sensitive(False)
         return bar
 
-    def _apply_material(self, name: str) -> None:
-        """Copy the settings of a material to the selected job.
+    def _refresh_material_bar(self) -> None:
+        """Show the library and the material of the selected layer."""
+        layer = self._current_layer()
+        combo = self._material_combo
+        combo.get_parent().set_sensitive(layer is not None)
+        combo.handler_block(self._material_handler)
+        combo.remove_all()
+        for name in dict.fromkeys(m.name for m in load_materials()):
+            combo.append_text(name)
+        combo.get_child().set_text(layer.material if layer else "")
+        combo.handler_unblock(self._material_handler)
 
-        Args:
-            name: Name of the material; unknown names do nothing.
-        """
-        layer, job = self._current_layer(), self._current_job()
-        if layer is None or job is None or self._current_job_idx is None:
+    def _on_material_changed(self, combo: Gtk.ComboBoxText) -> None:
+        """Remember the material, and apply it when picked from the list."""
+        layer = self._current_layer()
+        if layer is None:
             return
-        for material in load_materials():
-            if (material.name, material.job_type) == (name, job.type):
-                layer.jobs[self._current_job_idx] = material.apply(job)
-                self._refresh_job_row()
-                self._build_detail_form()
+        layer.material = (combo.get_active_text() or "").strip()
+        if combo.get_active() >= 0:
+            self._apply_material()
+        self._update_layer_summary()
 
-    def _save_material(self, name: str) -> None:
-        """Save the settings of the selected job in the library.
-
-        Args:
-            name: Name of the material; an existing one is replaced.
-        """
-        job = self._current_job()
-        if job is None or not name:
+    def _apply_material(self) -> None:
+        """Give every job of the layer the settings of its material."""
+        layer = self._current_layer()
+        if layer is None:
             return
-        save_materials(store_material(load_materials(), Material.from_job(name, job)))
+        layer.jobs = apply_to_jobs(load_materials(), layer.material, layer.jobs)
+        for row, job in zip(self._job_store, layer.jobs):
+            row[1] = job.get_summary()
         self._build_detail_form()
 
-    def _delete_material(self, name: str) -> None:
-        """Remove a material from the library.
+    def _save_material(self) -> None:
+        """Save the jobs of the layer in the library.
 
-        Args:
-            name: Name of the material.
+        When several jobs have the same type, the selected one is used.
         """
-        job = self._current_job()
-        if job is None:
+        layer = self._current_layer()
+        if layer is None or not layer.material:
             return
-        save_materials(remove_material(load_materials(), name, job.type))
-        self._build_detail_form()
+        selected = self._current_job()
+        jobs = [selected, *layer.jobs] if selected else layer.jobs
+        save_materials(store_jobs(load_materials(), layer.material, jobs))
+        self._refresh_material_bar()
+
+    def _delete_material(self) -> None:
+        """Remove the material from the library; the jobs do not change."""
+        layer = self._current_layer()
+        if layer is None:
+            return
+        save_materials(remove_material(load_materials(), layer.material))
+        layer.material = ""
+        self._refresh_material_bar()
+        self._update_layer_summary()
+
+    # ------------------------------------------------------------------
+    # Parameter callbacks
+    # ------------------------------------------------------------------
 
     def _get_job_value(self, job: Job, name: str) -> float:
         """Get a numeric value from a job, checking top-level attrs first.

@@ -113,16 +113,53 @@ def store_material(materials: List[Material], new: Material) -> List[Material]:
 
 
 def remove_material(
-    materials: List[Material], name: str, job_type: JobType
+    materials: List[Material], name: str, job_type: Optional[JobType] = None
 ) -> List[Material]:
-    """Remove an entry.
+    """Remove a material, for one job type or for all of them.
 
     Args:
         materials: Current entries.
-        name: Name of the entry.
-        job_type: Job type of the entry.
+        name: Name of the material.
+        job_type: Job type to remove, or None for all.
 
     Returns:
         New list.
     """
-    return [m for m in materials if (m.name, m.job_type) != (name, job_type)]
+    return [
+        m
+        for m in materials
+        if m.name != name or (job_type is not None and m.job_type is not job_type)
+    ]
+
+
+def apply_to_jobs(materials: List[Material], name: str, jobs: List[Job]) -> List[Job]:
+    """Give each job the settings of a material for its type.
+
+    Args:
+        materials: Library entries.
+        name: Name of the material.
+        jobs: Jobs of a layer.
+
+    Returns:
+        New list. Jobs whose type is missing from the material are unchanged.
+    """
+    entries = {m.job_type: m for m in materials if m.name == name}
+    return [entries[j.type].apply(j) if j.type in entries else j for j in jobs]
+
+
+def store_jobs(
+    materials: List[Material], name: str, jobs: List[Job]
+) -> List[Material]:
+    """Save the settings of the jobs of a layer as one material.
+
+    Args:
+        materials: Library entries.
+        name: Name of the material.
+        jobs: Jobs to save; the first one of each type is used.
+
+    Returns:
+        New list. Job types missing from *jobs* keep their settings.
+    """
+    for job in reversed(jobs):
+        materials = store_material(materials, Material.from_job(name, job))
+    return materials

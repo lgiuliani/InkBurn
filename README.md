@@ -150,9 +150,13 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
 - **Toggle active/inactive** — inactive jobs won't export
-- **Material**: type a name and press *Save* to keep the settings of the selected job, or pick
-  one and press *Apply*. Materials are listed per job type and stored in `materials.json`,
-  next to the extension; the library starts empty because good values depend on your machine
+- **Layer material**: one material per layer, remembered in the SVG. Picking it in the list
+  gives every job of the layer the settings saved for its type (cut, fill, raster); jobs added
+  later get them too. Values can still be changed afterwards; *Apply* restores the material
+- To create or update a material, type its name, set up the jobs and press *Save*: it stores one
+  configuration per job type (the selected job, or else the first of its type). The library is
+  `materials.json`, next to the extension; it starts empty because good values depend on your
+  machine
 - **Save & Close** when done
 
 ### 3. Export G-code

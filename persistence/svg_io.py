@@ -1,7 +1,7 @@
 """SVG I/O for layer and job data.
 
-Reads and writes ``data-job-X`` JSON attributes on SVG layer ``<g>``
-elements. Also handles cleaning stale attributes when jobs are removed.
+Reads and writes ``data-job-X`` JSON attributes and ``data-material`` on SVG
+layer ``<g>`` elements. Also handles cleaning stale attributes when jobs are removed.
 """
 
 import logging
@@ -11,7 +11,7 @@ from typing import Dict, List, Tuple
 from lxml import etree
 
 from svg_layers import get_layer_name, list_layers, is_visible
-from models.layer import Layer
+from models.layer import MATERIAL_ATTRIBUTE, Layer
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,7 @@ def save_layers(
         if elem is None:
             continue
         clean_stale_job_attrs(elem)
+        elem.attrib.pop(MATERIAL_ATTRIBUTE, None)
         for key, value in layer.to_svg_attributes().items():
             elem.set(key, value)
         count += 1

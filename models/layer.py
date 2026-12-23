@@ -9,6 +9,8 @@ from typing import Dict, List
 
 from models.job import Job, JobType
 
+MATERIAL_ATTRIBUTE = "data-material"
+
 
 @dataclass(slots=True)
 class Layer:
@@ -19,12 +21,14 @@ class Layer:
         label: Human-readable layer name (``inkscape:label``).
         visible: Whether the layer is currently visible in Inkscape.
         jobs: Ordered list of jobs for this layer.
+        material: Name of the material chosen for every job, empty if none.
     """
 
     layer_id: str
     label: str
     visible: bool = True
     jobs: List[Job] = field(default_factory=list)
+    material: str = ""
 
     # ------------------------------------------------------------------
     # Job management
@@ -95,7 +99,7 @@ class Layer:
     # ------------------------------------------------------------------
 
     def to_svg_attributes(self) -> Dict[str, str]:
-        """Serialize all jobs to ``data-job-X`` attribute pairs.
+        """Serialize the material and all jobs to ``data-*`` attribute pairs.
 
         Returns:
             Dict ready to be set on the SVG ``<g>`` element.
@@ -103,6 +107,8 @@ class Layer:
         attrs: Dict[str, str] = {}
         for idx, job in enumerate(self.jobs):
             attrs[f"data-job-{idx}"] = job.to_json()
+        if self.material:
+            attrs[MATERIAL_ATTRIBUTE] = self.material
         return attrs
 
     @classmethod
@@ -113,7 +119,7 @@ class Layer:
         visible: bool,
         attrs: Dict[str, str],
     ) -> "Layer":
-        """Build a Layer by reading ``data-job-X`` attributes.
+        """Build a Layer by reading its ``data-*`` attributes.
 
         Args:
             layer_id: SVG element id.
@@ -133,11 +139,18 @@ class Layer:
                 break
             jobs.append(Job.from_json(raw))
             idx += 1
-        return cls(layer_id=layer_id, label=label, visible=visible, jobs=jobs)
+        return cls(
+            layer_id=layer_id,
+            label=label,
+            visible=visible,
+            jobs=jobs,
+            material=attrs.get(MATERIAL_ATTRIBUTE, ""),
+        )
 
     def get_summary(self) -> str:
         """Return a short human-readable summary of the layer."""
+        material = f" – {self.material}" if self.material else ""
         if not self.jobs:
-            return "No jobs"
+            return f"No jobs{material}"
         active = sum(1 for j in self.jobs if j.active)
-        return f"{len(self.jobs)} job(s), {active} active"
+        return f"{len(self.jobs)} job(s), {active} active{material}"
