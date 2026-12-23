@@ -7,7 +7,7 @@ Y axis up). Handles transforms and Bézier subdivision.
 import logging
 from typing import Dict, List
 
-from inkex import ShapeElement, bezier
+from inkex import Path, ShapeElement, bezier
 from inkex.transforms import Transform, Vector2d
 
 from constants import CLOSED_PATH_TOLERANCE, CURVE_PRECISION
@@ -73,28 +73,61 @@ class PathExtractor:
         Returns:
             List of PathSegment instances extracted from the element.
         """
-        transform = self.machine_transform @ element.composed_transform()
-        superpath = element.path.transform(transform).to_superpath()
-        bezier.cspsubdiv(superpath, self.curve_precision)
+        return flatten_path(
+            self.machine_path(element),
+            element.get("id") or "",
+            element.tag_name or "unknown",
+            self.curve_precision,
+        )
 
-        element_id = element.get("id") or ""
-        element_type = element.tag_name or "unknown"
-        segments: List[PathSegment] = []
+    def machine_path(self, element: ShapeElement) -> Path:
+        """Get the outline of an element with its curves.
 
-        for subpath in superpath:
-            if len(subpath) < 2:
-                continue
-            points = [Vector2d(pt[1][0], pt[1][1]) for pt in subpath]
-            is_closed = (
-                len(points) > 2
-                and distance(points[0], points[-1]) < CLOSED_PATH_TOLERANCE
+        Args:
+            element: SVG shape element.
+
+        Returns:
+            Path in machine millimetres.
+        """
+        return element.path.transform(
+            self.machine_transform @ element.composed_transform()
+        )
+
+
+def flatten_path(
+    path: Path,
+    element_id: str,
+    element_type: str,
+    curve_precision: float = CURVE_PRECISION,
+) -> List[PathSegment]:
+    """Flatten a path into one polyline per subpath.
+
+    Args:
+        path: Path in machine millimetres.
+        element_id: Identifier copied to the segments.
+        element_type: SVG tag name copied to the segments.
+        curve_precision: Bézier flattening tolerance in mm.
+
+    Returns:
+        List of PathSegment instances.
+    """
+    superpath = path.to_superpath()
+    bezier.cspsubdiv(superpath, curve_precision)
+    segments: List[PathSegment] = []
+    for subpath in superpath:
+        if len(subpath) < 2:
+            continue
+        points = [Vector2d(pt[1][0], pt[1][1]) for pt in subpath]
+        is_closed = (
+            len(points) > 2
+            and distance(points[0], points[-1]) < CLOSED_PATH_TOLERANCE
+        )
+        segments.append(
+            PathSegment(
+                points=points,
+                element_id=element_id,
+                element_type=element_type,
+                path_type=PathType.CLOSED if is_closed else PathType.OPEN,
             )
-            segments.append(
-                PathSegment(
-                    points=points,
-                    element_id=element_id,
-                    element_type=element_type,
-                    path_type=PathType.CLOSED if is_closed else PathType.OPEN,
-                )
-            )
-        return segments
+        )
+    return segments

@@ -13,7 +13,13 @@
 ### Job Types
 
 **Cut (Contour)**
-- Traces path outlines (offset / kerf compensation: planned, currently ignored with a warning)
+- Traces path outlines
+- **Kerf compensation**: outlines grow and holes shrink by half the kerf width set in Machine
+  Settings, so parts keep their drawn size. Uncheck it on jobs that only mark lines
+- **Offset**: extra distance in mm added to the compensation (positive = larger parts and
+  smaller holes). Earlier versions stored this value but ignored it
+- Open paths are always cut on the line, and contours too small to shrink are cut on the line
+  with a warning. Offsets under 0.01 mm are ignored
 - Multi-pass support
 - Inner contours are always cut before the contour around them, within a job
 - M3 (constant power) or M4 (dynamic power) laser modes

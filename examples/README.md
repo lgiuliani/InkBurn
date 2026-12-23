@@ -9,7 +9,7 @@ Demo SVG showcasing multi-job layers:
 
 - **Layer 1 - Cut Example**: Single cut job with rectangle and circle
 - **Layer 2 - Cut and Fill**: Two jobs on one layer — cut contour + fill hatch (45°, 0.5mm spacing)
-- **Layer 3 - With Inactive Job**: Active cut job (2 passes, 0.1mm offset) + inactive fill job (won't export)
+- **Layer 3 - With Inactive Job**: Active cut job (2 passes, 0.1mm offset: the contour grows by 0.1mm) + inactive fill job (won't export)
 - **Layer 4 - Hidden**: Hidden layer (skipped during export)
 
 ### `expected_output.nc`

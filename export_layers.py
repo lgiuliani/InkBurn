@@ -16,12 +16,14 @@ import inkex
 from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import BoundingBox, Transform, Vector2d
 
+from constants import COORD_PRECISION
 from debug_utils import debug_output
 from gcode.estimator import format_duration
 from gcode.generator import GCodeGenerator
-from geometry.extractor import PathExtractor
+from geometry.extractor import PathExtractor, flatten_path
 from geometry.hatching import generate_hatch_lines_for_polygons
 from geometry.nesting import find_containers, order_inner_first
+from geometry.offset import OffsetRequest, offset_paths
 from geometry.optimizer import PathOptimizer
 from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
 from geometry.units import document_to_machine
@@ -71,6 +73,8 @@ _PREPARE_ACTIONS = (
 
 ShapeSegments = Tuple[inkex.ShapeElement, List[PathSegment]]
 VisibleLayer = Tuple[Layer, inkex.Layer]
+JobKey = Tuple[str, int]
+"""Layer id and index among the active jobs of the layer."""
 
 _ALL_JOBS = frozenset(JobType)
 
@@ -126,6 +130,7 @@ class ExportGCode(inkex.OutputExtension):
         self._generator = GCodeGenerator(self._settings)
         self._machine_transform = Transform()
         self._extractor = PathExtractor(self._machine_transform)
+        self._offset_cuts: Dict[JobKey, List[PathSegment]] = {}
         self._max_overscan = 0.0
         self._overscan_unavailable = False
 
@@ -161,6 +166,7 @@ class ExportGCode(inkex.OutputExtension):
             if is_visible(elements[layer.layer_id])
         ]
         origin = self._origin(svg, visible)
+        self._offset_cuts = self._compensate_cuts(visible)
 
         output_path = Path(document_path).with_suffix(".nc")
         total_metrics = OptimizationMetrics()
@@ -245,6 +251,119 @@ class ExportGCode(inkex.OutputExtension):
             return box.center
         return Vector2d(box.left, box.top)
 
+    def _cut_offset(self, job: Job) -> float:
+        """Distance between the drawn line and the cut line.
+
+        Args:
+            job: Cut job.
+
+        Returns:
+            Offset in mm, or 0 when it is below the output resolution.
+        """
+        kerf = self._settings.kerf_width if job.params.get("kerf", True) else 0.0
+        offset = job.offset + kerf / 2.0
+        return offset if abs(offset) >= 10.0**-COORD_PRECISION else 0.0
+
+    def _compensate_cuts(
+        self, layers: List[VisibleLayer]
+    ) -> Dict[JobKey, List[PathSegment]]:
+        """Offset the contours of every cut job that asks for it.
+
+        Outlines grow and holes shrink, whether a hole belongs to the same
+        object or not. Open paths stay on the line.
+
+        Args:
+            layers: Layers to export.
+
+        Returns:
+            Contours of the compensated jobs only.
+
+        Raises:
+            inkex.AbortExtension: If Inkscape fails.
+        """
+        cuts: Dict[JobKey, List[PathSegment]] = {}
+        requests: List[OffsetRequest] = []
+        targets: List[Tuple[Layer, JobKey, int]] = []
+        for layer, elem in layers:
+            for idx, job in enumerate(layer.active_jobs()):
+                offset = self._cut_offset(job) if job.type is JobType.CUT else 0.0
+                if not offset:
+                    continue
+                key = (layer.layer_id, idx)
+                paths, segments = self._split_contours(elem)
+                cuts[key] = segments
+                for position, outers in enumerate(find_containers(segments)):
+                    if segments[position].path_type is PathType.CLOSED:
+                        distance = -offset if len(outers) % 2 else offset
+                        requests.append(OffsetRequest(paths[position], distance))
+                        targets.append((layer, key, position))
+        try:
+            results = offset_paths(requests, self.tempdir)
+        except ProgramRunError as exc:
+            logger.error("Inkscape exited with code %s", exc.returncode)
+            raise inkex.AbortExtension(
+                "Inkscape failed while applying the kerf compensation. No "
+                "G-code was written."
+            ) from exc
+
+        replaced: Dict[Tuple[JobKey, int], List[PathSegment]] = {}
+        too_small: Dict[str, List[str]] = {}
+        for (layer, key, position), path in zip(targets, results):
+            source = cuts[key][position]
+            if path is None:
+                too_small.setdefault(layer.label, []).append(source.element_id)
+                continue
+            replaced[key, position] = flatten_path(
+                path, source.element_id, source.element_type
+            )
+        self._warn_too_small(too_small)
+        return {
+            key: [
+                segment
+                for position, source in enumerate(segments)
+                for segment in replaced.get((key, position), [source])
+            ]
+            for key, segments in cuts.items()
+        }
+
+    def _split_contours(
+        self, elem: inkex.Layer
+    ) -> Tuple[List[inkex.Path], List[PathSegment]]:
+        """List the contours of a layer, with and without their curves.
+
+        Args:
+            elem: SVG element of the layer.
+
+        Returns:
+            Paths and matching polylines, in machine millimetres.
+        """
+        paths: List[inkex.Path] = []
+        segments: List[PathSegment] = []
+        for shape in iter_visible_shapes(elem):
+            for path in self._extractor.machine_path(shape).break_apart():
+                for segment in flatten_path(
+                    path, shape.get("id") or "", shape.tag_name or "unknown"
+                ):
+                    paths.append(path)
+                    segments.append(segment)
+        return paths, segments
+
+    def _warn_too_small(self, names: Dict[str, List[str]]) -> None:
+        """Warn about contours that the offset would erase.
+
+        Args:
+            names: Object names per layer label.
+        """
+        for label, objects in names.items():
+            unique = list(dict.fromkeys(objects))
+            more = f" and {len(unique) - 10} more" if len(unique) > 10 else ""
+            debug_output(
+                self._settings,
+                f"Layer '{label}': too small for the kerf compensation, cut on "
+                f"the line: {', '.join(unique[:10])}{more}.",
+                DebugLevel.WARNING,
+            )
+
     def _export_layers(
         self, layers: List[VisibleLayer], total_metrics: OptimizationMetrics
     ) -> None:
@@ -285,7 +404,7 @@ class ExportGCode(inkex.OutputExtension):
                 continue
             match job.type:
                 case JobType.CUT:
-                    segments = self._cut_segments(layer, elem, job, total_metrics)
+                    segments = self._cut_segments(layer, elem, idx, total_metrics)
                 case JobType.FILL:
                     segments = self._fill_segments(layer, elem, job, total_metrics)
                 case JobType.RASTER:
@@ -412,22 +531,17 @@ class ExportGCode(inkex.OutputExtension):
         self,
         layer: Layer,
         elem: inkex.Layer,
-        job: Job,
+        job_index: int,
         total_metrics: OptimizationMetrics,
     ) -> List[PathSegment]:
         """Build the ordered contour segments of a cut job."""
-        if job.offset or self._settings.kerf_width:
-            debug_output(
-                self._settings,
-                f"Layer '{layer.label}': contour offset / kerf compensation is "
-                "not implemented yet; paths are cut on the line.",
-                DebugLevel.WARNING,
-            )
-        segments = [
-            segment
-            for shape in iter_visible_shapes(elem)
-            for segment in self._extractor.extract_from_element(shape)
-        ]
+        segments = self._offset_cuts.get((layer.layer_id, job_index))
+        if segments is None:
+            segments = [
+                segment
+                for shape in iter_visible_shapes(elem)
+                for segment in self._extractor.extract_from_element(shape)
+            ]
         containers = find_containers(segments)
         if not self._settings.path_optimization:
             return order_inner_first(segments, containers)

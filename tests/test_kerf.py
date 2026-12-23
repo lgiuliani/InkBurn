@@ -1,0 +1,205 @@
+"""Tests for the kerf compensation."""
+
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import inkex
+import pytest
+from inkex.command import ProgramRunError
+
+import export_layers
+from export_layers import ExportGCode
+from geometry import offset as offset_module
+from models.job import Job
+from models.machine import DebugLevel, MachineSettings
+
+SVG = """<svg xmlns="http://www.w3.org/2000/svg"
+  xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+  width="100mm" height="100mm" viewBox="0 0 100 100">
+  <g inkscape:groupmode="layer" id="L" inkscape:label="Part"
+   data-job-0='{job}'>{content}</g></svg>"""
+OUTLINE = '<path id="outline" d="M 10 50 H 50 V 90 H 10 Z"/>'
+HOLE = '<path id="hole" d="M 20 60 H 40 V 80 H 20 Z"/>'
+COMPOUND = '<path id="ring" d="M 10 50 H 50 V 90 H 10 Z M 20 60 H 40 V 80 H 20 Z"/>'
+
+
+def _fake_inkscape(svg_file: str, actions_file: str) -> None:
+    """Offset rectangles like Inkscape does, and drop those that vanish."""
+    document = inkex.load_svg(Path(svg_file).read_bytes())
+    root = document.getroot()
+    pairs = re.findall(
+        r"select-by-id:(f\d+),(s\d+);path-(union|difference)",
+        Path(actions_file).read_text(encoding="utf-8"),
+    )
+    for fill_id, stroke_id, operation in pairs:
+        fill, stroke = root.getElementById(fill_id), root.getElementById(stroke_id)
+        grow = float(stroke.style["stroke-width"]) / 2
+        grow = grow if operation == "union" else -grow
+        box = fill.path.bounding_box()
+        stroke.delete()
+        if box.width + 2 * grow <= 0:
+            fill.delete()
+            continue
+        left, right = box.left - grow, box.right + grow
+        top, bottom = box.top - grow, box.bottom + grow
+        fill.set("d", f"M {left} {top} H {right} V {bottom} H {left} Z")
+    document.write(svg_file)
+
+
+def _export(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    content: str,
+    job: str = '{"type":"cut"}',
+    run: object = _fake_inkscape,
+    **settings: object,
+) -> tuple[dict[str, tuple[float, float]], list[str]]:
+    """Export a document with a stand-in for Inkscape.
+
+    Returns:
+        X range of each shape in the G-code, and the warnings.
+    """
+    messages: list[str] = []
+
+    def record(_settings: MachineSettings, message: str, level: DebugLevel) -> None:
+        """Keep the messages shown at the default level."""
+        if level is not DebugLevel.INFO:
+            messages.append(message)
+
+    monkeypatch.setattr(export_layers, "debug_output", record)
+    monkeypatch.setattr(offset_module, "inkscape", run)
+    exporter = ExportGCode()
+    exporter._settings = MachineSettings(**settings)
+    exporter.tempdir = str(tmp_path)
+    exporter.document = inkex.load_svg(SVG.format(job=job, content=content).encode())
+    monkeypatch.setattr(exporter, "preprocess", lambda: None)
+    monkeypatch.setattr(exporter, "document_path", lambda: str(tmp_path / "d.svg"))
+    exporter.save(None)
+    gcode = (tmp_path / "d.nc").read_text(encoding="utf-8").split("M5")[0]
+    ranges = {}
+    for block in gcode.split("; Shape: path#")[1:]:
+        xs = [float(x) for x in re.findall(r"X([\d.]+)", block)]
+        name = block.split()[0]
+        ranges.setdefault(name, []).append((min(xs), max(xs)))
+    return ranges, messages
+
+
+def _refuse(*_args: object, **_kwargs: object) -> None:
+    """Fail when Inkscape is called without need."""
+    raise AssertionError("Inkscape must not run")
+
+
+def test_outline_grows_and_separate_hole_shrinks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each side moves by half the kerf, away from the part."""
+    ranges, _ = _export(tmp_path, monkeypatch, OUTLINE + HOLE, kerf_width=0.2)
+    assert ranges == {"hole": [(20.1, 39.9)], "outline": [(9.9, 50.1)]}
+
+
+def test_compound_path_and_island(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A part inside a hole grows again; subpaths are told apart."""
+    island = '<path id="island" d="M 25 65 H 35 V 75 H 25 Z"/>'
+    ranges, _ = _export(tmp_path, monkeypatch, COMPOUND + island, kerf_width=0.2)
+    assert ranges["island"] == [(24.9, 35.1)]
+    svg = (tmp_path / "d.nc").read_text(encoding="utf-8")
+    assert all(x in svg for x in ("X20.1", "X39.9", "X9.9", "X50.1"))
+
+
+@pytest.mark.parametrize(
+    ("job", "kerf", "expected"),
+    [
+        ('{"type":"cut","offset":0.3}', 0.0, (9.7, 50.3)),
+        ('{"type":"cut","offset":0.3}', 0.2, (9.6, 50.4)),
+        ('{"type":"cut","offset":-0.3}', 0.2, (10.2, 49.8)),
+        ('{"type":"cut","offset":0.3,"params":{"kerf":false}}', 0.2, (9.7, 50.3)),
+    ],
+)
+def test_job_offset_adds_to_kerf(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    job: str,
+    kerf: float,
+    expected: tuple[float, float],
+) -> None:
+    """The job offset is signed and independent from the kerf option."""
+    ranges, _ = _export(tmp_path, monkeypatch, OUTLINE, job, kerf_width=kerf)
+    assert ranges == {"outline": [expected]}
+
+
+@pytest.mark.parametrize(
+    ("job", "kerf"),
+    [
+        ('{"type":"cut"}', 0.0),
+        ('{"type":"cut"}', 0.01),
+        ('{"type":"cut","params":{"kerf":false}}', 0.2),
+        ('{"type":"cut","active":false}', 0.2),
+        ('{"type":"fill"}', 0.2),
+    ],
+)
+def test_inkscape_is_not_run_without_need(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job: str, kerf: float
+) -> None:
+    """No kerf, a negligible one, or another job type changes nothing."""
+    _export(tmp_path, monkeypatch, OUTLINE, job, _refuse, kerf_width=kerf)
+
+
+def test_open_path_stays_on_the_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An open path has no inside to compensate."""
+    line = '<path id="line" d="M 10 10 H 50 V 20"/>'
+    ranges, _ = _export(tmp_path, monkeypatch, line, run=_refuse, kerf_width=0.2)
+    assert ranges == {"line": [(10, 50)]}
+
+
+def test_tiny_hole_is_cut_on_the_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A hole narrower than the kerf is kept, with a warning."""
+    tiny = '<path id="tiny" d="M 20 60 H 20.1 V 60.1 H 20 Z"/>'
+    ranges, messages = _export(tmp_path, monkeypatch, OUTLINE + tiny, kerf_width=0.2)
+    assert ranges["tiny"] == [(20, 20.1)]
+    assert any("tiny" in m and "too small" in m for m in messages)
+
+
+def test_inkscape_works_on_an_enlarged_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Inkscape 1.4.3 drops finely traced contours at 1 unit per mm."""
+    widths: list[float] = []
+
+    def run(svg_file: str, actions_file: str) -> None:
+        """Record the size of the filled contour."""
+        root = inkex.load_svg(Path(svg_file).read_bytes()).getroot()
+        widths.append(root.getElementById("f0").path.bounding_box().width)
+        _fake_inkscape(svg_file, actions_file)
+
+    ranges, _ = _export(tmp_path, monkeypatch, OUTLINE, run=run, kerf_width=0.2)
+    assert widths == [4000]
+    assert ranges == {"outline": [(9.9, 50.1)]}
+
+
+def test_inkscape_failure_aborts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No G-code is written with uncompensated contours."""
+
+    def crash(*_args: object, **_kwargs: object) -> None:
+        """Fail like a crashed Inkscape."""
+        raise ProgramRunError("inkscape", 139, b"boom", b"", [])
+
+    with pytest.raises(inkex.AbortExtension):
+        _export(tmp_path, monkeypatch, OUTLINE, run=crash, kerf_width=0.2)
+    assert not (tmp_path / "d.nc").exists()
+
+
+def test_saved_cut_job_gets_kerf_option() -> None:
+    """Jobs saved before the option existed are compensated."""
+    assert Job.from_dict({"type": "cut", "params": {}}).params["kerf"] is True

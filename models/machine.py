@@ -88,7 +88,7 @@ class MachineSettings:
         max_speed: Maximum feed rate in mm/min.
         travel_speed: Rate of G0 moves (``$110``) in mm/min, for the estimate.
         resolution: Minimum positioning resolution in mm.
-        kerf_width: Laser kerf width in mm (for offset compensation).
+        kerf_width: Full width of the cut in mm; contours move by half of it.
         laser_mode: Whether $32=1 laser mode is enabled.
         air_command: Air-assist command, or ``NONE`` to never emit one.
         acceleration: Lowest of ``$120`` and ``$121`` in mm/s², 0 if unknown.

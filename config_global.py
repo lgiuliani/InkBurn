@@ -89,7 +89,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         row += 1
 
         # Kerf width
-        grid.attach(Gtk.Label(label="Kerf width (mm)", xalign=0), 0, row, 1, 1)
+        grid.attach(Gtk.Label(label="Kerf: full width of the cut (mm)", xalign=0), 0, row, 1, 1)
         spin_kerf = Gtk.SpinButton.new_with_range(0.0, 5.0, 0.01)
         spin_kerf.set_digits(2)
         spin_kerf.set_value(settings.kerf_width)

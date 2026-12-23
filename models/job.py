@@ -60,6 +60,9 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             JobParamSpec("power_min", "Power min (S value)", float, 0, 10000, 10),
             JobParamSpec("passes", "Passes", int, 1, 100, 1),
             JobParamSpec("offset", "Offset (mm)", float, -10, 10, 0.01),
+            JobParamSpec(
+                "kerf", "Kerf compensation", bool, 0, 1, 1, "params", True
+            ),
         ),
         JobType.FILL: (
             JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
@@ -163,7 +166,8 @@ class Job:
         power_min: Minimum laser power (S value).
         power_max: Maximum laser power (S value).
         air_assist: Whether air assist is enabled.
-        offset: Contour offset in mm (positive = outward).
+        offset: Contour offset in mm, added to the kerf compensation
+            (positive = larger parts and smaller holes).
         laser_mode: GRBL laser command (M3 or M4).
         params: Type-specific extra parameters.
     """
