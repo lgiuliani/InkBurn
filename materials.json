@@ -1,0 +1,1631 @@
+{
+  "version": 2,
+  "machines": [
+    {
+      "manufacturer": "Sculpfun",
+      "model": "S10",
+      "characteristics": {
+        "module_power": 10.0,
+        "max_power": 1000,
+        "max_speed": 6000,
+        "travel_speed": 6000,
+        "acceleration": 1000.0,
+        "work_width": 410.0,
+        "work_height": 400.0,
+        "kerf_width": 0.01,
+        "laser_mode": true,
+        "air_command": "M7",
+        "scan_offsets": "",
+        "arcs": false,
+        "start_gcode": "",
+        "end_gcode": ""
+      },
+      "materials": [
+        {
+          "name": "Acrylique noir 10 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 10,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Acrylique noir 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Acrylique noir 6 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Acrylique rouge opaque 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 4,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 2400.0,
+              "power_max": 400.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Acrylique rouge transparent 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 4,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 400.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 600.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 600.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Acrylique vert opaque 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 3,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 2400.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 4500.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 4500.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Alu anodisé (cartes)",
+          "jobs": {
+            "contour": {
+              "speed": 4200.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Bambou 2 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Bambou 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 230.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Bois léger (paulownia) 10 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Bois léger (paulownia) 15 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Bois léger (paulownia) 20 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 10,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 500.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Carrelage blanc peint en noir",
+          "jobs": {
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Carte de couleur 0,2 mm",
+          "jobs": {
+            "cut": {
+              "speed": 3330.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Chêne 5 mm",
+          "jobs": {
+            "cut": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 6,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué 10 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 6,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 480.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué 6 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué acajou 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 240.0,
+              "power_max": 1000.0,
+              "passes": 3,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué bouleau 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 6000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué cerisier 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué chêne 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué noyer 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 6000.0,
+              "power_max": 800.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Contreplaqué pin 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 240.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 500.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Cuir 0,65 mm",
+          "jobs": {
+            "cut": {
+              "speed": 1670.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Cuir 2 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Feutrine 0,8 mm",
+          "jobs": {
+            "cut": {
+              "speed": 3170.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 4000.0,
+              "power_max": 180.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Hêtre 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 3,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Hêtre 5 mm",
+          "jobs": {
+            "cut": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 4,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Inox brut",
+          "jobs": {
+            "contour": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 360.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1200.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Inox ou alu peint",
+          "jobs": {
+            "contour": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "MDF 3,6 mm",
+          "jobs": {
+            "cut": {
+              "speed": 240.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "MDF 4,5 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 4,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Papier kraft 0,2 mm",
+          "jobs": {
+            "cut": {
+              "speed": 3500.0,
+              "power_max": 800.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 80.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 80.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 80.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Pierre, céramique",
+          "jobs": {
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 50.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 50.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 50.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Pin massif 10 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 6,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Pin massif 4 mm",
+          "jobs": {
+            "cut": {
+              "speed": 600.0,
+              "power_max": 1000.0,
+              "passes": 3,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Pin massif 7 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 800.0,
+              "passes": 8,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 250.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "test",
+          "jobs": {
+            "cut": {
+              "speed": 800.0,
+              "power_max": 600.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            }
+          }
+        },
+        {
+          "name": "Tilleul 10 mm",
+          "jobs": {
+            "cut": {
+              "speed": 150.0,
+              "power_max": 1000.0,
+              "passes": 3,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Tilleul 3 mm",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Tilleul 5 mm",
+          "jobs": {
+            "cut": {
+              "speed": 170.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Tilleul 6 mm",
+          "jobs": {
+            "cut": {
+              "speed": 180.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1000.0,
+              "power_max": 200.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Verre peint",
+          "jobs": {
+            "contour": {
+              "speed": 1500.0,
+              "power_max": 700.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1500.0,
+              "power_max": 700.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1500.0,
+              "power_max": 700.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "floyd",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

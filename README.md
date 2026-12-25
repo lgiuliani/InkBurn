@@ -174,8 +174,9 @@ arcs and the start and end G-code. The window shows them in the *Machine* group;
   of the drawing do not change. Jobs added later get the settings too; *Apply* restores them
 - To create or update a material, type its name, set up the jobs and press *Save*: it stores one
   configuration per job type (the selected job, or else the first of its type). The library is
-  `materials.json`, next to the extension; it starts empty because good values depend on your
-  machine
+  `materials.json`, next to the extension. It comes with settings for a Sculpfun S10 (10 W): choose
+  that machine in Machine Settings to use them, and test at low power first. Other machines
+  start empty, because good values depend on the machine
 - Values above the limits of the machine are shown in red at the bottom of the window. The
   export reports them too, and uses the limit instead
 - **Save & Close** when done
