@@ -23,6 +23,7 @@
       "materials": [
         {
           "name": "Acrylique noir 10 mm",
+          "comment": "Coupe : notice Sculpfun, 10 passes sans air. Fumées toxiques, ventiler. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -61,9 +62,10 @@
         },
         {
           "name": "Acrylique noir 3 mm",
+          "comment": "Coupe ralentie à 150 mm/min : la notice (300) risque de ne pas traverser. Repère : autres lasers 10 W, 100 à 180. Fumées toxiques, ventiler. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
-              "speed": 300.0,
+              "speed": 150.0,
               "power_max": 1000.0,
               "passes": 1,
               "laser_mode": "M3",
@@ -99,6 +101,7 @@
         },
         {
           "name": "Acrylique noir 6 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Fumées toxiques, ventiler. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -137,6 +140,7 @@
         },
         {
           "name": "Acrylique rouge opaque 3 mm",
+          "comment": "Réglages xTool D1 Pro 10 W. Fumées toxiques, ventiler.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -175,6 +179,7 @@
         },
         {
           "name": "Acrylique rouge transparent 3 mm",
+          "comment": "Réglages xTool D1 Pro 10 W. Fumées toxiques, ventiler.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -213,6 +218,7 @@
         },
         {
           "name": "Acrylique vert opaque 3 mm",
+          "comment": "Réglages xTool M1 10 W. Fumées toxiques, ventiler.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -251,6 +257,7 @@
         },
         {
           "name": "Alu anodisé (cartes)",
+          "comment": "Non découpable. Réglages xTool D1 Pro 10 W. Sources très dispersées : faire une grille de test.",
           "jobs": {
             "contour": {
               "speed": 4200.0,
@@ -281,7 +288,40 @@
           }
         },
         {
+          "name": "Ardoise",
+          "comment": "Non découpable. 35 % à 6000 mm/min, 5 % mini : base LaserGRBL, S10. En Raster, le blanc reçoit aussi 5 % : mettre power min à 0 si le fond marque. Contour estimé.",
+          "jobs": {
+            "contour": {
+              "speed": 6000.0,
+              "power_max": 350.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 6000.0,
+              "power_max": 350.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 6000.0,
+              "power_max": 350.0,
+              "power_min": 50.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
           "name": "Bambou 2 mm",
+          "comment": "Coupe et gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -320,6 +360,7 @@
         },
         {
           "name": "Bambou 3 mm",
+          "comment": "Coupe : Creality 12 W, ramenée à 10 W. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 230.0,
@@ -358,6 +399,7 @@
         },
         {
           "name": "Bois léger (paulownia) 10 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -396,6 +438,7 @@
         },
         {
           "name": "Bois léger (paulownia) 15 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -434,6 +477,7 @@
         },
         {
           "name": "Bois léger (paulownia) 20 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -472,16 +516,17 @@
         },
         {
           "name": "Carrelage blanc peint en noir",
+          "comment": "Non découpable. Vitesse réduite de 3000 (Ortur) à 1200 mm/min (Comgo 10 W) pour mieux marquer. Autres 10 W : 400 à 1200. Peindre avant de graver. Contour estimé.",
           "jobs": {
             "contour": {
-              "speed": 3000.0,
+              "speed": 1200.0,
               "power_max": 1000.0,
               "passes": 1,
               "laser_mode": "M4",
               "air_assist": false
             },
             "fill": {
-              "speed": 3000.0,
+              "speed": 1200.0,
               "power_max": 1000.0,
               "power_min": 0.0,
               "passes": 1,
@@ -490,7 +535,7 @@
               "air_assist": false
             },
             "raster": {
-              "speed": 3000.0,
+              "speed": 1200.0,
               "power_max": 1000.0,
               "power_min": 0.0,
               "dpi": 254,
@@ -503,6 +548,7 @@
         },
         {
           "name": "Carte de couleur 0,2 mm",
+          "comment": "Creality 12 W, ramené à 10 W. Inflammable : rester devant la machine. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 3330.0,
@@ -540,7 +586,86 @@
           }
         },
         {
+          "name": "Carton ondulé 3 mm",
+          "comment": "INFLAMMABLE : rester devant la machine. Coupe réduite à 80 %, 1000 mm/min : base LaserGRBL, S10. Gravure : xTool D1 10 W. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 1000.0,
+              "power_max": 800.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Carton ondulé 6 mm",
+          "comment": "INFLAMMABLE : rester devant la machine. Coupe Ortur 10 W, lente : essayer d'abord plus vite. Gravure : xTool D1 10 W. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 250.0,
+              "power_max": 1000.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 6000.0,
+              "power_max": 400.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
           "name": "Chêne 5 mm",
+          "comment": "Coupe : essai indépendant sur S10. Gravure et Contour estimés d'après le contreplaqué.",
           "jobs": {
             "cut": {
               "speed": 600.0,
@@ -579,6 +704,7 @@
         },
         {
           "name": "Contreplaqué 10 mm",
+          "comment": "Coupe et gravure : notice Sculpfun. Contour : xTool 10 W.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -617,9 +743,10 @@
         },
         {
           "name": "Contreplaqué 3 mm",
+          "comment": "Coupe ralentie de 480 (tableau Sculpfun) à 300 mm/min pour mieux traverser. Autres 10 W : 200 à 250 en 1 passe. Gravure : notice Sculpfun. Contour : xTool 10 W.",
           "jobs": {
             "cut": {
-              "speed": 480.0,
+              "speed": 300.0,
               "power_max": 1000.0,
               "passes": 1,
               "laser_mode": "M3",
@@ -655,6 +782,7 @@
         },
         {
           "name": "Contreplaqué 6 mm",
+          "comment": "Coupe et gravure : notice Sculpfun. Contour : xTool 10 W.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -693,6 +821,7 @@
         },
         {
           "name": "Contreplaqué acajou 3 mm",
+          "comment": "Coupe : xTool D1 Pro 10 W. Fill et Raster : contreplaqué de la notice Sculpfun. Contour repris du bouleau (xTool).",
           "jobs": {
             "cut": {
               "speed": 240.0,
@@ -731,6 +860,7 @@
         },
         {
           "name": "Contreplaqué bouleau 3 mm",
+          "comment": "Coupe, Contour et Raster : xTool D1 Pro 10 W. Fill : contreplaqué de la notice Sculpfun.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -769,6 +899,7 @@
         },
         {
           "name": "Contreplaqué cerisier 3 mm",
+          "comment": "Coupe : xTool D1 Pro 10 W. Fill et Raster : contreplaqué de la notice Sculpfun. Contour repris du bouleau (xTool).",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -807,6 +938,7 @@
         },
         {
           "name": "Contreplaqué chêne 3 mm",
+          "comment": "Coupe : xTool D1 Pro 10 W. Fill et Raster : contreplaqué de la notice Sculpfun. Contour repris du bouleau (xTool).",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -845,6 +977,7 @@
         },
         {
           "name": "Contreplaqué noyer 3 mm",
+          "comment": "Coupe, Contour et Raster : xTool D1 Pro 10 W. Fill : contreplaqué de la notice Sculpfun.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -883,6 +1016,7 @@
         },
         {
           "name": "Contreplaqué pin 3 mm",
+          "comment": "Coupe : xTool D1 Pro 10 W. Fill et Raster : contreplaqué de la notice Sculpfun. Contour repris du bouleau (xTool).",
           "jobs": {
             "cut": {
               "speed": 240.0,
@@ -921,6 +1055,7 @@
         },
         {
           "name": "Cuir 0,65 mm",
+          "comment": "Coupe : Creality 12 W, ramenée à 10 W. Gravure : tableau Sculpfun S10. Éviter le cuir tanné au chrome. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 1670.0,
@@ -958,12 +1093,52 @@
           }
         },
         {
+          "name": "Cuir 1,5 mm",
+          "comment": "Coupe en 2 passes : base LaserGRBL, S10. Gravure : tableau Sculpfun S10. Éviter le cuir tanné au chrome. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 500.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 1800.0,
+              "power_max": 100.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
           "name": "Cuir 2 mm",
+          "comment": "Coupe passée de 1 (notice) à 2 passes : le cuir 1,5 mm en demande déjà 2. Gravure : tableau Sculpfun S10. Éviter le cuir tanné au chrome. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
               "power_max": 1000.0,
-              "passes": 1,
+              "passes": 2,
               "laser_mode": "M3",
               "air_assist": false
             },
@@ -997,6 +1172,7 @@
         },
         {
           "name": "Feutrine 0,8 mm",
+          "comment": "Creality 12 W, ramené à 10 W. Inflammable : rester devant la machine. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 3170.0,
@@ -1035,6 +1211,7 @@
         },
         {
           "name": "Hêtre 3 mm",
+          "comment": "Coupe : essai indépendant sur S10. Gravure et Contour estimés d'après le contreplaqué.",
           "jobs": {
             "cut": {
               "speed": 600.0,
@@ -1073,6 +1250,7 @@
         },
         {
           "name": "Hêtre 5 mm",
+          "comment": "Coupe : essai indépendant sur S10. Gravure et Contour estimés d'après le contreplaqué.",
           "jobs": {
             "cut": {
               "speed": 600.0,
@@ -1111,6 +1289,7 @@
         },
         {
           "name": "Inox brut",
+          "comment": "Non découpable. Fill : tableau Sculpfun S10. Contour et Raster : xTool 10 W. Peut gondoler à la chaleur.",
           "jobs": {
             "contour": {
               "speed": 600.0,
@@ -1142,6 +1321,7 @@
         },
         {
           "name": "Inox ou alu peint",
+          "comment": "Non découpable. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "contour": {
               "speed": 600.0,
@@ -1172,7 +1352,125 @@
           }
         },
         {
+          "name": "Liège 10 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Gravure : site indépendant, S10 Pro ; baisser la puissance si trop sombre. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 300.0,
+              "power_max": 1000.0,
+              "passes": 2,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "Liège 3 mm",
+          "comment": "Coupe peu sûre et gravure : site indépendant, S10 Pro. Gravure plus foncée que YoraHome 10 W : baisser la puissance si trop sombre. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 550.0,
+              "power_max": 800.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": false
+            },
+            "contour": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 4000.0,
+              "power_max": 320.0,
+              "power_min": 0.0,
+              "dpi": 254,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
+          "name": "MDF 3 mm",
+          "comment": "Coupe : base LaserGRBL, S10. Gravure : tableau Sculpfun S10. Fumées nocives, ventiler. Contour estimé.",
+          "jobs": {
+            "cut": {
+              "speed": 250.0,
+              "power_max": 850.0,
+              "passes": 1,
+              "laser_mode": "M3",
+              "air_assist": true
+            },
+            "contour": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "passes": 1,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "fill": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "passes": 1,
+              "spacing": 0.125,
+              "laser_mode": "M4",
+              "air_assist": false
+            },
+            "raster": {
+              "speed": 3000.0,
+              "power_max": 150.0,
+              "power_min": 0.0,
+              "dpi": 203,
+              "dither": "none",
+              "gamma": 1.0,
+              "laser_mode": "M4",
+              "air_assist": false
+            }
+          }
+        },
+        {
           "name": "MDF 3,6 mm",
+          "comment": "Tableau Sculpfun S10. Peut-être trop fort : le 3 mm est réglé en 1 passe à 85 %, 250 mm/min. Fumées nocives, ventiler. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 240.0,
@@ -1211,6 +1509,7 @@
         },
         {
           "name": "MDF 4,5 mm",
+          "comment": "Coupe : notice Sculpfun. Gravure : tableau Sculpfun S10. Fumées nocives, ventiler. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -1249,6 +1548,7 @@
         },
         {
           "name": "Papier kraft 0,2 mm",
+          "comment": "Coupe : Atomstack X7 Pro 10 W. Inflammable : rester devant la machine. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 3500.0,
@@ -1287,6 +1587,7 @@
         },
         {
           "name": "Pierre, céramique",
+          "comment": "Non découpable. Gravure : notice Sculpfun. Énergie proche de l'ardoise de la base LaserGRBL. Pour l'ardoise, voir Ardoise. Contour estimé.",
           "jobs": {
             "contour": {
               "speed": 1000.0,
@@ -1318,6 +1619,7 @@
         },
         {
           "name": "Pin massif 10 mm",
+          "comment": "Coupe : Ortur LM3 10 W. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -1356,6 +1658,7 @@
         },
         {
           "name": "Pin massif 4 mm",
+          "comment": "Coupe : essai indépendant sur S10. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 600.0,
@@ -1394,11 +1697,12 @@
         },
         {
           "name": "Pin massif 7 mm",
+          "comment": "Coupe passée de 8 à 3 passes : base LaserGRBL, S10. Focus au milieu de l'épaisseur. Gravure : Atomstack X7 Pro 10 W. Contour estimé.",
           "jobs": {
             "cut": {
-              "speed": 300.0,
-              "power_max": 800.0,
-              "passes": 8,
+              "speed": 250.0,
+              "power_max": 850.0,
+              "passes": 3,
               "laser_mode": "M3",
               "air_assist": true
             },
@@ -1431,19 +1735,8 @@
           }
         },
         {
-          "name": "test",
-          "jobs": {
-            "cut": {
-              "speed": 800.0,
-              "power_max": 600.0,
-              "passes": 1,
-              "laser_mode": "M3",
-              "air_assist": true
-            }
-          }
-        },
-        {
           "name": "Tilleul 10 mm",
+          "comment": "Coupe : Creality 12 W, ramenée à 10 W. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 150.0,
@@ -1482,6 +1775,7 @@
         },
         {
           "name": "Tilleul 3 mm",
+          "comment": "Coupe et gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 300.0,
@@ -1520,6 +1814,7 @@
         },
         {
           "name": "Tilleul 5 mm",
+          "comment": "Coupe : Creality 12 W, ramenée à 10 W. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 170.0,
@@ -1558,6 +1853,7 @@
         },
         {
           "name": "Tilleul 6 mm",
+          "comment": "Coupe : tableau Sculpfun S10. Gravure : notice Sculpfun. Contour estimé.",
           "jobs": {
             "cut": {
               "speed": 180.0,
@@ -1596,6 +1892,7 @@
         },
         {
           "name": "Verre peint",
+          "comment": "Non découpable. Réglage Ortur LM3 10 W. Peindre avant de graver. Contour estimé.",
           "jobs": {
             "contour": {
               "speed": 1500.0,
