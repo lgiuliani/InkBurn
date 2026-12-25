@@ -6,12 +6,13 @@ gradient sampling so the exporter can stay focused on job orchestration.
 
 import math
 import re
-from typing import Dict, List, Optional, Set, Tuple
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import List, Optional, Tuple
 
 import inkex
 from inkex.colors import ColorError
 from inkex.transforms import Transform, Vector2d
-from lxml import etree
 
 from models.job import Job
 from models.path import PathSegment
@@ -20,37 +21,7 @@ RGBColor = Tuple[float, float, float]
 RGBAColor = Tuple[float, float, float, float]
 BBox = Tuple[float, float, float, float]
 
-_XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
 _URL_RE = re.compile(r"url\(\s*['\"]?#([^'\")\s]+)['\"]?\s*\)")
-
-
-def _parse_style(style: str) -> Dict[str, str]:
-    """Parse an inline SVG style attribute into lowercase property names."""
-    declarations: Dict[str, str] = {}
-    for declaration in style.split(";"):
-        if ":" not in declaration:
-            continue
-        name, value = declaration.split(":", 1)
-        declarations[name.strip().lower()] = value.strip()
-    return declarations
-
-
-def _local_style_property(elem: etree._Element, name: str) -> Optional[str]:
-    """Read a style property from inline CSS or a presentation attribute."""
-    name = name.lower()
-    value = _parse_style(elem.get("style") or "").get(name)
-    if value is not None:
-        return value
-    return elem.get(name)
-
-
-def _inherited_style_property(elem: etree._Element, name: str) -> Optional[str]:
-    """Resolve a simple inherited SVG style property from element ancestors."""
-    for current in [elem, *elem.iterancestors()]:
-        value = _local_style_property(current, name)
-        if value is not None:
-            return value
-    return None
 
 
 def _parse_opacity(value: Optional[str]) -> Optional[float]:
@@ -259,50 +230,18 @@ def _paint_url_id(value: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def _local_name(elem: etree._Element) -> str:
-    """Return an element's local tag name without namespace."""
-    return etree.QName(elem).localname
-
-
-def _find_element_by_id(
-    elem: etree._Element,
-    element_id: str,
-) -> Optional[etree._Element]:
-    """Find an SVG document element by id."""
-    root = elem.getroottree().getroot()
-    for candidate in root.iter():
-        if candidate.get("id") == element_id:
-            return candidate
-    return None
-
-
-def _href_id(elem: etree._Element) -> Optional[str]:
-    """Return a referenced id from an href attribute."""
-    href = elem.get(_XLINK_HREF) or elem.get("href")
-    if href and href.startswith("#"):
-        return href[1:]
-    return None
-
-
-def _gradient_chain(gradient: etree._Element) -> List[etree._Element]:
+def _gradient_chain(gradient: inkex.Gradient) -> List[inkex.Gradient]:
     """Return a gradient followed by its inherited href chain."""
-    chain: List[etree._Element] = []
-    seen: Set[str] = set()
-    current: Optional[etree._Element] = gradient
-
-    while current is not None:
+    chain: List[inkex.Gradient] = []
+    current: Optional[inkex.BaseElement] = gradient
+    while isinstance(current, inkex.Gradient) and current not in chain:
         chain.append(current)
-        href = _href_id(current)
-        if href is None or href in seen:
-            break
-        seen.add(href)
-        current = _find_element_by_id(current, href)
-
+        current = current.href
     return chain
 
 
 def _gradient_attr(
-    chain: List[etree._Element],
+    chain: List[inkex.Gradient],
     name: str,
     default: str,
 ) -> str:
@@ -314,10 +253,10 @@ def _gradient_attr(
     return default
 
 
-def _gradient_stop_elements(chain: List[etree._Element]) -> List[etree._Element]:
+def _gradient_stop_elements(chain: List[inkex.Gradient]) -> List[inkex.Stop]:
     """Return the first direct stop list found in a gradient chain."""
     for gradient in chain:
-        stops = [child for child in gradient if _local_name(child) == "stop"]
+        stops = [child for child in gradient if isinstance(child, inkex.Stop)]
         if stops:
             return stops
     return []
@@ -342,32 +281,43 @@ def _blend_over_white(rgb: RGBColor, alpha: float) -> RGBColor:
     return red, green, blue
 
 
-def _effective_fill_opacity(elem: etree._Element) -> float:
-    """Resolve inherited fill opacity and parent opacity as one alpha."""
-    opacity = _parse_opacity(_inherited_style_property(elem, "fill-opacity"))
-    alpha = 1.0 if opacity is None else opacity
+def effective_opacity(elem: inkex.BaseElement) -> float:
+    """Multiply the opacity of an element by those of its ancestors.
 
-    for current in [elem, *elem.iterancestors()]:
-        current_opacity = _parse_opacity(_local_style_property(current, "opacity"))
-        if current_opacity is not None:
-            alpha *= current_opacity
+    Args:
+        elem: SVG element.
 
+    Returns:
+        Value between 0 and 1.
+    """
+    alpha = 1.0
+    for current in (elem, *elem.iterancestors()):
+        opacity = _parse_opacity(current.cascaded_style().get("opacity"))
+        alpha *= 1.0 if opacity is None else opacity
     return max(0.0, min(alpha, 1.0))
 
 
-def _stop_rgba(stop: etree._Element) -> RGBAColor:
+def _fill_opacity(elem: inkex.BaseElement) -> float:
+    """Combine the opacity of the fill with the one of the element."""
+    opacity = _parse_opacity(elem.specified_style().get("fill-opacity"))
+    alpha = effective_opacity(elem) * (1.0 if opacity is None else opacity)
+    return max(0.0, min(alpha, 1.0))
+
+
+def _stop_rgba(stop: inkex.Stop) -> RGBAColor:
     """Resolve a gradient stop color and opacity."""
-    color_value = _local_style_property(stop, "stop-color") or "black"
+    style = stop.specified_style()
+    color_value = style.get("stop-color") or "black"
     if color_value.strip().lower() == "currentcolor":
-        color_value = _inherited_style_property(stop, "color") or "black"
+        color_value = style.get("color") or "black"
 
     rgb = _parse_css_color(color_value) or (0.0, 0.0, 0.0)
-    opacity = _parse_opacity(_local_style_property(stop, "stop-opacity"))
+    opacity = _parse_opacity(style.get("stop-opacity"))
     alpha = 1.0 if opacity is None else opacity
     return rgb[0], rgb[1], rgb[2], max(0.0, min(alpha, 1.0))
 
 
-def _gradient_stops(chain: List[etree._Element]) -> List[Tuple[float, RGBAColor]]:
+def _gradient_stops(chain: List[inkex.Gradient]) -> List[Tuple[float, RGBAColor]]:
     """Resolve sorted color stops for a gradient."""
     stops = [
         (_parse_offset(stop.get("offset")), _stop_rgba(stop))
@@ -400,19 +350,6 @@ def _interpolate_stops(stops: List[Tuple[float, RGBAColor]], t: float) -> RGBCol
     return _blend_over_white(stops[-1][1][:3], stops[-1][1][3])
 
 
-def _apply_gradient_transform(
-    chain: List[etree._Element],
-    x: float,
-    y: float,
-) -> Tuple[float, float]:
-    """Move a point of the shape into gradient coordinate space."""
-    transform = Transform(_gradient_attr(chain, "gradientTransform", ""))
-    if abs(transform.a * transform.d - transform.b * transform.c) < 1e-12:
-        return x, y
-    point = (-transform).apply_to_point((x, y))
-    return point.x, point.y
-
-
 def _parse_length(value: Optional[str], reference: float, default: float) -> float:
     """Parse an SVG length or percentage."""
     if value is None:
@@ -432,31 +369,37 @@ def _bbox_size(bbox: BBox) -> Tuple[float, float]:
     return max(max_x - min_x, 1e-9), max(max_y - min_y, 1e-9)
 
 
-def _linear_gradient_point(
-    chain: List[etree._Element],
-    bbox: BBox,
-) -> Tuple[float, float, float, float]:
-    """Resolve linear gradient endpoints in the user space of the shape."""
-    min_x, min_y, _, _ = bbox
-    width, height = _bbox_size(bbox)
-    units = _gradient_attr(chain, "gradientUnits", "objectBoundingBox")
+def _gradient_position(
+    chain: List[inkex.Gradient], width: float, height: float
+) -> Callable[[float, float], float]:
+    """Build the function giving the position along a gradient.
 
-    if units == "userSpaceOnUse":
-        x1 = _parse_length(_gradient_attr(chain, "x1", "0%"), width, min_x)
-        y1 = _parse_length(_gradient_attr(chain, "y1", "0%"), height, min_y)
-        x2 = _parse_length(
-            _gradient_attr(chain, "x2", "100%"),
-            width,
-            min_x + width,
-        )
-        y2 = _parse_length(_gradient_attr(chain, "y2", "0%"), height, min_y)
-        return x1, y1, x2, y2
+    Args:
+        chain: Gradient and the ones it links to.
+        width: Length that 100% stands for along X.
+        height: Same along Y.
 
-    x1 = min_x + _parse_length(_gradient_attr(chain, "x1", "0%"), 1.0, 0.0) * width
-    y1 = min_y + _parse_length(_gradient_attr(chain, "y1", "0%"), 1.0, 0.0) * height
-    x2 = min_x + _parse_length(_gradient_attr(chain, "x2", "100%"), 1.0, 1.0) * width
-    y2 = min_y + _parse_length(_gradient_attr(chain, "y2", "0%"), 1.0, 0.0) * height
-    return x1, y1, x2, y2
+    Returns:
+        Function of a point in gradient space, 0 at the first stop and 1 at
+        the last one.
+    """
+    if isinstance(chain[0], inkex.RadialGradient):
+        size = math.sqrt((width**2 + height**2) / 2.0)
+        cx = _parse_length(_gradient_attr(chain, "cx", "50%"), width, width / 2)
+        cy = _parse_length(_gradient_attr(chain, "cy", "50%"), height, height / 2)
+        radius = _parse_length(_gradient_attr(chain, "r", "50%"), size, size / 2)
+        if radius <= 1e-12:
+            return lambda x, y: 1.0
+        return lambda x, y: math.hypot(x - cx, y - cy) / radius
+
+    x1 = _parse_length(_gradient_attr(chain, "x1", "0%"), width, 0.0)
+    y1 = _parse_length(_gradient_attr(chain, "y1", "0%"), height, 0.0)
+    dx = _parse_length(_gradient_attr(chain, "x2", "100%"), width, width) - x1
+    dy = _parse_length(_gradient_attr(chain, "y2", "0%"), height, 0.0) - y1
+    denom = dx * dx + dy * dy
+    if denom <= 1e-12:
+        return lambda x, y: 1.0
+    return lambda x, y: ((x - x1) * dx + (y - y1) * dy) / denom
 
 
 def _apply_spread(t: float, spread: str) -> float:
@@ -469,154 +412,122 @@ def _apply_spread(t: float, spread: str) -> float:
     return max(0.0, min(t, 1.0))
 
 
-def _sample_linear_gradient(
-    chain: List[etree._Element],
-    point: Vector2d,
-    to_shape: Transform,
-    bbox: BBox,
-) -> RGBColor:
-    """Sample a linear gradient at a machine-space point."""
-    shape_point = to_shape.apply_to_point(point)
-    x, y = _apply_gradient_transform(chain, shape_point.x, shape_point.y)
-    x1, y1, x2, y2 = _linear_gradient_point(chain, bbox)
-    dx = x2 - x1
-    dy = y2 - y1
-    denom = dx * dx + dy * dy
-    t = 0.0 if denom <= 1e-12 else ((x - x1) * dx + (y - y1) * dy) / denom
-    t = _apply_spread(t, _gradient_attr(chain, "spreadMethod", "pad"))
-    return _interpolate_stops(_gradient_stops(chain), t)
+@dataclass(frozen=True, slots=True)
+class _Gradient:
+    """Gradient of one shape, read once and sampled at many points.
+
+    Attributes:
+        stops: Sorted color stops.
+        spread: SVG ``spreadMethod``.
+        to_gradient: User space of the shape to gradient space.
+        position: Position along the gradient of a point in gradient space.
+    """
+
+    stops: List[Tuple[float, RGBAColor]]
+    spread: str
+    to_gradient: Transform
+    position: Callable[[float, float], float]
+
+    def rgb_at(self, point: Vector2d) -> RGBColor:
+        """Get the color at a point of the user space of the shape."""
+        local = self.to_gradient.apply_to_point(point)
+        t = _apply_spread(self.position(local.x, local.y), self.spread)
+        return _interpolate_stops(self.stops, t)
 
 
-def _sample_radial_gradient(
-    chain: List[etree._Element],
-    point: Vector2d,
-    to_shape: Transform,
-    bbox: BBox,
-) -> RGBColor:
-    """Sample a radial gradient at a machine-space point."""
-    shape_point = to_shape.apply_to_point(point)
-    x, y = _apply_gradient_transform(chain, shape_point.x, shape_point.y)
-    min_x, min_y, _, _ = bbox
-    width, height = _bbox_size(bbox)
-    units = _gradient_attr(chain, "gradientUnits", "objectBoundingBox")
+def _read_gradient(gradient: inkex.Gradient, bbox: BBox) -> _Gradient:
+    """Resolve a linear or radial gradient for a shape.
 
-    if units == "userSpaceOnUse":
-        cx = _parse_length(
-            _gradient_attr(chain, "cx", "50%"),
-            width,
-            min_x + width / 2,
-        )
-        cy = _parse_length(
-            _gradient_attr(chain, "cy", "50%"),
-            height,
-            min_y + height / 2,
-        )
-        max_size = max(width, height)
-        r = _parse_length(
-            _gradient_attr(chain, "r", "50%"),
-            max_size,
-            max_size / 2,
-        )
-        distance = math.hypot(x - cx, y - cy)
-    else:
-        px = (x - min_x) / width
-        py = (y - min_y) / height
-        cx = _parse_length(_gradient_attr(chain, "cx", "50%"), 1.0, 0.5)
-        cy = _parse_length(_gradient_attr(chain, "cy", "50%"), 1.0, 0.5)
-        r = _parse_length(_gradient_attr(chain, "r", "50%"), 1.0, 0.5)
-        distance = math.hypot(px - cx, py - cy)
+    Args:
+        gradient: Gradient used by the shape.
+        bbox: Bounding box of the shape in its user space.
 
-    t = 1.0 if r <= 1e-12 else distance / r
-    t = _apply_spread(t, _gradient_attr(chain, "spreadMethod", "pad"))
-    return _interpolate_stops(_gradient_stops(chain), t)
-
-
-def _sample_gradient(
-    gradient: etree._Element,
-    point: Vector2d,
-    to_shape: Transform,
-    bbox: BBox,
-) -> Optional[RGBColor]:
-    """Sample a linear or radial gradient at a machine-space point."""
+    Returns:
+        Gradient ready to be sampled.
+    """
     chain = _gradient_chain(gradient)
-    kind = _local_name(gradient)
-    if kind == "linearGradient":
-        return _sample_linear_gradient(chain, point, to_shape, bbox)
-    if kind == "radialGradient":
-        return _sample_radial_gradient(chain, point, to_shape, bbox)
-    return None
-
-
-def _fill_rgb(
-    elem: etree._Element,
-    point: Optional[Vector2d] = None,
-    to_shape: Optional[Transform] = None,
-    bbox: Optional[BBox] = None,
-) -> Optional[RGBColor]:
-    """Resolve the filled element's RGB color at a point, if available."""
-    fill = _inherited_style_property(elem, "fill")
-    paint = "black" if fill is None else fill.strip()
-
-    gradient_id = _paint_url_id(paint)
-    if (
-        gradient_id is not None
-        and point is not None
-        and to_shape is not None
-        and bbox is not None
-    ):
-        gradient = _find_element_by_id(elem, gradient_id)
-        if gradient is not None:
-            rgb = _sample_gradient(gradient, point, to_shape, bbox)
-            if rgb is not None:
-                return _blend_over_white(rgb, _effective_fill_opacity(elem))
-
-    color = _paint_fallback(paint)
-    if color is None:
-        return None
-
-    if color.strip().lower() == "currentcolor":
-        color = _inherited_style_property(elem, "color") or "black"
-
-    rgb = _parse_css_color(color)
-    if rgb is None:
-        return None
-    return _blend_over_white(rgb, _effective_fill_opacity(elem))
-
-
-def fill_power(
-    elem: etree._Element,
-    job: Job,
-    point: Optional[Vector2d] = None,
-    to_shape: Optional[Transform] = None,
-    bbox: Optional[BBox] = None,
-) -> float:
-    """Map an element fill color to the job's min/max power range."""
-    rgb = _fill_rgb(elem, point, to_shape, bbox)
-    if rgb is None:
-        return job.power_max
-
-    red, green, blue = rgb
-    luminance = 0.299 * red + 0.587 * green + 0.114 * blue
-    return job.power_min + (1.0 - luminance / 255.0) * (
-        job.power_max - job.power_min
+    placement = Transform(_gradient_attr(chain, "gradientTransform", ""))
+    width = height = 1.0
+    if _gradient_attr(chain, "gradientUnits", "objectBoundingBox") == "userSpaceOnUse":
+        _x, _y, width, height = gradient.root.get_viewbox()
+    else:
+        box_width, box_height = _bbox_size(bbox)
+        placement = (
+            Transform(((box_width, 0.0, bbox[0]), (0.0, box_height, bbox[1])))
+            @ placement
+        )
+    if abs(placement.a * placement.d - placement.b * placement.c) < 1e-12:
+        placement = Transform()
+    return _Gradient(
+        stops=_gradient_stops(chain),
+        spread=_gradient_attr(chain, "spreadMethod", "pad"),
+        to_gradient=-placement,
+        position=_gradient_position(chain, width, height),
     )
 
 
-def _fill_uses_gradient(elem: etree._Element) -> bool:
-    """Return True when an element's fill resolves to a supported gradient."""
-    fill = _inherited_style_property(elem, "fill")
-    if fill is None:
-        return False
+@dataclass(frozen=True, slots=True)
+class Fill:
+    """Paint inside a shape.
 
-    gradient_id = _paint_url_id(fill)
-    if gradient_id is None:
-        return False
+    Attributes:
+        opacity: Opacity of the fill, ancestors included.
+        color: Uniform color, or None when it cannot be read.
+        gradient: Gradient that replaces the color, if any.
+    """
 
-    gradient = _find_element_by_id(elem, gradient_id)
-    return gradient is not None and _local_name(gradient) in {
-        "linearGradient",
-        "radialGradient",
-    }
+    opacity: float
+    color: Optional[RGBColor] = None
+    gradient: Optional[_Gradient] = None
+
+    def power(self, job: Job, point: Optional[Vector2d] = None) -> float:
+        """Map the color to the power range of a job.
+
+        Args:
+            job: Fill job.
+            point: Point in the user space of the shape, for a gradient.
+
+        Returns:
+            S value: the highest one for black or an unknown color, the
+            lowest one for white.
+        """
+        rgb = self.color
+        if self.gradient is not None and point is not None:
+            rgb = self.gradient.rgb_at(point)
+        if rgb is None:
+            return job.power_max
+        red, green, blue = _blend_over_white(rgb, self.opacity)
+        luminance = 0.299 * red + 0.587 * green + 0.114 * blue
+        return job.power_min + (1.0 - luminance / 255.0) * (
+            job.power_max - job.power_min
+        )
+
+
+def read_fill(elem: inkex.BaseElement, bbox: BBox) -> Fill:
+    """Resolve the fill of a shape, with its style sheets and its parents.
+
+    Args:
+        elem: Shape.
+        bbox: Bounding box of the shape in its user space.
+
+    Returns:
+        Fill to use for every line of the shape.
+    """
+    style = elem.specified_style()
+    paint = (style.get("fill") or "black").strip()
+    opacity = _fill_opacity(elem)
+    gradient_id = _paint_url_id(paint)
+    if gradient_id is not None:
+        target = elem.root.getElementById(gradient_id)
+        if isinstance(target, (inkex.LinearGradient, inkex.RadialGradient)):
+            return Fill(opacity, gradient=_read_gradient(target, bbox))
+
+    color = _paint_fallback(paint)
+    if color is None:
+        return Fill(opacity)
+    if color.lower() == "currentcolor":
+        color = style.get("color") or "black"
+    return Fill(opacity, _parse_css_color(color))
 
 
 def polygons_svg_bbox(
@@ -663,49 +574,40 @@ def _subdivide_points(points: List[Vector2d], max_step: float) -> List[Vector2d]
 
 def apply_fill_power_to_hatch(
     hatch: PathSegment,
-    shape: etree._Element,
+    fill: Fill,
     job: Job,
     to_shape: Transform,
-    bbox: BBox,
     gradient_sample_step: float,
 ) -> None:
-    """Assign constant or per-point fill power to one hatch segment."""
-    if _fill_uses_gradient(shape):
-        hatch.points = _subdivide_points(hatch.points, gradient_sample_step)
-        hatch.power = None
-        hatch.powers = [
-            fill_power(shape, job, point, to_shape, bbox)
-            for point in hatch.points
-        ]
+    """Assign constant or per-point fill power to one hatch segment.
+
+    Args:
+        hatch: Line in machine millimetres, updated in place.
+        fill: Fill of the shape.
+        job: Fill job.
+        to_shape: Machine millimetres to the user space of the shape.
+        gradient_sample_step: Shortest distance in mm between two powers.
+    """
+    if fill.gradient is None:
+        hatch.power, hatch.powers = fill.power(job), None
         return
+    hatch.points = _subdivide_points(hatch.points, gradient_sample_step)
+    hatch.power = None
+    hatch.powers = [
+        fill.power(job, to_shape.apply_to_point(point)) for point in hatch.points
+    ]
 
-    hatch.power = fill_power(shape, job)
-    hatch.powers = None
 
-
-def has_visible_fill(elem: etree._Element) -> bool:
+def has_visible_fill(elem: inkex.BaseElement) -> bool:
     """Check whether an element has a fill color visible enough to hatch."""
-    fill = _inherited_style_property(elem, "fill")
-    if fill is not None and _is_transparent_paint(fill):
+    paint = elem.specified_style().get("fill")
+    if paint is not None and _is_transparent_paint(paint):
         return False
-
-    fill_opacity = _parse_opacity(_inherited_style_property(elem, "fill-opacity"))
-    if fill_opacity == 0:
-        return False
-
-    for current in [elem, *elem.iterancestors()]:
-        opacity = _parse_opacity(_local_style_property(current, "opacity"))
-        if opacity == 0:
-            return False
-
-    return True
+    return _fill_opacity(elem) > 0.0
 
 
-def fill_rule(elem: etree._Element) -> str:
+def fill_rule(elem: inkex.BaseElement) -> str:
     """Resolve the SVG fill rule used to hatch a filled element."""
-    value = _inherited_style_property(elem, "fill-rule")
-    if value is None:
-        return "nonzero"
-
+    value = elem.specified_style().get("fill-rule") or "nonzero"
     normalized = value.strip().lower().replace("-", "")
     return "evenodd" if normalized == "evenodd" else "nonzero"

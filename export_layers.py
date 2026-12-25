@@ -63,6 +63,7 @@ from svg_style import (
     fill_rule,
     has_visible_fill,
     polygons_svg_bbox,
+    read_fill,
 )
 
 logger = logging.getLogger(__name__)
@@ -615,7 +616,7 @@ class ExportGCode(inkex.OutputExtension):
             if abs(placement.a * placement.d - placement.b * placement.c) < 1e-12:
                 continue  # Flattened to a line: there is nothing to fill.
             to_shape = -placement
-            bbox = polygons_svg_bbox(polygons, to_shape)
+            fill = read_fill(shape, polygons_svg_bbox(polygons, to_shape))
             hatches = generate_hatch_lines_for_polygons(
                 polygons,
                 angle=angle,
@@ -626,9 +627,7 @@ class ExportGCode(inkex.OutputExtension):
             for hatch in hatches:
                 hatch.element_id = shape.get("id") or "hatch"
                 hatch.element_type = shape.tag_name or "hatch"
-                apply_fill_power_to_hatch(
-                    hatch, shape, job, to_shape, bbox, sample_step
-                )
+                apply_fill_power_to_hatch(hatch, fill, job, to_shape, sample_step)
             hatch_segments.extend(hatches)
         return hatch_segments
 

@@ -1,89 +1,51 @@
-"""Tests for SVG style and paint helpers."""
+"""Tests for the mapping of colors to the power range of a job."""
 
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import inkex
 import pytest
-from inkex.transforms import Transform, Vector2d
-from lxml import etree
+from inkex.transforms import Vector2d
 
 from models.job import Job, JobType
-from svg_style import fill_power
+from svg_style import read_fill
 
 
-class TestFillPowerColorMapping:
-    """Fill color to laser power mapping."""
+def _power(fill: str, x: float = 0.0, defs: str = "") -> float:
+    """Power of a shape filling a 10 x 10 box, with a range of 100 to 900."""
+    text = (
+        f'<svg xmlns="http://www.w3.org/2000/svg"><defs>{defs}</defs>'
+        f'<path id="p" style="fill:{fill}"/></svg>'
+    )
+    shape = inkex.load_svg(text.encode()).getroot().getElementById("p")
+    job = Job.create_default(JobType.FILL)
+    job.power_min, job.power_max = 100.0, 900.0
+    return read_fill(shape, (0.0, 0.0, 10.0, 10.0)).power(job, Vector2d(x, 10))
 
-    def _element_with_fill(self, fill: str) -> etree._Element:
-        """Create a minimal element with a fill style."""
-        elem = etree.Element("path")
-        elem.set("style", f"fill:{fill}")
-        return elem
 
-    def test_black_fill_uses_power_max(self) -> None:
-        """Black fill maps to maximum power."""
-        job = Job.create_default(JobType.FILL)
-        job.power_min = 100.0
-        job.power_max = 900.0
-        assert fill_power(
-            self._element_with_fill("#000000"), job
-        ) == pytest.approx(900.0)
+@pytest.mark.parametrize(
+    ("color", "expected"),
+    [("#000000", 900.0), ("#ffffff", 100.0), ("white", 100.0), ("black", 900.0)],
+)
+def test_black_is_the_highest_power_and_white_the_lowest(
+    color: str, expected: float
+) -> None:
+    """The range of the job is fully used."""
+    assert _power(color) == pytest.approx(expected)
 
-    def test_white_fill_uses_power_min(self) -> None:
-        """White fill maps to minimum power."""
-        job = Job.create_default(JobType.FILL)
-        job.power_min = 100.0
-        job.power_max = 900.0
-        assert fill_power(
-            self._element_with_fill("#ffffff"), job
-        ) == pytest.approx(100.0)
 
-    def test_mid_fill_uses_intermediate_power(self) -> None:
-        """Intermediate luminance maps inside the power range."""
-        job = Job.create_default(JobType.FILL)
-        job.power_min = 100.0
-        job.power_max = 900.0
-        power = fill_power(self._element_with_fill("rgb(128,128,128)"), job)
-        assert 100.0 < power < 900.0
+def test_mid_fill_uses_intermediate_power() -> None:
+    """Intermediate luminance maps inside the power range."""
+    assert _power("rgb(128,128,128)") == pytest.approx(100 + 800 * 127 / 255)
 
-    def test_named_fill_is_calculated_by_parser(self) -> None:
-        """Named CSS colors are parsed without a local lookup table."""
-        job = Job.create_default(JobType.FILL)
-        job.power_min = 0.0
-        job.power_max = 1000.0
-        power = fill_power(self._element_with_fill("white"), job)
-        assert power == pytest.approx(0.0)
 
-    def test_linear_gradient_samples_at_point(self) -> None:
-        """Gradient fill power depends on the hatch point location."""
-        job = Job.create_default(JobType.FILL)
-        job.power_min = 100.0
-        job.power_max = 900.0
-
-        svg = etree.Element("svg")
-        gradient = etree.SubElement(svg, "linearGradient", id="grad")
-        etree.SubElement(
-            gradient,
-            "stop",
-            offset="0%",
-            style="stop-color:#000000",
-        )
-        etree.SubElement(
-            gradient,
-            "stop",
-            offset="100%",
-            style="stop-color:#ffffff",
-        )
-        shape = etree.SubElement(svg, "path")
-        shape.set("style", "fill:url(#grad)")
-
-        bbox = (0.0, 0.0, 10.0, 10.0)
-        dark_power = fill_power(shape, job, Vector2d(0, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
-        light_power = fill_power(shape, job, Vector2d(10, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
-        mid_power = fill_power(shape, job, Vector2d(5, 10), Transform(((1, 0, 0), (0, -1, 10))), bbox)
-
-        assert dark_power == pytest.approx(900.0)
-        assert light_power == pytest.approx(100.0)
-        assert 100.0 < mid_power < 900.0
+def test_linear_gradient_samples_at_point() -> None:
+    """Gradient fill power depends on the location."""
+    defs = (
+        '<linearGradient id="grad"><stop offset="0%" style="stop-color:#000"/>'
+        '<stop offset="100%" style="stop-color:#fff"/></linearGradient>'
+    )
+    powers = [_power("url(#grad)", x, defs) for x in (0.0, 5.0, 10.0)]
+    assert powers == pytest.approx([900.0, 500.0, 100.0])

@@ -10,17 +10,16 @@ from typing import Optional, Tuple
 import inkex
 import pytest
 from inkex.transforms import Transform, Vector2d
-from lxml import etree
 
 import svg_style
 from models.job import Job, JobType
 from models.path import PathSegment
 from svg_style import (
     apply_fill_power_to_hatch,
-    fill_power,
     fill_rule,
     has_visible_fill,
     polygons_svg_bbox,
+    read_fill,
 )
 
 _BOX = (0.0, 0.0, 10.0, 10.0)
@@ -34,18 +33,26 @@ def _job() -> Job:
     return job
 
 
-def _shape(attributes: str, defs: str = "", group: str = "") -> etree._Element:
+def _fill_power(
+    shape: inkex.BaseElement, job: Job, point: Optional[Vector2d] = None
+) -> float:
+    """Power of a shape filling the 10 x 10 box."""
+    return read_fill(shape, _BOX).power(job, point)
+
+
+def _shape(attributes: str, defs: str = "", group: str = "") -> inkex.BaseElement:
     """Build a shape in a group, in a document with definitions."""
-    root = etree.fromstring(
-        '<svg xmlns:xlink="http://www.w3.org/1999/xlink">'
-        f"<defs>{defs}</defs><g {group}><path {attributes}/></g></svg>"
+    text = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10">'
+        f'<defs>{defs}</defs><g {group}><path id="shape" {attributes}/></g></svg>'
     )
-    return root.find(".//path")
+    return inkex.load_svg(text.encode()).getroot().getElementById("shape")
 
 
-def _power_at(shape: etree._Element, x: float, y: float = 5.0) -> float:
+def _power_at(shape: inkex.BaseElement, x: float, y: float = 5.0) -> float:
     """Power of a shape filling the 10 x 10 box, at a point."""
-    return fill_power(shape, _job(), Vector2d(x, y), Transform(), _BOX)
+    return _fill_power(shape, _job(), Vector2d(x, y))
 
 
 @pytest.mark.parametrize(
@@ -96,7 +103,7 @@ def test_color_notations(color: str, expected: Tuple[float, float, float]) -> No
 def test_unreadable_colors(color: str) -> None:
     """An unknown color is reported as such, and burns at full power."""
     assert svg_style._parse_css_color(color) is None
-    assert fill_power(_shape(f'fill="{color}"'), _job()) == 1000.0
+    assert _fill_power(_shape(f'fill="{color}"'), _job()) == 1000.0
 
 
 def test_unexpected_error_is_not_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,7 +115,7 @@ def test_unexpected_error_is_not_hidden(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setattr(inkex, "Color", fail)
     with pytest.raises(RuntimeError):
-        fill_power(_shape('fill="navy"'), _job())
+        _fill_power(_shape('fill="navy"'), _job())
 
 
 @pytest.mark.parametrize(
@@ -128,7 +135,7 @@ def test_unexpected_error_is_not_hidden(monkeypatch: pytest.MonkeyPatch) -> None
 )
 def test_resolved_fill(attributes: str, group: str, expected: float) -> None:
     """Inheritance, fallback and opacity decide the power."""
-    power = fill_power(_shape(attributes, group=group), _job())
+    power = _fill_power(_shape(attributes, group=group), _job())
     assert power == pytest.approx(expected, abs=0.5)
 
 
@@ -236,10 +243,50 @@ def test_gradient_power_changes_along_a_line() -> None:
     )
     assert box == _BOX
     shape = _shape('fill="url(#g)"', f'<linearGradient id="g">{_STOPS}</linearGradient>')
-    apply_fill_power_to_hatch(hatch, shape, _job(), Transform(), box, 2.5)
+    apply_fill_power_to_hatch(
+        hatch, read_fill(shape, box), _job(), Transform(), 2.5
+    )
     assert [point.x for point in hatch.points] == [0, 2.5, 5, 7.5, 10]
     assert hatch.powers == pytest.approx([1000, 750, 500, 250, 0])
 
     plain = _shape('fill="white"')
-    apply_fill_power_to_hatch(hatch, plain, _job(), Transform(), box, 2.5)
+    apply_fill_power_to_hatch(
+        hatch, read_fill(plain, box), _job(), Transform(), 2.5
+    )
     assert (hatch.power, hatch.powers) == (0.0, None)
+
+
+@pytest.mark.parametrize(
+    ("rule", "expected"),
+    [("fill:none", None), ("fill:white", 0.0), ("fill:#000;fill-opacity:.5", 500.0)],
+)
+def test_style_sheets_are_read(rule: str, expected: Optional[float]) -> None:
+    """Other programs often write colors in classes."""
+    shape = _shape('class="a"', f"<style>.a{{{rule}}}</style>")
+    assert has_visible_fill(shape) is (expected is not None)
+    if expected is not None:
+        assert _fill_power(shape, _job()) == pytest.approx(expected, abs=0.5)
+
+
+def test_diagonal_gradient_follows_the_shape_of_the_box() -> None:
+    """With relative units, the shades are parallel to the other diagonal."""
+    shape = _shape(
+        'fill="url(#g)"', f'<linearGradient id="g" y2="100%">{_STOPS}</linearGradient>'
+    )
+    fill = read_fill(shape, (0.0, 0.0, 40.0, 10.0))
+    assert [
+        fill.power(_job(), Vector2d(x, y)) for x, y in ((0, 0), (40, 0), (0, 10))
+    ] == pytest.approx([1000, 500, 500])
+
+
+def test_gradient_transform_applies_inside_the_box() -> None:
+    """A relative gradient is transformed before being laid on the shape."""
+    shape = _shape(
+        'fill="url(#g)"',
+        f'<linearGradient id="g" gradientTransform="scale(.5)">{_STOPS}'
+        "</linearGradient>",
+    )
+    fill = read_fill(shape, (20.0, 0.0, 40.0, 10.0))
+    assert [
+        fill.power(_job(), Vector2d(x, 5)) for x in (20, 25, 30)
+    ] == pytest.approx([1000, 500, 0])
