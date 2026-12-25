@@ -8,6 +8,7 @@ switched on once per job instead of once per shape.
 """
 
 import io
+import unicodedata
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence, TextIO
 
@@ -25,6 +26,31 @@ from geometry.simplify import simplify_polyline
 from models.job import Job, JobType
 from models.machine import AirCommand, MachineSettings
 from models.path import Bounds, GCodeState, PathSegment, distance
+
+
+_LETTERS = str.maketrans(
+    {"œ": "oe", "Œ": "OE", "æ": "ae", "Æ": "AE", "ß": "ss", "ø": "o", "Ø": "O",
+     "’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "×": "x"}
+)
+"""Characters that do not split into an ASCII letter and an accent."""
+
+
+def to_ascii(text: str) -> str:
+    """Write a text on one line, with ASCII characters only.
+
+    GRBL runs some bytes above 127 as soon as it receives them, even inside
+    a comment: they pause the job, or change the speed and the power.
+
+    Args:
+        text: Any text, such as the name of a layer.
+
+    Returns:
+        Text without accents; other characters become ``?``.
+    """
+    plain = unicodedata.normalize("NFKD", text.translate(_LETTERS))
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    printable = "".join(c if c.isprintable() else " " for c in plain)
+    return printable.encode("ascii", "replace").decode("ascii")
 
 
 def format_number(value: float, precision: int = COORD_PRECISION) -> str:
@@ -111,9 +137,10 @@ class GCodeGenerator:
         """Append a G-code comment line.
 
         Args:
-            text: Comment text (without leading semicolon).
+            text: Comment text (without leading semicolon). Accents and line
+                breaks are removed.
         """
-        self._out.write(f"; {text}\n")
+        self._out.write(f"; {to_ascii(text)}\n")
 
     # ------------------------------------------------------------------
     # Header / Footer
@@ -142,7 +169,7 @@ class GCodeGenerator:
 
         Args:
             name: Name of the block, for the comment.
-            text: Lines of G-code, written unchanged.
+            text: Lines of G-code, written as they are, without accents.
 
         Returns:
             True when there was something to write.
@@ -152,7 +179,7 @@ class GCodeGenerator:
             return False
         self.add_comment(f"{name} G-code")
         for line in lines:
-            self._out.write(line + "\n")
+            self._out.write(to_ascii(line) + "\n")
         self._timer.stop()
         self.reset()
         return True

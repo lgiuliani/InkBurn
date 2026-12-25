@@ -64,7 +64,8 @@
 - **GRBL 1.1 compliant** with spec-compliant headers and footers
 - **Units from the document**: SVG user units are converted to millimetres using the
   document size and `viewBox` (works for mm, px, in… documents)
-- **Layer/job/shape comments** for easy debugging
+- **Layer/job/shape comments** for easy debugging, without accents because GRBL takes some
+  of their bytes for immediate commands
 - **Power/speed clamping** to prevent exceeding machine limits
 - **Compact output**:
   - modal words (G0/G1, F, S) and unchanged coordinates are never repeated
@@ -116,7 +117,7 @@
 - **Write curves as arcs (G2/G3)**: cut and contour jobs follow the drawing more closely (0.03 mm) with
   fewer lines, which helps when the serial link slows the head down. Off by default
 - **Start G-code** and **End G-code**: your own lines, run before the first job and after the
-  return to zero. They are written as they are: InkBurn does not check them, nor count them in
+  return to zero. They are written as they are, accents removed: InkBurn does not check them, nor count them in
   the size and time. Units, absolute mode and laser off are set again after them
 - INI-based persistence (portable across installations)
 - Debug output levels (critical / warning / info)
