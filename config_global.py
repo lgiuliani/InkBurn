@@ -2,17 +2,28 @@
 
 Opens a GTK 3.24 dialog for editing machine-level parameters that
 are persisted in ``inkburn.ini`` and act as defaults / upper bounds
-for per-job values.
+for per-job values. Those that describe the machine are also saved in the
+material library, under its manufacturer and model.
 """
 
-from typing import Dict, Tuple
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Type
 
 import gi
+
+gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 import inkex
 
+from models.library import (
+    Library,
+    MachineId,
+    machine_values,
+    with_machine_values,
+)
 from models.machine import (
     AirCommand,
     DebugLevel,
@@ -21,50 +32,369 @@ from models.machine import (
     format_scan_offsets,
     parse_scan_offsets,
 )
-from models.library import MachineId, machine_values, with_machine_values
 from persistence.materials import load_library, save_library
 from persistence.preferences import load_machine_settings, save_machine_settings
 
-_AIR_LABELS = {
-    AirCommand.M7: "M7",
-    AirCommand.M8: "M8",
-    AirCommand.NONE: "None",
-}
-_ORIGIN_LABELS = {
-    Origin.PAGE_CORNER: "Page, bottom-left corner",
-    Origin.PAGE_CENTER: "Page, center",
-    Origin.DRAWING_CORNER: "Drawing, bottom-left corner",
-    Origin.DRAWING_CENTER: "Drawing, center",
-}
-_MOTION_ROWS = (
-    ("module_power", "Laser module: optical power (W, 0 = unknown)", 1000, 0.5),
-    ("acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)", 50000, 10),
-    ("work_width", "Work area width (mm, 0 = unknown)", 5000, 10),
-    ("work_height", "Work area height (mm, 0 = unknown)", 5000, 10),
-    ("rapid_gap", "Cross blanks with G0 above (mm, 0 = never)", 1000, 1),
+
+@dataclass(frozen=True, slots=True)
+class _Number:
+    """Numeric field: range, step and decimals."""
+
+    name: str
+    label: str
+    minimum: float
+    maximum: float
+    step: float
+    digits: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class _Check:
+    """Yes or no field."""
+
+    name: str
+    label: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Choice:
+    """Field picked in a list of ``(value, label)`` pairs."""
+
+    name: str
+    label: str
+    kind: Type[Enum]
+    options: Tuple[Tuple[Enum, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Text:
+    """Scan offsets, or a block of G-code when *multiline* is set."""
+
+    name: str
+    label: str
+    multiline: bool = False
+
+
+_Field = _Number | _Check | _Choice | _Text
+
+_MACHINE_LEFT: Tuple[_Field, ...] = (
+    _Number("module_power", "Laser module: optical power (W, 0 = unknown)", 0, 1000, 0.5, 1),
+    _Number("max_power", "Max laser power (S, $30)", 1, 65535, 100),
+    _Number("max_speed", "Max feed rate (mm/min)", 1, 50000, 100),
+    _Number("travel_speed", "Travel speed (mm/min, $110)", 100, 50000, 100),
+    _Number(
+        "acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)",
+        0, 50000, 10, 1,
+    ),
+    _Number("work_width", "Work area width (mm, 0 = unknown)", 0, 5000, 10, 1),
+    _Number("work_height", "Work area height (mm, 0 = unknown)", 0, 5000, 10, 1),
+)
+_MACHINE_RIGHT: Tuple[_Field, ...] = (
+    _Check("laser_mode", "Laser mode ($32=1)"),
+    _Check("arcs", "Write curves as arcs (G2/G3)"),
+    _Number("kerf_width", "Default kerf: full width of the cut (mm)", 0, 5, 0.01, 2),
+    _Choice(
+        "air_command", "Air assist command", AirCommand,
+        (
+            (AirCommand.M7, "M7"),
+            (AirCommand.M8, "M8"),
+            (AirCommand.NONE, "None"),
+        ),
+    ),
+    _Text("scan_offsets", "Scan offsets (mm/min:mm; …)"),
+    _Text("start_gcode", "Start G-code (not checked)", multiline=True),
+    _Text("end_gcode", "End G-code (not checked)", multiline=True),
+)
+_PREFERENCES_LEFT: Tuple[_Field, ...] = (
+    _Choice(
+        "origin", "Machine zero", Origin,
+        (
+            (Origin.PAGE_CORNER, "Page, bottom-left corner"),
+            (Origin.PAGE_CENTER, "Page, center"),
+            (Origin.DRAWING_CORNER, "Drawing, bottom-left corner"),
+            (Origin.DRAWING_CENTER, "Drawing, center"),
+        ),
+    ),
+    _Number("resolution", "Resolution (mm)", 0.001, 1, 0.01, 3),
+    _Number("rapid_gap", "Cross blanks with G0 above (mm, 0 = never)", 0, 1000, 1, 1),
+    _Choice(
+        "debug_level", "Messages shown", DebugLevel,
+        tuple((level, level.value.capitalize()) for level in DebugLevel),
+    ),
+)
+_PREFERENCES_RIGHT: Tuple[_Field, ...] = (
+    _Check("cut_last", "Engrave all layers before cutting"),
+    _Check("path_optimization", "Enable path order optimization"),
+    _Check("direction_optimization", "Enable path direction optimization"),
+    _Check("autolaunch", "Auto-open file after export"),
 )
 
 
-def _gcode_editor(text: str) -> Tuple[Gtk.ScrolledWindow, Gtk.TextBuffer]:
-    """Build a small editor for lines of G-code.
+class SettingsWindow:
+    """Window that edits the settings, the machine apart from the preferences.
 
-    Args:
-        text: Initial content.
-
-    Returns:
-        Widget to place in the window, and its text.
+    Attributes:
+        window: GTK window.
     """
-    view = Gtk.TextView(monospace=True)
-    view.get_buffer().set_text(text)
-    frame = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
-    frame.set_min_content_height(60)
-    frame.add(view)
-    return frame, view.get_buffer()
 
+    def __init__(self, settings: MachineSettings, library: Library) -> None:
+        """Build the window.
 
-def _buffer_text(buffer: Gtk.TextBuffer) -> str:
-    """Read the whole content of a text buffer."""
-    return buffer.get_text(*buffer.get_bounds(), False)
+        Args:
+            settings: Settings to show.
+            library: Material library, for the known machines.
+        """
+        self._library = library
+        self._fields: Dict[str, _Field] = {}
+        self._widgets: Dict[str, Gtk.Widget] = {}
+        self.window = Gtk.Window(title="Ink/Burn : Machine Settings")
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
+        content.pack_start(
+            self._build_group(
+                "Machine",
+                "Saved in the material library under the manufacturer and the model. "
+                "Picking a known machine loads its values.",
+                self._build_machine_choice(settings),
+                (_MACHINE_LEFT, _MACHINE_RIGHT),
+            ),
+            True, True, 0,
+        )
+        content.pack_start(
+            self._build_group(
+                "Preferences",
+                "Kept on this computer only, whatever the machine.",
+                None,
+                (_PREFERENCES_LEFT, _PREFERENCES_RIGHT),
+            ),
+            False, False, 0,
+        )
+        scroll = Gtk.ScrolledWindow(
+            propagate_natural_height=True, propagate_natural_width=True
+        )
+        scroll.add(content)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(scroll, True, True, 0)
+        box.pack_start(self._build_buttons(), False, False, 0)
+        self.window.add(box)
+        self._show(settings, self._fields)
+        self._list_models()
+        self._maker.connect("changed", lambda _: self._list_models())
+        for combo in (self._maker, self._model):
+            combo.connect("changed", lambda _: self._load_machine())
+        self._fit_window(box)
+
+    # ------------------------------------------------------------------
+    # Construction
+    # ------------------------------------------------------------------
+
+    def _fit_window(self, box: Gtk.Box) -> None:
+        """Open at the size of the content, or of the screen if smaller."""
+        box.show_all()
+        _minimum, natural = box.get_preferred_size()
+        area = Gdk.Display.get_default().get_monitor(0).get_workarea()
+        self.window.set_default_size(
+            min(natural.width, area.width - 40), min(natural.height, area.height - 80)
+        )
+
+    def _build_machine_choice(self, settings: MachineSettings) -> Gtk.Box:
+        """Build the manufacturer and model lists."""
+        self._maker = Gtk.ComboBoxText.new_with_entry()
+        self._model = Gtk.ComboBoxText.new_with_entry()
+        for maker in sorted({m.manufacturer for m in self._library.machines} - {""}):
+            self._maker.append_text(maker)
+        bar = Gtk.Box(spacing=8, margin_bottom=6)
+        for label, combo, text in (
+            ("Manufacturer", self._maker, settings.manufacturer),
+            ("Model", self._model, settings.model),
+        ):
+            combo.get_child().set_text(text)
+            combo.get_child().set_placeholder_text("Choose, or type a new name")
+            bar.pack_start(Gtk.Label(label=label), False, False, 0)
+            bar.pack_start(combo, True, True, 0)
+        return bar
+
+    def _build_group(
+        self,
+        title: str,
+        note: str,
+        header: Optional[Gtk.Widget],
+        columns: Sequence[Sequence[_Field]],
+    ) -> Gtk.Frame:
+        """Build a titled group of fields.
+
+        Args:
+            title: Name of the group.
+            note: Where the values are kept.
+            header: Widget shown above the fields.
+            columns: Fields of each column.
+
+        Returns:
+            Frame with the fields.
+        """
+        heading = Gtk.Label()
+        heading.set_markup(f"<b>{title}</b>")
+        frame = Gtk.Frame(label_widget=heading)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
+        explanation = Gtk.Label(xalign=0)
+        explanation.set_markup(f"<i>{note}</i>")
+        box.pack_start(explanation, False, False, 0)
+        if header is not None:
+            box.pack_start(header, False, False, 0)
+        sides = Gtk.Box(spacing=36, homogeneous=True)
+        for column in columns:
+            grid = Gtk.Grid(row_spacing=6, column_spacing=12)
+            for row, item in enumerate(column):
+                self._attach(grid, row, item)
+            sides.pack_start(grid, True, True, 0)
+        box.pack_start(sides, True, True, 0)
+        frame.add(box)
+        return frame
+
+    def _attach(self, grid: Gtk.Grid, row: int, item: _Field) -> None:
+        """Add the label and the widget of a field to a grid."""
+        self._fields[item.name] = item
+        if isinstance(item, _Check):
+            widget = Gtk.CheckButton(label=item.label)
+            self._widgets[item.name] = widget
+            grid.attach(widget, 0, row, 2, 1)
+            return
+        shown: Gtk.Widget
+        match item:
+            case _Number():
+                widget = shown = Gtk.SpinButton.new_with_range(
+                    item.minimum, item.maximum, item.step
+                )
+                widget.set_digits(item.digits)
+                widget.set_width_chars(8)
+            case _Choice():
+                widget = shown = Gtk.ComboBoxText()
+                for value, label in item.options:
+                    widget.append(value.value, label)
+            case _Text(multiline=True):
+                widget = Gtk.TextView(monospace=True)
+                shown = Gtk.ScrolledWindow(
+                    shadow_type=Gtk.ShadowType.IN, min_content_height=60, vexpand=True
+                )
+                shown.add(widget)
+            case _Text():
+                widget = shown = Gtk.Entry(placeholder_text="speed:gap; speed:gap")
+        shown.set_hexpand(True)
+        self._widgets[item.name] = widget
+        grid.attach(Gtk.Label(label=item.label, xalign=0), 0, row, 1, 1)
+        grid.attach(shown, 1, row, 1, 1)
+
+    def _build_buttons(self) -> Gtk.Box:
+        """Build the buttons at the bottom, the reset apart from the others."""
+        bar = Gtk.Box(spacing=8, margin=12, margin_top=0)
+        reset = Gtk.Button(label="Reset Defaults")
+        cancel = Gtk.Button(label="Cancel")
+        save = Gtk.Button(label="Save")
+        reset.connect("clicked", lambda _: self._show(MachineSettings(), self._fields))
+        cancel.connect("clicked", lambda _: self.window.destroy())
+        save.connect("clicked", lambda _: self._save())
+        bar.pack_start(reset, False, False, 0)
+        bar.pack_end(cancel, False, False, 0)
+        bar.pack_end(save, False, False, 0)
+        return bar
+
+    # ------------------------------------------------------------------
+    # Values
+    # ------------------------------------------------------------------
+
+    def _show(self, settings: MachineSettings, names: Sequence[str]) -> None:
+        """Show the values of some fields.
+
+        Args:
+            settings: Source of the values.
+            names: Fields to update.
+        """
+        for name in names:
+            widget, value = self._widgets[name], getattr(settings, name)
+            match self._fields[name]:
+                case _Number():
+                    widget.set_value(value)
+                case _Check():
+                    widget.set_active(value)
+                case _Choice():
+                    widget.set_active_id(value.value)
+                case _Text(multiline=True):
+                    widget.get_buffer().set_text(value)
+                case _Text():
+                    widget.set_text(format_scan_offsets(value))
+
+    def _read(self, name: str) -> Any:
+        """Read a field.
+
+        Args:
+            name: Field name.
+
+        Returns:
+            Value for :class:`MachineSettings`.
+
+        Raises:
+            ValueError: If the scan offsets are malformed.
+        """
+        widget = self._widgets[name]
+        match self._fields[name]:
+            case _Number(digits=0):
+                return int(widget.get_value())
+            case _Number():
+                return widget.get_value()
+            case _Check():
+                return widget.get_active()
+            case _Choice(kind=kind):
+                return kind(widget.get_active_id())
+            case _Text(multiline=True):
+                buffer = widget.get_buffer()
+                return buffer.get_text(*buffer.get_bounds(), False)
+            case _:
+                return parse_scan_offsets(widget.get_text())
+
+    # ------------------------------------------------------------------
+    # Machine
+    # ------------------------------------------------------------------
+
+    def _chosen_machine(self) -> MachineId:
+        """Machine typed or picked by the user."""
+        return self._library.find_machine(
+            self._maker.get_active_text() or "", self._model.get_active_text() or ""
+        )
+
+    def _list_models(self) -> None:
+        """Offer the known models of the chosen manufacturer."""
+        maker = self._chosen_machine().manufacturer.casefold()
+        self._model.remove_all()
+        for machine in sorted(self._library.machines):
+            if machine.model and machine.manufacturer.casefold() == maker:
+                self._model.append_text(machine.model)
+
+    def _load_machine(self) -> None:
+        """Show the characteristics of a machine found in the library."""
+        values = self._library.machines.get(self._chosen_machine())
+        if values:
+            names: List[str] = [f.name for f in (*_MACHINE_LEFT, *_MACHINE_RIGHT)]
+            self._show(with_machine_values(MachineSettings(), values), names)
+
+    def _save(self) -> None:
+        """Save the settings, and the machine in the library, then close."""
+        try:
+            values = {name: self._read(name) for name in self._fields}
+        except ValueError as exc:
+            entry, icon = self._widgets["scan_offsets"], Gtk.EntryIconPosition.SECONDARY
+            entry.set_icon_from_icon_name(icon, "dialog-error")
+            entry.set_icon_tooltip_text(icon, str(exc))
+            entry.grab_focus()
+            return
+        machine = self._chosen_machine()
+        settings = MachineSettings(
+            manufacturer=machine.manufacturer, model=machine.model, **values
+        )
+        save_machine_settings(settings)
+        if machine != MachineId():
+            self._library.set_machine(machine, machine_values(settings))
+            save_library(self._library)
+        self.window.destroy()
 
 
 class GlobalOptionsDialog(inkex.EffectExtension):
@@ -72,271 +402,9 @@ class GlobalOptionsDialog(inkex.EffectExtension):
 
     def effect(self) -> None:
         """Run the effect: load settings, show dialog, save on confirm."""
-        settings = load_machine_settings()
-
-        window = Gtk.Window(title="Ink/Burn : Machine Settings")
-        window.connect("delete-event", Gtk.main_quit)
-        window.set_default_size(620, 760)
-
-        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-        grid = Gtk.Grid(row_spacing=6, column_spacing=12, margin=6)
-        # Scrolling keeps the buttons visible on small screens.
-        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        scroll.add(grid)
-        vbox.pack_start(scroll, True, True, 0)
-
-        row = 0
-
-        # Machine
-        library = load_library()
-        combo_maker = Gtk.ComboBoxText.new_with_entry()
-        combo_model = Gtk.ComboBoxText.new_with_entry()
-        for label, combo, text in (
-            ("Manufacturer", combo_maker, settings.manufacturer),
-            ("Model", combo_model, settings.model),
-        ):
-            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
-            combo.get_child().set_text(text)
-            combo.get_child().set_placeholder_text("Choose, or type a new name")
-            grid.attach(combo, 1, row, 1, 1)
-            row += 1
-        for maker in sorted({m.manufacturer for m in library.machines} - {""}):
-            combo_maker.append_text(maker)
-
-        # Max power
-        grid.attach(Gtk.Label(label="Max laser power (S max)", xalign=0), 0, row, 1, 1)
-        spin_max_power = Gtk.SpinButton.new_with_range(1, 65535, 100)
-        spin_max_power.set_value(settings.max_power)
-        grid.attach(spin_max_power, 1, row, 1, 1)
-        row += 1
-
-        # Max speed
-        grid.attach(Gtk.Label(label="Max feed rate (mm/min)", xalign=0), 0, row, 1, 1)
-        spin_max_speed = Gtk.SpinButton.new_with_range(1, 50000, 100)
-        spin_max_speed.set_value(settings.max_speed)
-        grid.attach(spin_max_speed, 1, row, 1, 1)
-        row += 1
-
-        # Travel speed
-        grid.attach(Gtk.Label(label="Travel speed (mm/min, $110)", xalign=0), 0, row, 1, 1)
-        spin_travel_speed = Gtk.SpinButton.new_with_range(100, 50000, 100)
-        spin_travel_speed.set_value(settings.travel_speed)
-        grid.attach(spin_travel_speed, 1, row, 1, 1)
-        row += 1
-
-        # Resolution
-        grid.attach(Gtk.Label(label="Resolution (mm)", xalign=0), 0, row, 1, 1)
-        spin_resolution = Gtk.SpinButton.new_with_range(0.001, 1.0, 0.01)
-        spin_resolution.set_digits(3)
-        spin_resolution.set_value(settings.resolution)
-        grid.attach(spin_resolution, 1, row, 1, 1)
-        row += 1
-
-        # Kerf width
-        grid.attach(Gtk.Label(label="Default kerf: full width of the cut (mm)", xalign=0), 0, row, 1, 1)
-        spin_kerf = Gtk.SpinButton.new_with_range(0.0, 5.0, 0.01)
-        spin_kerf.set_digits(2)
-        spin_kerf.set_value(settings.kerf_width)
-        grid.attach(spin_kerf, 1, row, 1, 1)
-        row += 1
-
-        # Laser mode ($32=1)
-        chk_laser_mode = Gtk.CheckButton(label="Laser mode ($32=1)")
-        chk_laser_mode.set_active(settings.laser_mode)
-        grid.attach(chk_laser_mode, 0, row, 2, 1)
-        row += 1
-
-        # Air-assist command
-        grid.attach(Gtk.Label(label="Air assist command", xalign=0), 0, row, 1, 1)
-        combo_air = Gtk.ComboBoxText()
-        for command, label in _AIR_LABELS.items():
-            combo_air.append(command.value, label)
-        combo_air.set_active_id(settings.air_command.value)
-        grid.attach(combo_air, 1, row, 1, 1)
-        row += 1
-
-        # Fast engraving
-        motion_spins: Dict[str, Gtk.SpinButton] = {}
-        for name, label, maximum, step in _MOTION_ROWS:
-            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
-            spin = Gtk.SpinButton.new_with_range(0, maximum, step)
-            spin.set_digits(1)
-            spin.set_value(getattr(settings, name))
-            grid.attach(spin, 1, row, 1, 1)
-            motion_spins[name] = spin
-            row += 1
-
-        grid.attach(
-            Gtk.Label(label="Scan offsets (mm/min:mm; …)", xalign=0), 0, row, 1, 1
-        )
-        entry_offsets = Gtk.Entry(text=format_scan_offsets(settings.scan_offsets))
-        entry_offsets.set_placeholder_text("speed:gap; speed:gap")
-        grid.attach(entry_offsets, 1, row, 1, 1)
-        row += 1
-
-        # Placement and order
-        grid.attach(Gtk.Label(label="Machine zero", xalign=0), 0, row, 1, 1)
-        combo_origin = Gtk.ComboBoxText()
-        for origin, label in _ORIGIN_LABELS.items():
-            combo_origin.append(origin.value, label)
-        combo_origin.set_active_id(settings.origin.value)
-        grid.attach(combo_origin, 1, row, 1, 1)
-        row += 1
-
-        chk_cut_last = Gtk.CheckButton(label="Engrave all layers before cutting")
-        chk_cut_last.set_active(settings.cut_last)
-        grid.attach(chk_cut_last, 0, row, 2, 1)
-        row += 1
-
-        # Path optimization
-        chk_path_opt = Gtk.CheckButton(label="Enable path order optimization")
-        chk_path_opt.set_active(settings.path_optimization)
-        grid.attach(chk_path_opt, 0, row, 2, 1)
-        row += 1
-
-        # Direction optimization
-        chk_dir_opt = Gtk.CheckButton(label="Enable path direction optimization")
-        chk_dir_opt.set_active(settings.direction_optimization)
-        grid.attach(chk_dir_opt, 0, row, 2, 1)
-        row += 1
-
-        # Arcs
-        chk_arcs = Gtk.CheckButton(label="Write curves as arcs (G2/G3)")
-        chk_arcs.set_active(settings.arcs)
-        grid.attach(chk_arcs, 0, row, 2, 1)
-        row += 1
-
-        # Autolaunch
-        chk_autolaunch = Gtk.CheckButton(label="Auto-open file after export")
-        chk_autolaunch.set_active(settings.autolaunch)
-        grid.attach(chk_autolaunch, 0, row, 2, 1)
-        row += 1
-
-        # Debug level
-        grid.attach(Gtk.Label(label="Debug level", xalign=0), 0, row, 1, 1)
-        combo_debug = Gtk.ComboBoxText()
-        for level in DebugLevel:
-            combo_debug.append(level.value, level.value.capitalize())
-        combo_debug.set_active_id(settings.debug_level.value)
-        grid.attach(combo_debug, 1, row, 1, 1)
-        row += 1
-
-        # Custom G-code
-        frame_start, start_gcode = _gcode_editor(settings.start_gcode)
-        frame_end, end_gcode = _gcode_editor(settings.end_gcode)
-        for label, frame in (
-            ("Start G-code (not checked)", frame_start),
-            ("End G-code (not checked)", frame_end),
-        ):
-            grid.attach(Gtk.Label(label=label, xalign=0, yalign=0), 0, row, 1, 1)
-            grid.attach(frame, 1, row, 1, 1)
-            row += 1
-
-        # Buttons
-        btns = Gtk.ButtonBox(spacing=10)
-        btn_save = Gtk.Button(label="Save")
-        btn_reset = Gtk.Button(label="Reset Defaults")
-        btn_cancel = Gtk.Button(label="Cancel")
-        btns.pack_start(btn_save, False, False, 0)
-        btns.pack_start(btn_reset, False, False, 0)
-        btns.pack_start(btn_cancel, False, False, 0)
-        vbox.pack_start(btns, False, False, 0)
-
-        def chosen_machine() -> MachineId:
-            return library.find_machine(
-                combo_maker.get_active_text() or "", combo_model.get_active_text() or ""
-            )
-
-        def list_models(_: object) -> None:
-            maker = chosen_machine().manufacturer.casefold()
-            combo_model.remove_all()
-            for machine in sorted(library.machines):
-                if machine.model and machine.manufacturer.casefold() == maker:
-                    combo_model.append_text(machine.model)
-
-        def on_machine_changed(_: object) -> None:
-            values = library.machines.get(chosen_machine())
-            if values:
-                show_machine(with_machine_values(MachineSettings(), values))
-
-        def show_machine(machine: MachineSettings) -> None:
-            spin_max_power.set_value(machine.max_power)
-            spin_max_speed.set_value(machine.max_speed)
-            spin_travel_speed.set_value(machine.travel_speed)
-            spin_kerf.set_value(machine.kerf_width)
-            chk_laser_mode.set_active(machine.laser_mode)
-            combo_air.set_active_id(machine.air_command.value)
-            entry_offsets.set_text(format_scan_offsets(machine.scan_offsets))
-            chk_arcs.set_active(machine.arcs)
-            start_gcode.set_text(machine.start_gcode)
-            end_gcode.set_text(machine.end_gcode)
-            for name in ("module_power", "acceleration", "work_width", "work_height"):
-                motion_spins[name].set_value(getattr(machine, name))
-
-        list_models(None)
-        combo_maker.connect("changed", list_models)
-        combo_maker.connect("changed", on_machine_changed)
-        combo_model.connect("changed", on_machine_changed)
-
-        def on_save(_: object) -> None:
-            try:
-                scan_offsets = parse_scan_offsets(entry_offsets.get_text())
-            except ValueError as exc:
-                entry_offsets.set_icon_from_icon_name(
-                    Gtk.EntryIconPosition.SECONDARY, "dialog-error"
-                )
-                entry_offsets.set_icon_tooltip_text(
-                    Gtk.EntryIconPosition.SECONDARY, str(exc)
-                )
-                entry_offsets.grab_focus()
-                return
-            machine = chosen_machine()
-            new_settings = MachineSettings(
-                manufacturer=machine.manufacturer,
-                model=machine.model,
-                max_power=int(spin_max_power.get_value()),
-                max_speed=int(spin_max_speed.get_value()),
-                travel_speed=int(spin_travel_speed.get_value()),
-                resolution=spin_resolution.get_value(),
-                kerf_width=spin_kerf.get_value(),
-                laser_mode=chk_laser_mode.get_active(),
-                air_command=AirCommand(combo_air.get_active_id()),
-                scan_offsets=scan_offsets,
-                origin=Origin(combo_origin.get_active_id()),
-                cut_last=chk_cut_last.get_active(),
-                **{name: spin.get_value() for name, spin in motion_spins.items()},
-                debug_level=DebugLevel(combo_debug.get_active_id() or DebugLevel.WARNING.value),
-                path_optimization=chk_path_opt.get_active(),
-                direction_optimization=chk_dir_opt.get_active(),
-                autolaunch=chk_autolaunch.get_active(),
-                arcs=chk_arcs.get_active(),
-                start_gcode=_buffer_text(start_gcode),
-                end_gcode=_buffer_text(end_gcode),
-            )
-            save_machine_settings(new_settings)
-            if machine != MachineId():
-                library.set_machine(machine, machine_values(new_settings))
-                save_library(library)
-            Gtk.main_quit()
-
-        def on_reset(_: object) -> None:
-            defaults = MachineSettings()
-            show_machine(defaults)
-            spin_resolution.set_value(defaults.resolution)
-            motion_spins["rapid_gap"].set_value(defaults.rapid_gap)
-            combo_origin.set_active_id(defaults.origin.value)
-            chk_cut_last.set_active(defaults.cut_last)
-            chk_path_opt.set_active(defaults.path_optimization)
-            chk_dir_opt.set_active(defaults.direction_optimization)
-            chk_autolaunch.set_active(defaults.autolaunch)
-            combo_debug.set_active_id(defaults.debug_level.value)
-
-        btn_save.connect("clicked", on_save)
-        btn_cancel.connect("clicked", lambda _: Gtk.main_quit())
-        btn_reset.connect("clicked", on_reset)
-
-        window.add(vbox)
-        window.show_all()
+        settings = SettingsWindow(load_machine_settings(), load_library())
+        settings.window.connect("destroy", Gtk.main_quit)
+        settings.window.show_all()
         Gtk.main()
 
 

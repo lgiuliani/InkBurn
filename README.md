@@ -153,7 +153,8 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 Choose or type the **manufacturer** and the **model**: the characteristics of the machine are
 saved with them in the material library, and come back when you pick that machine again. They
 include the optical power of the laser module, the limits, the work area, the air command, the
-arcs and the start and end G-code.
+arcs and the start and end G-code. The window shows them in the *Machine* group; the
+*Preferences* group is kept on the computer only and does not follow the machine.
 
 ### 2. Configure Layer Jobs
 `Extensions > Ink/Burn > Configure Layer & Job`
