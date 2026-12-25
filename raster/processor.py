@@ -15,8 +15,6 @@ Runs of identical power are merged and blank (zero power) margins are
 trimmed so that the generated G-code only contains meaningful moves.
 """
 
-import base64
-import io
 import logging
 import math
 from dataclasses import dataclass
@@ -28,6 +26,8 @@ from inkex.transforms import Transform, Vector2d
 
 from models.job import Job
 from models.path import PathSegment, PathType
+from raster.source import fit_in_box, open_bitmap
+from svg_style import effective_opacity
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ class _ImageGeometry:
         height: Height in element user units.
         cols: Number of output dots along X.
         rows: Number of output dots along Y.
+        source: Left, top, right and bottom pixels to use, or None for all.
     """
 
     x: float
@@ -59,6 +60,7 @@ class _ImageGeometry:
     height: float
     cols: int
     rows: int
+    source: Optional[Tuple[float, float, float, float]] = None
 
     def point(self, col_edge: float, row_center: float) -> Tuple[float, float]:
         """Return the user-space point at a fractional dot position.
@@ -112,22 +114,25 @@ class RasterProcessor:
 
         Returns:
             One open ``PathSegment`` per non-blank scan line run.
+
+        Raises:
+            UnreadableImageError: If the bitmap cannot be read.
         """
         if Image is None:
             logger.error("Pillow not installed — cannot process raster job")
             return []
 
-        img = self._decode_image(element)
-        if img is None:
-            return []
-
         if min(_length_or(element, "width", 1.0), _length_or(element, "height", 1.0)) <= 0:
             logger.warning("Image %s has a zero size; skipped", element.get("id"))
             return []
+        opacity = effective_opacity(element)
+        if opacity <= 0.0:
+            return []
+        img = open_bitmap(element)
 
         transform = machine_transform @ element.composed_transform()
         geometry = self._geometry(element, img.width, img.height, transform)
-        return self._bitmap_lines(img, geometry, transform, job)
+        return self._bitmap_lines(img, geometry, transform, job, opacity)
 
     def process_page(
         self, img: "Image.Image", page_width: float, page_height: float, job: Job
@@ -169,6 +174,7 @@ class RasterProcessor:
         geometry: _ImageGeometry,
         transform: Transform,
         job: Job,
+        opacity: float = 1.0,
     ) -> List[PathSegment]:
         """Turn a placed bitmap into scan lines.
 
@@ -177,13 +183,18 @@ class RasterProcessor:
             geometry: Placement and dot grid.
             transform: Geometry units to machine millimetres.
             job: Job supplying the power range and the rendering options.
+            opacity: Opacity of the image over the white background.
 
         Returns:
             One open ``PathSegment`` per non-blank scan line run.
         """
         gray = _to_grayscale(img, bool(job.params.get("invert", False))).resize(
-            (geometry.cols, geometry.rows), Image.Resampling.LANCZOS
+            (geometry.cols, geometry.rows),
+            Image.Resampling.LANCZOS,
+            box=geometry.source,
         )
+        if opacity < 1.0:
+            gray = gray.point([round(255 - (255 - v) * opacity) for v in range(256)])
         gray = _render(
             gray,
             float(job.params.get("gamma", 1.0)),
@@ -220,53 +231,34 @@ class RasterProcessor:
         Returns:
             Image geometry with dot counts matching the requested DPI.
         """
-        width = _length_or(element, "width", float(pixel_width))
-        height = _length_or(element, "height", float(pixel_height))
+        ratio = pixel_width / pixel_height
+        if element.get("width") is None and element.get("height") is not None:
+            height = _length_or(element, "height", float(pixel_height))
+            width = height * ratio
+        else:
+            width = _length_or(element, "width", float(pixel_width))
+            height = _length_or(element, "height", width / ratio)
+        box = (
+            element.to_dimensionless(element.get("x", "0")),
+            element.to_dimensionless(element.get("y", "0")),
+            width,
+            height,
+        )
+        (x, y, width, height), source = fit_in_box(
+            element, (pixel_width, pixel_height), box
+        )
         mm_per_dot = 25.4 / self.dpi
         scale_x = math.hypot(transform.a, transform.b)
         scale_y = math.hypot(transform.c, transform.d)
         return _ImageGeometry(
-            x=element.to_dimensionless(element.get("x", "0")),
-            y=element.to_dimensionless(element.get("y", "0")),
+            x=x,
+            y=y,
             width=width,
             height=height,
             cols=max(1, round(width * scale_x / mm_per_dot)),
             rows=max(1, round(height * scale_y / mm_per_dot)),
+            source=source,
         )
-
-    def _decode_image(self, element: SvgImage) -> "Optional[Image.Image]":
-        """Decode an ``<image>`` element's href to a PIL Image.
-
-        Args:
-            element: SVG ``<image>`` element.
-
-        Returns:
-            PIL Image instance, or ``None`` when the data cannot be read
-            (the reason is logged).
-        """
-        href = (
-            element.get("{http://www.w3.org/1999/xlink}href")
-            or element.get("href")
-            or ""
-        )
-        if href.startswith("data:"):
-            _header, _comma, data = href.partition(",")
-            try:
-                return Image.open(io.BytesIO(base64.b64decode(data)))
-            except (ValueError, OSError) as exc:
-                logger.error(
-                    "Failed to decode inline image %s: %s", element.get("id"), exc
-                )
-                return None
-        if href:
-            path = href.removeprefix("file://")
-            try:
-                return Image.open(path)
-            except OSError as exc:
-                logger.error("Failed to open image file %s: %s", path, exc)
-                return None
-        logger.warning("Image %s has no href; skipped", element.get("id"))
-        return None
 
     def _pixel_to_power(
         self, pixel_value: int, power_min: float, power_range: float

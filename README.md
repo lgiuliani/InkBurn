@@ -53,7 +53,10 @@
   renders the layer (without its sublayers), so texts, strokes, effects, clips and masks are
   engraved as you see them; anything outside the page is left out
 - Grayscale → laser power interpolation (white=min, black=max)
-- Transparent areas count as white, even when the image is inverted
+- Transparent areas count as white, even when the image is inverted, and the opacity of the image
+  lowers its power
+- Embedded and linked images both work, and keep their proportions like in Inkscape. A linked file
+  that is missing is named in a message and the rest is exported
 - **Rendering**: grayscale (variable power), Floyd–Steinberg dithering, or plain black and
   white. The last two only use power min and power max, which suits materials that do not
   render grays

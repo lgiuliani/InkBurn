@@ -89,13 +89,14 @@ def test_viewbox_aspect_ratio_is_centered() -> None:
     assert (bottom_right.x, bottom_right.y) == pytest.approx((75, 0))
 
 
-def test_malformed_data_uri_is_skipped() -> None:
-    """A data URI without a comma is logged and skipped, not fatal."""
-    from raster.processor import RasterProcessor
+def test_malformed_data_uri_is_explained() -> None:
+    """A data URI without a comma is not a crash."""
+    from raster.source import UnreadableImageError, open_bitmap
 
     image = inkex.Image()
     image.set("href", "data:image/png;base64")
-    assert RasterProcessor()._decode_image(image) is None
+    with pytest.raises(UnreadableImageError, match="format is unknown"):
+        open_bitmap(image)
 
 
 def test_zero_size_image_is_skipped() -> None:

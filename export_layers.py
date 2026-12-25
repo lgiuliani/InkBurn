@@ -48,10 +48,11 @@ from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import Origin
-from models.path import OptimizationMetrics, PathSegment, PathType
+from models.path import OptimizationMetrics, PathSegment
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_layers
 from raster.processor import RasterProcessor
+from raster.source import UnreadableImageError, complete_link
 from svg_layers import (
     get_image_elements,
     get_object_name,
@@ -224,6 +225,7 @@ class ExportGCode(inkex.OutputExtension):
             for layer in layers
             if is_visible(elements[layer.layer_id])
         ]
+        self._complete_image_links(visible)
         origin = self._origin(svg, visible)
         self._offset_cuts = compensate_cuts(
             visible, self._extractor, self._settings, self.tempdir
@@ -621,13 +623,57 @@ class ExportGCode(inkex.OutputExtension):
             )
             return []
 
-        return [
-            segment
-            for image in images
-            for segment in processor.process_image_element(
-                image, self._machine_transform, job
-            )
-        ]
+        segments: List[PathSegment] = []
+        for image in images:
+            try:
+                segments += processor.process_image_element(
+                    image, self._machine_transform, job
+                )
+            except UnreadableImageError as exc:
+                self._report_image(image, layer.label, exc)
+        return segments
+
+    def _complete_image_links(self, layers: List[VisibleLayer]) -> None:
+        """Give the full address of every linked image to Inkscape.
+
+        Inkscape rewrites the links for the temporary copy it saves; those it
+        cannot resolve still start from the folder of the document. A missing
+        image is removed from the copy: Inkscape would draw an icon instead,
+        and a raster job would engrave it.
+
+        Args:
+            layers: Layers to export.
+        """
+        images = list(self.document.getroot().iter(inkex.addNS("image", "svg")))
+        if not images:
+            return
+        copy = Path(self.tempdir) / "input.svg"
+        files = (copy, self.options.input_file, self.document_path())
+        folders = [Path(str(file)).parent for file in files if file]
+        engraved = {
+            image: layer.label
+            for layer, elem in layers
+            if any(job.type is JobType.RASTER for job in layer.active_jobs())
+            for image in get_image_elements(elem)
+        }
+        for image in images:
+            try:
+                complete_link(image, folders)
+            except UnreadableImageError as exc:
+                if image in engraved:
+                    self._report_image(image, engraved[image], exc)
+                image.getparent().remove(image)
+
+    def _report_image(
+        self, image: inkex.Image, label: str, reason: UnreadableImageError
+    ) -> None:
+        """Tell the user that an image is left out."""
+        debug_output(
+            self._settings,
+            f"Image '{get_object_name(image)}' of layer '{label}' is not "
+            f"engraved: {reason}.",
+            DebugLevel.CRITICAL,
+        )
 
     # ------------------------------------------------------------------
     # Fill construction

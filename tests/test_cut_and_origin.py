@@ -69,6 +69,8 @@ def _export(
 
     monkeypatch.setattr(export_layers, "debug_output", record)
     exporter = ExportGCode()
+    exporter.tempdir = ""
+    exporter.options.input_file = None
     exporter._settings = MachineSettings(**settings)
     exporter.document = inkex.load_svg(svg.encode())
     monkeypatch.setattr(exporter, "preprocess", lambda: None)

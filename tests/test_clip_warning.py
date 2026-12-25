@@ -42,6 +42,8 @@ def _export(content: str, *job_types: JobType) -> None:
     """Run jobs on a layer holding the given SVG content."""
     svg = inkex.load_svg(SVG.format(content=content).encode()).getroot()
     exporter = ExportGCode()
+    exporter.tempdir = ""
+    exporter.options.input_file = None
     layer = Layer("L", "Work", jobs=[Job.create_default(t) for t in job_types])
     exporter._export_layers([(layer, svg.getElementById("L"))], OptimizationMetrics())
 
