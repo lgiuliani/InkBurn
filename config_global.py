@@ -21,6 +21,8 @@ from models.machine import (
     format_scan_offsets,
     parse_scan_offsets,
 )
+from models.library import MachineId, machine_values, with_machine_values
+from persistence.materials import load_library, save_library
 from persistence.preferences import load_machine_settings, save_machine_settings
 
 _AIR_LABELS = {
@@ -84,6 +86,22 @@ class GlobalOptionsDialog(inkex.EffectExtension):
 
         row = 0
 
+        # Machine
+        library = load_library()
+        combo_maker = Gtk.ComboBoxText.new_with_entry()
+        combo_model = Gtk.ComboBoxText.new_with_entry()
+        for label, combo, text in (
+            ("Manufacturer", combo_maker, settings.manufacturer),
+            ("Model", combo_model, settings.model),
+        ):
+            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
+            combo.get_child().set_text(text)
+            combo.get_child().set_placeholder_text("Choose, or type a new name")
+            grid.attach(combo, 1, row, 1, 1)
+            row += 1
+        for maker in sorted({m.manufacturer for m in library.machines} - {""}):
+            combo_maker.append_text(maker)
+
         # Max power
         grid.attach(Gtk.Label(label="Max laser power (S max)", xalign=0), 0, row, 1, 1)
         spin_max_power = Gtk.SpinButton.new_with_range(1, 65535, 100)
@@ -114,7 +132,7 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         row += 1
 
         # Kerf width
-        grid.attach(Gtk.Label(label="Kerf: full width of the cut (mm)", xalign=0), 0, row, 1, 1)
+        grid.attach(Gtk.Label(label="Default kerf: full width of the cut (mm)", xalign=0), 0, row, 1, 1)
         spin_kerf = Gtk.SpinButton.new_with_range(0.0, 5.0, 0.01)
         spin_kerf.set_digits(2)
         spin_kerf.set_value(settings.kerf_width)
@@ -223,6 +241,39 @@ class GlobalOptionsDialog(inkex.EffectExtension):
         btns.pack_start(btn_cancel, False, False, 0)
         vbox.pack_start(btns, False, False, 0)
 
+        def chosen_machine() -> MachineId:
+            return library.find_machine(
+                combo_maker.get_active_text() or "", combo_model.get_active_text() or ""
+            )
+
+        def list_models(_: object) -> None:
+            maker = chosen_machine().manufacturer.casefold()
+            combo_model.remove_all()
+            for machine in sorted(library.machines):
+                if machine.model and machine.manufacturer.casefold() == maker:
+                    combo_model.append_text(machine.model)
+
+        def on_machine_changed(_: object) -> None:
+            values = library.machines.get(chosen_machine())
+            if values:
+                show_machine(with_machine_values(MachineSettings(), values))
+
+        def show_machine(machine: MachineSettings) -> None:
+            spin_max_power.set_value(machine.max_power)
+            spin_max_speed.set_value(machine.max_speed)
+            spin_travel_speed.set_value(machine.travel_speed)
+            spin_kerf.set_value(machine.kerf_width)
+            chk_laser_mode.set_active(machine.laser_mode)
+            combo_air.set_active_id(machine.air_command.value)
+            entry_offsets.set_text(format_scan_offsets(machine.scan_offsets))
+            for name in ("acceleration", "work_width", "work_height"):
+                motion_spins[name].set_value(getattr(machine, name))
+
+        list_models(None)
+        combo_maker.connect("changed", list_models)
+        combo_maker.connect("changed", on_machine_changed)
+        combo_model.connect("changed", on_machine_changed)
+
         def on_save(_: object) -> None:
             try:
                 scan_offsets = parse_scan_offsets(entry_offsets.get_text())
@@ -235,7 +286,10 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 )
                 entry_offsets.grab_focus()
                 return
+            machine = chosen_machine()
             new_settings = MachineSettings(
+                manufacturer=machine.manufacturer,
+                model=machine.model,
                 max_power=int(spin_max_power.get_value()),
                 max_speed=int(spin_max_speed.get_value()),
                 travel_speed=int(spin_travel_speed.get_value()),
@@ -256,22 +310,18 @@ class GlobalOptionsDialog(inkex.EffectExtension):
                 end_gcode=_buffer_text(end_gcode),
             )
             save_machine_settings(new_settings)
+            if machine != MachineId():
+                library.set_machine(machine, machine_values(new_settings))
+                save_library(library)
             Gtk.main_quit()
 
         def on_reset(_: object) -> None:
             defaults = MachineSettings()
-            spin_max_power.set_value(defaults.max_power)
-            spin_max_speed.set_value(defaults.max_speed)
-            spin_travel_speed.set_value(defaults.travel_speed)
+            show_machine(defaults)
             spin_resolution.set_value(defaults.resolution)
-            spin_kerf.set_value(defaults.kerf_width)
-            chk_laser_mode.set_active(defaults.laser_mode)
-            entry_offsets.set_text(format_scan_offsets(defaults.scan_offsets))
-            for name, spin in motion_spins.items():
-                spin.set_value(getattr(defaults, name))
+            motion_spins["rapid_gap"].set_value(defaults.rapid_gap)
             combo_origin.set_active_id(defaults.origin.value)
             chk_cut_last.set_active(defaults.cut_last)
-            combo_air.set_active_id(defaults.air_command.value)
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
             chk_autolaunch.set_active(defaults.autolaunch)

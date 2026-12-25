@@ -11,6 +11,7 @@ from gi.repository import Gtk
 
 import inkex
 
+from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_layers, save_layers
 from config_core.ui import UIManager
 
@@ -27,7 +28,7 @@ class LayerConfigDialog(inkex.EffectExtension):
             inkex.errormsg("No layers found in document.")
             return
 
-        manager = UIManager(layers, elements)
+        manager = UIManager(layers, elements, load_machine_settings())
 
         manager.window.show_all()
         manager.window.connect("destroy", Gtk.main_quit)

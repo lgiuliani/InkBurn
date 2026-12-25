@@ -282,6 +282,10 @@ class ExportGCode(inkex.OutputExtension):
             return box.center
         return Vector2d(box.left, box.top)
 
+    def _kerf_width(self, job: Job) -> float:
+        """Width of the cut in mm: the one of the job, or else of the machine."""
+        return float(job.params.get("kerf_width", 0.0)) or self._settings.kerf_width
+
     def _cut_offset(self, job: Job) -> float:
         """Distance between the drawn line and the cut line.
 
@@ -291,7 +295,7 @@ class ExportGCode(inkex.OutputExtension):
         Returns:
             Offset in mm, or 0 when it is below the output resolution.
         """
-        kerf = self._settings.kerf_width if job.params.get("kerf", True) else 0.0
+        kerf = self._kerf_width(job) if job.params.get("kerf", True) else 0.0
         offset = job.offset + kerf / 2.0
         return offset if abs(offset) >= 10.0**-COORD_PRECISION else 0.0
 
@@ -618,7 +622,7 @@ class ExportGCode(inkex.OutputExtension):
                 for segment in self._extractor.extract_from_element(shape)
             ]
         # The beam also eats half of its width at each end of a tab.
-        tab_width = float(job.params.get("tab_width", 0.5)) + self._settings.kerf_width
+        tab_width = float(job.params.get("tab_width", 0.5)) + self._kerf_width(job)
         segments = [
             add_tabs(
                 segment, int(job.params.get("tabs", 0)), tab_width, job.power_max

@@ -17,13 +17,9 @@ from config_core.helpers import (
 )
 from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
-from persistence.materials import (
-    apply_to_jobs,
-    load_materials,
-    remove_material,
-    save_materials,
-    store_jobs,
-)
+from models.library import MachineId
+from models.machine import MachineSettings
+from persistence.materials import load_library, save_library
 
 _WINDOW_SIZE = (1440, 700)
 """Size in pixels that shows every parameter of every job type."""
@@ -36,13 +32,16 @@ class UIManager:
         self,
         layers: List[Layer],
         elements: Dict[str, object],
+        settings: MachineSettings,
     ) -> None:
         """Initialize the UI manager and build the GTK window.
 
         Args:
             layers: Ordered list of layers from SVG.
             elements: Mapping of layer_id → SVG element.
+            settings: Machine in use.
         """
+        self._machine = MachineId(settings.manufacturer, settings.model)
         self.layers = layers
         self.elements = elements
         self._current_layer_idx: Optional[int] = None
@@ -298,7 +297,7 @@ class UIManager:
         if layer is None:
             return
         job = layer.add_job(job_type)
-        layer.jobs[-1:] = apply_to_jobs(load_materials(), layer.material, [job])
+        layer.jobs[-1:] = load_library().apply(self._machine, layer.material, [job])
         self._populate_job_list()
         self._select_job(len(layer.jobs) - 1)
         self._update_layer_summary()
@@ -420,7 +419,9 @@ class UIManager:
             "changed", self._on_material_changed
         )
         entry.connect("activate", lambda _: self._apply_material())
-        bar.pack_start(Gtk.Label(label="Layer material", xalign=0), False, False, 0)
+        bar.pack_start(Gtk.Label(
+                label=f"Layer material ({self._machine.label})", xalign=0
+            ), False, False, 0)
         bar.pack_start(self._material_combo, True, True, 0)
         for label, tooltip, action in (
             ("Apply", "Reset the jobs to the material", self._apply_material),
@@ -440,7 +441,7 @@ class UIManager:
         combo.get_parent().set_sensitive(layer is not None)
         combo.handler_block(self._material_handler)
         combo.remove_all()
-        for name in dict.fromkeys(m.name for m in load_materials()):
+        for name in load_library().materials(self._machine):
             combo.append_text(name)
         combo.get_child().set_text(layer.material if layer else "")
         combo.handler_unblock(self._material_handler)
@@ -460,7 +461,7 @@ class UIManager:
         layer = self._current_layer()
         if layer is None:
             return
-        layer.jobs = apply_to_jobs(load_materials(), layer.material, layer.jobs)
+        layer.jobs = load_library().apply(self._machine, layer.material, layer.jobs)
         for row, job in zip(self._job_store, layer.jobs):
             row[1] = job.get_summary()
         self._build_detail_form()
@@ -475,7 +476,9 @@ class UIManager:
             return
         selected = self._current_job()
         jobs = [selected, *layer.jobs] if selected else layer.jobs
-        save_materials(store_jobs(load_materials(), layer.material, jobs))
+        library = load_library()
+        library.store_jobs(self._machine, layer.material, jobs)
+        save_library(library)
         self._refresh_material_bar()
 
     def _delete_material(self) -> None:
@@ -483,7 +486,9 @@ class UIManager:
         layer = self._current_layer()
         if layer is None:
             return
-        save_materials(remove_material(load_materials(), layer.material))
+        library = load_library()
+        library.remove_material(self._machine, layer.material)
+        save_library(library)
         layer.material = ""
         self._refresh_material_bar()
         self._update_layer_summary()

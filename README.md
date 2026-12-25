@@ -21,6 +21,7 @@
 
 **Cut**
 - Traces path outlines
+- **Kerf**: width of the cut for this material; 0 uses the default one of Machine Settings
 - **Kerf compensation**: outlines grow and holes shrink by half the kerf width set in Machine
   Settings, so parts keep their drawn size. Uncheck it on jobs that only mark lines
 - **Offset**: extra distance in mm added to the compensation (positive = larger parts and
@@ -149,6 +150,9 @@
 
 Set your laser's maximum power, speed, and other global parameters. These settings apply to all documents and provide safety limits.
 
+Choose or type the **manufacturer** and the **model**: the characteristics of the machine are
+saved with them in the material library, and come back when you pick that machine again.
+
 ### 2. Configure Layer Jobs
 `Extensions > Ink/Burn > Configure Layer & Job`
 
@@ -157,9 +161,11 @@ Set your laser's maximum power, speed, and other global parameters. These settin
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
 - **Toggle active/inactive** — inactive jobs won't export
-- **Layer material**: one material per layer, remembered in the SVG. Picking it in the list
-  gives every job of the layer the settings saved for its type (cut, contour, fill, raster); jobs added
-  later get them too. Values can still be changed afterwards; *Apply* restores the material
+- **Layer material**: one material per layer, remembered in the SVG. Only the materials of the
+  machine chosen in Machine Settings are listed. Picking one gives every job of the layer the
+  settings saved for its type (cut, contour, fill, raster): speed, power, passes, laser mode,
+  air, kerf, line spacing, DPI, rendering and gamma. Tabs, offset, angle and the other options
+  of the drawing do not change. Jobs added later get the settings too; *Apply* restores them
 - To create or update a material, type its name, set up the jobs and press *Save*: it stores one
   configuration per job type (the selected job, or else the first of its type). The library is
   `materials.json`, next to the extension; it starts empty because good values depend on your

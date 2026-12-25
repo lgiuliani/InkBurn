@@ -203,3 +203,13 @@ def test_inkscape_failure_aborts(
 def test_saved_cut_job_gets_kerf_option() -> None:
     """Jobs saved before the option existed are compensated."""
     assert Job.from_dict({"type": "cut", "params": {}}).params["kerf"] is True
+
+
+@pytest.mark.parametrize(("own", "left"), [(0.4, 9.8), (0, 9.9)])
+def test_kerf_of_the_material(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, own: float, left: float
+) -> None:
+    """The kerf of the job wins over the default one of the machine."""
+    job = f'{{"type":"cut","params":{{"kerf_width":{own}}}}}'
+    ranges, _ = _export(tmp_path, monkeypatch, OUTLINE, job, kerf_width=0.2)
+    assert ranges["outline"][0][0] == pytest.approx(left)

@@ -13,8 +13,8 @@ import export_layers
 from export_layers import ExportGCode
 from geometry import offset as offset_module
 from models.job import Job, JobType, LaserMode
+from models.library import Library, MachineId
 from models.machine import MachineSettings, Origin
-from persistence.materials import apply_to_jobs, store_jobs
 
 SVG = """<svg xmlns="http://www.w3.org/2000/svg"
   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
@@ -80,9 +80,11 @@ def test_material_keeps_cut_and_contour_apart() -> None:
     cut, mark = Job.create_default(JobType.CUT), Job.create_default(JobType.CONTOUR)
     assert mark.laser_mode is LaserMode.M4
     cut.power_max, mark.power_max = 900.0, 200.0
-    materials = store_jobs([], "m", [cut, mark])
+    library = Library()
+    library.store_jobs(MachineId(), "m", [cut, mark])
     fresh = [Job.create_default(JobType.CONTOUR), Job.create_default(JobType.CUT)]
-    assert [j.power_max for j in apply_to_jobs(materials, "m", fresh)] == [200, 900]
+    applied = library.apply(MachineId(), "m", fresh)
+    assert [job.power_max for job in applied] == [200, 900]
 
 
 def test_round_trip_and_summary() -> None:

@@ -74,6 +74,16 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             JobParamSpec(
                 "kerf", "Kerf compensation", bool, 0, 1, 1, "params", True
             ),
+            JobParamSpec(
+                "kerf_width",
+                "Kerf (mm, 0 = machine)",
+                float,
+                0,
+                5,
+                0.01,
+                "params",
+                0.0,
+            ),
             JobParamSpec("tabs", "Tabs per contour", int, 0, 50, 1, "params", 0),
             JobParamSpec(
                 "tab_width", "Tab width (mm)", float, 0.1, 20, 0.1, "params", 0.5

@@ -72,6 +72,8 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
         debug_level=DebugLevel(cfg.get("debug_level", fallback="warning")),
         path_optimization=cfg.getboolean("path_optimization", fallback=True),
         direction_optimization=cfg.getboolean("direction_optimization", fallback=True),
+        manufacturer=cfg.get("manufacturer", fallback=""),
+        model=cfg.get("model", fallback=""),
         autolaunch=cfg.getboolean("autolaunch", fallback=False),
         arcs=cfg.getboolean("arcs", fallback=False),
         # JSON keeps line breaks and lines starting with ";" in a single value.
@@ -109,6 +111,8 @@ def save_machine_settings(
         "debug_level": settings.debug_level.value,
         "path_optimization": str(settings.path_optimization).lower(),
         "direction_optimization": str(settings.direction_optimization).lower(),
+        "manufacturer": settings.manufacturer,
+        "model": settings.model,
         "autolaunch": str(settings.autolaunch).lower(),
         "arcs": str(settings.arcs).lower(),
         "start_gcode": json.dumps(settings.start_gcode),
