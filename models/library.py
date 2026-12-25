@@ -251,3 +251,140 @@ class Library:
                 self.entries[target] = self.entries.pop(key)
         if not self.materials(nobody):
             self.machines.pop(nobody, None)
+
+    def remove_machine(self, machine: MachineId) -> None:
+        """Remove a machine and everything tested on it.
+
+        Args:
+            machine: Machine to remove.
+        """
+        for material in self.materials(machine):
+            self.remove_material(machine, material)
+        self.machines.pop(machine, None)
+
+    def rename_machine(self, old: MachineId, new: MachineId) -> bool:
+        """Rename a machine, keeping its materials.
+
+        Args:
+            old: Current name.
+            new: New name.
+
+        Returns:
+            False when the name is empty or already used.
+        """
+        found = self.find_machine(*new)
+        if new == MachineId() or (found in self.machines and found != old):
+            return False
+        self.machines = {
+            new if machine == old else machine: values
+            for machine, values in self.machines.items()
+        }
+        self.entries = {
+            key._replace(machine=new) if key.machine == old else key: values
+            for key, values in self.entries.items()
+        }
+        return True
+
+    def rename_material(self, machine: MachineId, old: str, new: str) -> bool:
+        """Rename a material on one machine.
+
+        Args:
+            machine: Machine.
+            old: Current name.
+            new: New name.
+
+        Returns:
+            False when the name is empty or already used.
+        """
+        if not new or new in self.materials(machine):
+            return False
+        self.entries = {
+            key._replace(material=new)
+            if (key.machine, key.material) == (machine, old)
+            else key: values
+            for key, values in self.entries.items()
+        }
+        return True
+
+    def copy_material(self, source: MachineId, material: str, target: MachineId) -> int:
+        """Copy a material to another machine, as a starting point for tests.
+
+        Powers keep the same percentage when both machines have a known
+        maximum. Configurations of the target are never replaced.
+
+        Args:
+            source: Machine to copy from.
+            material: Name of the material.
+            target: Machine to copy to.
+
+        Returns:
+            Number of configurations copied.
+        """
+        maxima = [self.machines[m].get("max_power") for m in (source, target)]
+        ratio = maxima[1] / maxima[0] if all(maxima) else 1.0
+        copied = 0
+        for job_type in JobType:
+            values = self.entries.get(EntryKey(source, material, job_type))
+            key = EntryKey(target, material, job_type)
+            if values is None or key in self.entries:
+                continue
+            powers = {
+                name: float(round(values[name] * ratio))
+                for name in ("power_max", "power_min")
+                if name in values
+            }
+            self.put(key, {**values, **powers})
+            copied += 1
+        return copied
+
+
+def format_value(spec: JobParamSpec, value: Any) -> str:
+    """Write a value for a table cell.
+
+    Args:
+        spec: Field.
+        value: Its value, or None when unknown.
+
+    Returns:
+        Text, empty for an unknown value.
+    """
+    if value is None:
+        return ""
+    if spec.options:
+        return dict(spec.options)[value]
+    if spec.value_type is bool:
+        return "yes" if value else "no"
+    return value if spec.value_type is str else f"{value:g}"
+
+
+def parse_value(spec: JobParamSpec, text: str) -> Any:
+    """Read a value typed in a table cell. Decimal commas are accepted.
+
+    Args:
+        spec: Field.
+        text: Typed text.
+
+    Returns:
+        Value, or None for a blank text.
+
+    Raises:
+        ValueError: If the text is not a valid value for the field.
+    """
+    text = text.strip()
+    if not text:
+        return None
+    if spec.options:
+        return {label: value for value, label in spec.options}[text]
+    if spec.value_type is bool:
+        return text == "yes"
+    if spec.value_type is str:
+        # The only free text of a machine is its table of scan offsets.
+        return format_scan_offsets(parse_scan_offsets(text))
+    number = float(text.replace(",", "."))
+    if not spec.min_v <= number <= spec.max_v:
+        raise ValueError(f"expected {spec.min_v:g} to {spec.max_v:g}")
+    if spec.value_type is int:
+        if number != int(number):
+            raise ValueError("expected a whole number")
+        return int(number)
+    return number

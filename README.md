@@ -195,6 +195,20 @@ Adds a "Test grid" layer to the document: one square per power (columns) and spe
 each with its own job, plus labels. Export it like any drawing, then keep the best values.
 Values above the machine limits are refused.
 
+### 6. Optional: Material Library
+`Extensions > Ink/Burn > Material Library`
+
+Shows the settings of every machine in one table, whichever machine is chosen in Machine
+Settings. The same action on the same material is grouped, so that machines can be compared.
+
+- **Cells** are edited in place; an empty cell means *unknown* and leaves the job unchanged.
+  Powers are also shown in percent, and values above the limits of the machine are in red
+- **Copy** gives a material to another machine as a starting point: powers keep the same
+  percentage, and settings already there are never replaced. Test before use, because the same
+  percentage does not give the same result on another laser
+- **Machines** tab: characteristics of each machine. Changing them here does not change Machine
+  Settings: pick the machine again there to load them
+
 ## 📖 Example Workflow
 
 1. Create an SVG with multiple layers:
