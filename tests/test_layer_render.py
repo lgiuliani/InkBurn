@@ -13,6 +13,7 @@ from inkex.command import ProgramRunError
 from PIL import Image
 
 import export_layers
+import export_prepare
 from export_layers import ExportGCode
 from models.machine import DebugLevel, MachineSettings
 from raster import layer as layer_module
@@ -40,6 +41,7 @@ def _exporter(
             messages.append(message)
 
     monkeypatch.setattr(export_layers, "debug_output", record)
+    monkeypatch.setattr(export_prepare, "debug_output", record)
     monkeypatch.setattr(layer_module, "inkscape", run)
     exporter = ExportGCode()
     exporter._settings = MachineSettings()

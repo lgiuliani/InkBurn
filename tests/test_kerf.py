@@ -12,6 +12,7 @@ import pytest
 from inkex.command import ProgramRunError
 
 import export_layers
+import export_prepare
 from export_layers import ExportGCode
 from geometry import offset as offset_module
 from models.job import Job
@@ -71,6 +72,7 @@ def _export(
             messages.append(message)
 
     monkeypatch.setattr(export_layers, "debug_output", record)
+    monkeypatch.setattr(export_prepare, "debug_output", record)
     monkeypatch.setattr(offset_module, "inkscape", run)
     exporter = ExportGCode()
     exporter._settings = MachineSettings(**settings)

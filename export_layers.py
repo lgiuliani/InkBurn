@@ -17,17 +17,24 @@ from PIL import Image
 from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import BoundingBox, Transform, Vector2d
 
-from constants import ARC_CURVE_PRECISION, COORD_PRECISION, CURVE_PRECISION
+from constants import ARC_CURVE_PRECISION, CURVE_PRECISION
 from debug_utils import debug_output
+from export_prepare import (
+    JobKey,
+    VisibleLayer,
+    compensate_cuts,
+    kerf_width,
+    render_layers,
+    renders_layer,
+)
 from gcode.estimator import format_duration
 from gcode.generator import GCodeGenerator
-from geometry.extractor import PathExtractor, flatten_path
+from geometry.extractor import PathExtractor
 from geometry.hatching import generate_hatch_lines_for_polygons
 from geometry.nesting import find_containers, order_inner_first
-from geometry.offset import OffsetRequest, offset_paths
 from geometry.optimizer import PathOptimizer
 from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
-from geometry.shared import drop_duplicates, merge_shared_lines
+from geometry.shared import merge_shared_lines
 from geometry.tabs import add_tabs
 from geometry.units import document_to_machine
 from models import DebugLevel
@@ -38,7 +45,6 @@ from models.machine import Origin
 from models.path import OptimizationMetrics, PathSegment, PathType
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_layers
-from raster.layer import render_layer
 from raster.processor import RasterProcessor
 from svg_layers import (
     get_image_elements,
@@ -77,9 +83,6 @@ _PREPARE_ACTIONS = (
 """Inkscape actions run on a temporary copy before reading the shapes."""
 
 ShapeSegments = Tuple[inkex.ShapeElement, List[PathSegment]]
-VisibleLayer = Tuple[Layer, inkex.Layer]
-JobKey = Tuple[str, int]
-"""Layer id and index among the active jobs of the layer."""
 
 _ALL_JOBS = frozenset(JobType)
 _LINE_JOBS = frozenset({JobType.CUT, JobType.CONTOUR})
@@ -101,18 +104,6 @@ def _open_file(filename: Path) -> None:
         subprocess.Popen([opener, str(filename)])
 
 
-def _renders_layer(job: Job) -> bool:
-    """Tell whether a job engraves its whole layer as a bitmap.
-
-    Args:
-        job: Any job.
-
-    Returns:
-        True for a raster job set to the whole layer.
-    """
-    return job.type is JobType.RASTER and job.params.get("source") == "layer"
-
-
 def _exported_elements(
     elem: inkex.Layer, jobs: List[Job]
 ) -> Iterator[inkex.BaseElement]:
@@ -126,7 +117,7 @@ def _exported_elements(
         Visible shapes and images, once each.
     """
     types = {job.type for job in jobs}
-    if any(map(_renders_layer, jobs)):
+    if any(map(renders_layer, jobs)):
         # A bitmap shows the strokes too, like a cut follows every contour.
         types |= {JobType.CUT}
     follows_lines = bool(types & _LINE_JOBS)
@@ -192,8 +183,10 @@ class ExportGCode(inkex.OutputExtension):
             if is_visible(elements[layer.layer_id])
         ]
         origin = self._origin(svg, visible)
-        self._offset_cuts = self._compensate_cuts(visible)
-        self._bitmaps = self._render_layers(visible)
+        self._offset_cuts = compensate_cuts(
+            visible, self._extractor, self._settings, self.tempdir
+        )
+        self._bitmaps = render_layers(visible, self.document, self.tempdir)
 
         output_path = Path(document_path).with_suffix(".nc")
         total_metrics = OptimizationMetrics()
@@ -245,8 +238,8 @@ class ExportGCode(inkex.OutputExtension):
                 "G-code was written, because texts and clones would be missing."
             ) from exc
         with copy.open("rb") as stream:
-            self.document = inkex.load_svg(stream)
-        self.svg = self.document.getroot()
+            document = inkex.load_svg(stream)
+        self.document, self.svg = document, document.getroot()
 
     # ------------------------------------------------------------------
     # Layer processing
@@ -282,164 +275,6 @@ class ExportGCode(inkex.OutputExtension):
         if origin is Origin.DRAWING_CENTER:
             return box.center
         return Vector2d(box.left, box.top)
-
-    def _kerf_width(self, job: Job) -> float:
-        """Width of the cut in mm: the one of the job, or else of the machine."""
-        return float(job.params.get("kerf_width", 0.0)) or self._settings.kerf_width
-
-    def _cut_offset(self, job: Job) -> float:
-        """Distance between the drawn line and the cut line.
-
-        Args:
-            job: Cut job.
-
-        Returns:
-            Offset in mm, or 0 when it is below the output resolution.
-        """
-        kerf = self._kerf_width(job) if job.params.get("kerf", True) else 0.0
-        offset = job.offset + kerf / 2.0
-        return offset if abs(offset) >= 10.0**-COORD_PRECISION else 0.0
-
-    def _compensate_cuts(
-        self, layers: List[VisibleLayer]
-    ) -> Dict[JobKey, List[PathSegment]]:
-        """Offset the contours of every cut job that asks for it.
-
-        Outlines grow and holes shrink, whether a hole belongs to the same
-        object or not. Open paths stay on the line.
-
-        Args:
-            layers: Layers to export.
-
-        Returns:
-            Contours of the compensated jobs only.
-
-        Raises:
-            inkex.AbortExtension: If Inkscape fails.
-        """
-        cuts: Dict[JobKey, List[PathSegment]] = {}
-        requests: List[OffsetRequest] = []
-        targets: List[Tuple[Layer, JobKey, int]] = []
-        for layer, elem in layers:
-            for idx, job in enumerate(layer.active_jobs()):
-                offset = self._cut_offset(job) if job.type is JobType.CUT else 0.0
-                if not offset:
-                    continue
-                key = (layer.layer_id, idx)
-                paths, segments = self._split_contours(elem)
-                if job.params.get("merge_lines", False):
-                    kept = drop_duplicates(segments)
-                    paths = [paths[i] for i in kept]
-                    segments = [segments[i] for i in kept]
-                cuts[key] = segments
-                for position, outers in enumerate(find_containers(segments)):
-                    if segments[position].path_type is PathType.CLOSED:
-                        distance = -offset if len(outers) % 2 else offset
-                        requests.append(OffsetRequest(paths[position], distance))
-                        targets.append((layer, key, position))
-        try:
-            results = offset_paths(requests, self.tempdir)
-        except ProgramRunError as exc:
-            logger.error("Inkscape exited with code %s", exc.returncode)
-            raise inkex.AbortExtension(
-                "Inkscape failed while applying the kerf compensation. No "
-                "G-code was written."
-            ) from exc
-
-        replaced: Dict[Tuple[JobKey, int], List[PathSegment]] = {}
-        too_small: Dict[str, List[str]] = {}
-        for (layer, key, position), path in zip(targets, results):
-            source = cuts[key][position]
-            if path is None:
-                too_small.setdefault(layer.label, []).append(source.element_id)
-                continue
-            replaced[key, position] = flatten_path(
-                path, source.element_id, source.element_type, self._curve_precision
-            )
-        self._warn_too_small(too_small)
-        return {
-            key: [
-                segment
-                for position, source in enumerate(segments)
-                for segment in replaced.get((key, position), [source])
-            ]
-            for key, segments in cuts.items()
-        }
-
-    def _render_layers(
-        self, layers: List[VisibleLayer]
-    ) -> Dict[JobKey, Image.Image]:
-        """Render the layers engraved as a whole.
-
-        Args:
-            layers: Layers to export.
-
-        Returns:
-            Page-sized bitmap of each such job.
-
-        Raises:
-            inkex.AbortExtension: If Inkscape fails.
-        """
-        bitmaps: Dict[JobKey, Image.Image] = {}
-        for layer, _elem in layers:
-            for idx, job in enumerate(layer.active_jobs()):
-                if not _renders_layer(job):
-                    continue
-                try:
-                    bitmaps[layer.layer_id, idx] = render_layer(
-                        self.document,
-                        layer.layer_id,
-                        int(job.params.get("dpi", 300)),
-                        self.tempdir,
-                    )
-                except ProgramRunError as exc:
-                    logger.error("Inkscape exited with code %s", exc.returncode)
-                    raise inkex.AbortExtension(
-                        f"Inkscape failed while rendering layer '{layer.label}'. "
-                        "No G-code was written."
-                    ) from exc
-        return bitmaps
-
-    def _split_contours(
-        self, elem: inkex.Layer
-    ) -> Tuple[List[inkex.Path], List[PathSegment]]:
-        """List the contours of a layer, with and without their curves.
-
-        Args:
-            elem: SVG element of the layer.
-
-        Returns:
-            Paths and matching polylines, in machine millimetres.
-        """
-        paths: List[inkex.Path] = []
-        segments: List[PathSegment] = []
-        for shape in iter_visible_shapes(elem):
-            for path in self._extractor.machine_path(shape).break_apart():
-                for segment in flatten_path(
-                    path,
-                    shape.get("id") or "",
-                    shape.tag_name or "unknown",
-                    self._curve_precision,
-                ):
-                    paths.append(path)
-                    segments.append(segment)
-        return paths, segments
-
-    def _warn_too_small(self, names: Dict[str, List[str]]) -> None:
-        """Warn about contours that the offset would erase.
-
-        Args:
-            names: Object names per layer label.
-        """
-        for label, objects in names.items():
-            unique = list(dict.fromkeys(objects))
-            more = f" and {len(unique) - 10} more" if len(unique) > 10 else ""
-            debug_output(
-                self._settings,
-                f"Layer '{label}': too small for the kerf compensation, cut on "
-                f"the line: {', '.join(unique[:10])}{more}.",
-                DebugLevel.WARNING,
-            )
 
     def _export_layers(
         self, layers: List[VisibleLayer], total_metrics: OptimizationMetrics
@@ -599,7 +434,7 @@ class ExportGCode(inkex.OutputExtension):
         """
         clipped: Dict[inkex.BaseElement, List[str]] = {}
         # Whole-layer bitmaps are rendered with their clips and masks.
-        jobs = [job for job in layer.active_jobs() if not _renders_layer(job)]
+        jobs = [job for job in layer.active_jobs() if not renders_layer(job)]
         for exported in _exported_elements(elem, jobs):
             for owner in iter_clip_owners(exported):
                 clipped.setdefault(owner, []).append(get_object_name(exported))
@@ -629,7 +464,7 @@ class ExportGCode(inkex.OutputExtension):
                 for segment in self._extractor.extract_from_element(shape)
             ]
         # The beam also eats half of its width at each end of a tab.
-        tab_width = float(job.params.get("tab_width", 0.5)) + self._kerf_width(job)
+        tab_width = float(job.params.get("tab_width", 0.5)) + kerf_width(job, self._settings)
         segments = [
             add_tabs(
                 segment, int(job.params.get("tabs", 0)), tab_width, job.power_max
