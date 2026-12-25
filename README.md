@@ -90,13 +90,13 @@
 
 ### Machine Settings
 - Global power/speed limits with automatic clamping
-- Configurable travel speed, resolution, and kerf width
+- Configurable travel speed and kerf width. Every field has a tooltip
 - **Air assist command**: `M7` (default), `M8`, or
   `None` to never emit an air command (`M9` included). Applies to jobs with "Air assist"
   checked. Settings files saved by older versions have no such entry and use `M7`; choose
   `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
   with `ENABLE_M7`
-- **Machine zero**: bottom-left corner (default) or center of the page, or of the drawing
+- **Start point (where the head is)**: bottom-left corner (default) or center of the page, or of the drawing
   (objects that have an active job, without overscan). Place the head on that point before
   starting. Except for the page corner, only the overall size is checked against the work area
 - **Engrave all layers before cutting**: runs every contour, fill and raster job of the document, then
@@ -105,7 +105,9 @@
 - **Travel speed**: the `$110` rate, only used to estimate the duration
 - **Acceleration**: the lowest of `$120` and `$121` from the `$$` output, in mm/s²
 - **Work area** width and height in mm (0 = unknown: only negative positions are reported)
-- **Cross blanks with G0 above**: length in mm, 5 by default, 0 to disable
+- **Skip gaps longer than**: empty parts of an engraved line above this length are crossed with
+  G0, at full speed. 5 mm by default, 0 to never do it; needs `$32=1`
+- **Gradient step**: shortest distance between two power changes in gradient fills
 - **Scan offsets**: `speed:gap` entries separated by `;`, for example `3000:0.05; 6000:0.1`.
   The gap is the distance in mm measured between the edges of forward and backward lines;
   each line is moved back by half of it. Use a negative gap if the correction goes the wrong

@@ -107,7 +107,7 @@ _MACHINE_RIGHT: Tuple[_Field, ...] = (
 )
 _PREFERENCES_LEFT: Tuple[_Field, ...] = (
     _Choice(
-        "origin", "Machine zero", Origin,
+        "origin", "Start point (where the head is)", Origin,
         (
             (Origin.PAGE_CORNER, "Page, bottom-left corner"),
             (Origin.PAGE_CENTER, "Page, center"),
@@ -115,8 +115,8 @@ _PREFERENCES_LEFT: Tuple[_Field, ...] = (
             (Origin.DRAWING_CENTER, "Drawing, center"),
         ),
     ),
-    _Number("resolution", "Resolution (mm)", 0.001, 1, 0.01, 3),
-    _Number("rapid_gap", "Cross blanks with G0 above (mm, 0 = never)", 0, 1000, 1, 1),
+    _Number("resolution", "Gradient step (mm)", 0.001, 1, 0.01, 3),
+    _Number("rapid_gap", "Skip gaps longer than (mm, 0 = never)", 0, 1000, 1, 1),
     _Choice(
         "debug_level", "Messages shown", DebugLevel,
         tuple((level, level.value.capitalize()) for level in DebugLevel),
@@ -128,6 +128,44 @@ _PREFERENCES_RIGHT: Tuple[_Field, ...] = (
     _Check("direction_optimization", "Enable path direction optimization"),
     _Check("autolaunch", "Auto-open file after export"),
 )
+
+_TOOLTIPS = {
+    "module_power": "Optical power, not the electrical one. Only used to compare "
+    "machines in watts in the material library.",
+    "max_power": "S value of full power ($30). Higher powers are reduced to it.",
+    "max_speed": "Higher speeds are reduced to it. Use the lowest of $110 and $111.",
+    "travel_speed": "Speed of moves with the beam off. Only used to estimate the "
+    "duration.",
+    "acceleration": "Sets the length of the overscan and the estimated duration. "
+    "Overscan is off when it is unknown.",
+    "work_width": "Warns when the head would leave the work area along X.",
+    "work_height": "Warns when the head would leave the work area along Y.",
+    "laser_mode": "Must match $32 on the machine. When on, GRBL turns the beam off "
+    "during rapid moves.",
+    "arcs": "Smoother curves and smaller files for cut and contour jobs.",
+    "kerf_width": "Width of material burnt by the beam. Used by cut jobs that have "
+    "no kerf of their own.",
+    "air_command": "Command that starts the air for jobs with air assist. M9 stops it.",
+    "scan_offsets": "Realigns lines engraved in opposite directions. For each speed, "
+    "gap measured between their edges, e.g. 3000:0.05; 6000:0.1",
+    "start_gcode": "Your own lines, run before the first job. They are not checked.",
+    "end_gcode": "Your own lines, run after the return to the start point. They are "
+    "not checked.",
+    "origin": "Point of the page or of the drawing placed where the head is when the "
+    "job starts.",
+    "resolution": "Gradient fills only: shortest distance between two power changes. "
+    "Smaller is smoother but makes larger files.",
+    "rapid_gap": "Empty parts of an engraved line longer than this are crossed at "
+    "full speed with the beam off. Needs $32=1.",
+    "debug_level": "Critical shows the least, Info the most.",
+    "cut_last": "Runs all contour, fill and raster jobs before the cuts, so that "
+    "parts do not move while they are engraved.",
+    "path_optimization": "Reorders the shapes to shorten the moves between them.",
+    "direction_optimization": "Shortens these moves further: open paths "
+    "can run backwards and closed shapes start at the nearest point.",
+    "autolaunch": "Opens the G-code with the program associated with .nc files.",
+}
+"""Short explanation of each field."""
 
 
 class SettingsWindow:
@@ -256,6 +294,7 @@ class SettingsWindow:
         self._fields[item.name] = item
         if isinstance(item, _Check):
             widget = Gtk.CheckButton(label=item.label)
+            widget.set_tooltip_text(_TOOLTIPS[item.name])
             self._widgets[item.name] = widget
             grid.attach(widget, 0, row, 2, 1)
             return
@@ -269,8 +308,8 @@ class SettingsWindow:
                 widget.set_width_chars(8)
             case _Choice():
                 widget = shown = Gtk.ComboBoxText()
-                for value, label in item.options:
-                    widget.append(value.value, label)
+                for value, text in item.options:
+                    widget.append(value.value, text)
             case _Text(multiline=True):
                 widget = Gtk.TextView(monospace=True)
                 shown = Gtk.ScrolledWindow(
@@ -281,7 +320,10 @@ class SettingsWindow:
                 widget = shown = Gtk.Entry(placeholder_text="speed:gap; speed:gap")
         shown.set_hexpand(True)
         self._widgets[item.name] = widget
-        grid.attach(Gtk.Label(label=item.label, xalign=0), 0, row, 1, 1)
+        label = Gtk.Label(label=item.label, xalign=0)
+        for target in (label, shown):
+            target.set_tooltip_text(_TOOLTIPS[item.name])
+        grid.attach(label, 0, row, 1, 1)
         grid.attach(shown, 1, row, 1, 1)
 
     def _build_buttons(self) -> Gtk.Box:
