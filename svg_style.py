@@ -92,6 +92,17 @@ def _parse_rgb_function(value: str) -> Optional[RGBColor]:
     return channels[0], channels[1], channels[2]
 
 
+# WORKAROUND for an inkex bug, present from Inkscape 1.4 up to 1.4.4.
+#
+# inkex.Color("hsl(120, 100%, 50%)").to_rgb() gives (0, 254, 209) instead of
+# (0, 255, 0): the hue goes from 0 to 360, but inkex divides it by 255 like the
+# other channels. _parse_hue, _hue_to_rgb and _parse_hsl_function replace it.
+#
+# Inkscape 1.5 alpha converts hsl() correctly, but still refuses the CSS 4
+# syntax read here, such as "hsl(120deg 100% 50% / .5)". Before removing these
+# functions, require Inkscape 1.5 and check that syntax.
+
+
 def _parse_hue(value: str) -> Optional[float]:
     """Parse a CSS hue value and return degrees."""
     value = value.strip()
@@ -134,7 +145,10 @@ def _hue_to_rgb(p: float, q: float, t: float) -> float:
 
 
 def _parse_hsl_function(value: str) -> Optional[RGBColor]:
-    """Parse ``hsl(...)`` or ``hsla(...)`` CSS color syntax."""
+    """Parse ``hsl(...)`` or ``hsla(...)`` CSS color syntax.
+
+    Workaround for an inkex bug, see the comment above ``_parse_hue``.
+    """
     body = value.split("(", 1)[1].rsplit(")", 1)[0]
     parts = body.replace(",", " ").replace("/", " ").split()
     if len(parts) < 3:
@@ -187,8 +201,9 @@ def _parse_hex_color(value: str) -> Optional[RGBColor]:
 def _parse_named_color(value: str) -> Optional[RGBColor]:
     """Let inkex read a color name.
 
-    It is not used for the other notations: inkex 1.4 converts ``hsl()``
-    wrongly and refuses the CSS 4 syntax.
+    It is not used for the other notations: inkex refuses the CSS 4 syntax,
+    and converts ``hsl()`` wrongly up to Inkscape 1.4.4 (see the workaround
+    above).
     """
     try:
         red, green, blue = inkex.Color(value).to_rgb()
