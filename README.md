@@ -189,19 +189,14 @@ itself is never modified by the export. Sub-layers are processed as layers of th
 their shapes are never exported with the parent layer's jobs. Texts and clones are converted
 to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 
-### 4. Optional: SVG Optimization
-`Extensions > Ink/Burn > Optimize SVG Elements`
-
-Reorders shapes within each layer using nearest-neighbor to minimize travel distance (non-destructive).
-
-### 5. Optional: Power / Speed Test Grid
+### 4. Optional: Power / Speed Test Grid
 `Extensions > Ink/Burn > Power / Speed Test Grid`
 
 Adds a "Test grid" layer to the document: one square per power (columns) and speed (rows),
 each with its own job, plus labels. Export it like any drawing, then keep the best values.
 Values above the machine limits are refused.
 
-### 6. Optional: Material Library
+### 5. Optional: Material Library
 `Extensions > Ink/Burn > Material Library`
 
 Shows the settings of every machine in one table, whichever machine is chosen in Machine

@@ -1,7 +1,7 @@
 """SVG layer and shape helpers for InkBurn.
 
 Layer discovery, visibility checks, and per-layer element filtering
-used by the export pipeline, SVG optimization, and persistence.
+used by the export pipeline and persistence.
 """
 
 from collections.abc import Iterator
