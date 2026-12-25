@@ -40,7 +40,6 @@ _HELP = {
 }
 
 _HELP_BY_TYPE = {
-    (JobType.CUT, "power_min"): "Not used by cuts: they always run at power max.",
     (JobType.FILL, "power_max"): "Power of black. Values above the machine limit are "
     "reduced.",
     (JobType.RASTER, "power_max"): "Power of black. Values above the machine limit are "

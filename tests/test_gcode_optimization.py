@@ -131,9 +131,9 @@ class TestSimplify:
     def test_collinear_points_merged(self) -> None:
         """Intermediate points on a straight line are dropped."""
         points = [Vector2d(x, 0) for x in range(10)]
-        merged, powers = simplify_polyline(points, None, 0.01)
+        merged, powers = simplify_polyline(points, [5] * len(points), 0.01)
         assert merged == [points[0], points[-1]]
-        assert powers is None
+        assert powers == [5, 5]
 
     def test_power_change_kept(self) -> None:
         """A vertex where power changes is preserved."""
@@ -145,11 +145,11 @@ class TestSimplify:
     def test_corner_kept(self) -> None:
         """A real corner is preserved."""
         points = [Vector2d(0, 0), Vector2d(5, 0), Vector2d(5, 5)]
-        merged, _ = simplify_polyline(points, None, 0.01)
+        merged, _ = simplify_polyline(points, [5] * len(points), 0.01)
         assert merged == points
 
     def test_backtrack_kept(self) -> None:
         """A collinear U-turn is not collapsed."""
         points = [Vector2d(0, 0), Vector2d(10, 0), Vector2d(5, 0)]
-        merged, _ = simplify_polyline(points, None, 0.01)
+        merged, _ = simplify_polyline(points, [5] * len(points), 0.01)
         assert merged == points

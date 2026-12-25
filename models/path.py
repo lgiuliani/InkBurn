@@ -196,15 +196,11 @@ class OptimizationMetrics:
     Attributes:
         original_travel_distance: Travel distance before optimization.
         optimized_travel_distance: Travel distance after optimization.
-        original_engrave_distance: Engrave distance before optimization.
-        optimized_engrave_distance: Engrave distance after optimization.
         paths_reversed: Number of segments reversed for shorter travel.
     """
 
     original_travel_distance: float = 0.0
     optimized_travel_distance: float = 0.0
-    original_engrave_distance: float = 0.0
-    optimized_engrave_distance: float = 0.0
     paths_reversed: int = 0
 
     @property

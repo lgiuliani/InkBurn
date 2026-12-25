@@ -338,7 +338,8 @@ def _parse_offset(value: Optional[str]) -> float:
 def _blend_over_white(rgb: RGBColor, alpha: float) -> RGBColor:
     """Composite an RGB color over white using alpha."""
     alpha = max(0.0, min(alpha, 1.0))
-    return tuple(channel * alpha + 255.0 * (1.0 - alpha) for channel in rgb)
+    red, green, blue = (channel * alpha + 255.0 * (1.0 - alpha) for channel in rgb)
+    return red, green, blue
 
 
 def _effective_fill_opacity(elem: etree._Element) -> float:
@@ -408,7 +409,8 @@ def _apply_gradient_transform(
     transform = Transform(_gradient_attr(chain, "gradientTransform", ""))
     if abs(transform.a * transform.d - transform.b * transform.c) < 1e-12:
         return x, y
-    return tuple((-transform).apply_to_point((x, y)))
+    point = (-transform).apply_to_point((x, y))
+    return point.x, point.y
 
 
 def _parse_length(value: Optional[str], reference: float, default: float) -> float:
@@ -568,14 +570,14 @@ def _fill_rgb(
             if rgb is not None:
                 return _blend_over_white(rgb, _effective_fill_opacity(elem))
 
-    paint = _paint_fallback(paint)
-    if paint is None:
+    color = _paint_fallback(paint)
+    if color is None:
         return None
 
-    if paint.strip().lower() == "currentcolor":
-        paint = _inherited_style_property(elem, "color") or "black"
+    if color.strip().lower() == "currentcolor":
+        color = _inherited_style_property(elem, "color") or "black"
 
-    rgb = _parse_css_color(paint)
+    rgb = _parse_css_color(color)
     if rgb is None:
         return None
     return _blend_over_white(rgb, _effective_fill_opacity(elem))

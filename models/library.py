@@ -327,15 +327,16 @@ class Library:
         Returns:
             Number of configurations copied.
         """
-        maxima = [self.machines[m].get("max_power") for m in (source, target)]
-        ratio = maxima[1] / maxima[0] if all(maxima) else 1.0
+        source_max = self.machines[source].get("max_power")
+        target_max = self.machines[target].get("max_power")
+        ratio = target_max / source_max if source_max and target_max else 1.0
         copied = 0
         for job_type in JobType:
             values = self.entries.get(EntryKey(source, material, job_type))
             key = EntryKey(target, material, job_type)
             if values is None or key in self.entries:
                 continue
-            powers = {
+            powers: Values = {
                 name: float(round(values[name] * ratio))
                 for name in ("power_max", "power_min")
                 if name in values

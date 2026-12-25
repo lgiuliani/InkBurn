@@ -182,7 +182,7 @@ class RasterProcessor:
             One open ``PathSegment`` per non-blank scan line run.
         """
         gray = _to_grayscale(img, bool(job.params.get("invert", False))).resize(
-            (geometry.cols, geometry.rows), Image.LANCZOS
+            (geometry.cols, geometry.rows), Image.Resampling.LANCZOS
         )
         gray = _render(
             gray,

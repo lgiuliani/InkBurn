@@ -9,7 +9,7 @@ import json
 import uuid
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Dict, List, Literal, Tuple, Type
+from typing import Any, Dict, Literal, Tuple, Type
 
 StorageKind = Literal["job", "params"]
 
@@ -68,7 +68,6 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
         JobType.CUT: (
             JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
             JobParamSpec("power_max", "Power max (S value)", float, 0, 10000, 10),
-            JobParamSpec("power_min", "Power min (S value)", float, 0, 10000, 10),
             JobParamSpec("passes", "Passes", int, 1, 100, 1),
             JobParamSpec("offset", "Offset (mm)", float, -10, 10, 0.01),
             JobParamSpec(
@@ -213,7 +212,7 @@ class Job:
         active: Whether this job participates in export.
         passes: Number of repeated passes.
         speed: Feed rate in mm/min.
-        power_min: Minimum laser power (S value).
+        power_min: Power of the lightest color (S value); fill and raster only.
         power_max: Maximum laser power (S value).
         air_assist: Whether air assist is enabled.
         offset: Contour offset in mm, added to the kerf compensation

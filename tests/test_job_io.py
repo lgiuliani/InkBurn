@@ -11,7 +11,7 @@ import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from models.job import Job, JobType, LaserMode
+from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
 
 
@@ -207,3 +207,14 @@ class TestLayerJobManagement:
         layer = Layer(layer_id="L1", label="Test")
         layer.add_job(JobType.CUT)
         assert not layer.move_job_down(0)
+
+
+def test_power_min_is_only_asked_where_it_is_used() -> None:
+    """Cuts have one power, but documents that hold both still load."""
+    with_minimum = {
+        job_type
+        for job_type, specs in JOB_PARAM_SPECS.items()
+        if "power_min" in {spec.name for spec in specs}
+    }
+    assert with_minimum == {JobType.FILL, JobType.RASTER}
+    assert Job.from_json('{"type":"cut","power_min":100}').power_min == 100.0

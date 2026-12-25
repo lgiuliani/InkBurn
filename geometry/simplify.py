@@ -6,7 +6,7 @@ power does not change across them.
 """
 
 import math
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 from inkex.transforms import Vector2d
 
@@ -59,9 +59,9 @@ def _chord_fits(
 
 def simplify_polyline(
     points: Sequence[Vector2d],
-    powers: Optional[Sequence[float]],
+    powers: Sequence[float],
     tolerance: float,
-) -> Tuple[List[Vector2d], Optional[List[float]]]:
+) -> Tuple[List[Vector2d], List[float]]:
     """Merge collinear, equal-power moves of a polyline.
 
     ``powers[i]`` is the power of the move that ends at ``points[i]``
@@ -69,21 +69,20 @@ def simplify_polyline(
 
     Args:
         points: Polyline vertices.
-        powers: Optional per-vertex power, aligned with *points*.
+        powers: Power per vertex, aligned with *points*.
         tolerance: Maximum deviation of a dropped vertex from the merged
             move, in the points' units.
 
     Returns:
-        ``(points, powers)`` with redundant vertices removed; *powers* is
-        ``None`` when the input had none.
+        ``(points, powers)`` with redundant vertices removed.
     """
     if len(points) < 3:
-        return list(points), list(powers) if powers is not None else None
+        return list(points), list(powers)
 
     kept = [0]
     for idx in range(1, len(points) - 1):
         anchor = kept[-1]
-        same_power = powers is None or powers[idx] == powers[idx + 1]
+        same_power = powers[idx] == powers[idx + 1]
         can_merge = (
             same_power
             and idx + 1 - anchor <= MAX_MERGED_POINTS
@@ -93,6 +92,4 @@ def simplify_polyline(
             kept.append(idx)
     kept.append(len(points) - 1)
 
-    new_points = [points[i] for i in kept]
-    new_powers = [powers[i] for i in kept] if powers is not None else None
-    return new_points, new_powers
+    return [points[i] for i in kept], [powers[i] for i in kept]

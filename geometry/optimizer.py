@@ -84,7 +84,6 @@ class PathOptimizer:
         if not segments:
             return [], metrics
 
-        metrics.original_engrave_distance = sum(s.length for s in segments)
         metrics.original_travel_distance = travel_distance(
             segments, self.start_position
         )
@@ -132,7 +131,6 @@ class PathOptimizer:
             optimized.append(segment)
             position = segment.end_point
 
-        metrics.optimized_engrave_distance = sum(s.length for s in optimized)
         metrics.optimized_travel_distance = travel_distance(
             optimized, self.start_position
         )
