@@ -125,5 +125,5 @@ file next to the SVG.
 - Every bug fix comes with a test that fails without it.
 - When the output changes on purpose, update `examples/` and say why.
 - Update `README.md` when a user-visible option changes.
-- Any change to emitted G-code needs a low-power trial on the real machine before
-  merging. List what to try in the pull request.
+- Any change to emitted G-code is followed by a low-power trial on the real
+  machine. List what to try in the report given after the commit.
