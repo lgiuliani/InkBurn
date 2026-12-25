@@ -147,7 +147,7 @@ def test_overscan_moves_stay_g1() -> None:
 def test_fill_export_has_overscan() -> None:
     """Fill lines of a 40..50 mm square run from 35 to 55 mm."""
     gcode = _export(MachineSettings(acceleration=1000), _fill())
-    assert "G0X35Y41" in gcode
+    assert "G0X35Y40.5" in gcode
     assert "X50S600" in gcode
     assert "X55S0" in gcode
 

@@ -44,7 +44,8 @@
 - Vector scanline hatching for filled areas
 - Solid and gradient fill color → laser power interpolation (white=min, black=max)
 - Configurable angle (0-360°), spacing, and alternating direction
-- Processes closed paths only
+- Open paths with a fill are engraved as if they were closed, as Inkscape shows them. White shapes
+  are skipped, unless power min is above 0
 - New jobs use M4 (dynamic power); saved jobs keep their mode
 
 **Raster (Image Engraving)**

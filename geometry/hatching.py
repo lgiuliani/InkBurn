@@ -52,10 +52,12 @@ def generate_hatch_lines_for_polygons(
 
     Multiple closed contours are scanned together so holes, such as the
     counter inside a letter O, remove hatch spans instead of becoming
-    independently filled islands.
+    independently filled islands. The lines are centered in the shape, half a
+    spacing or so from its edges.
 
     Args:
-        polygons: Ordered contour vertex lists for one filled shape.
+        polygons: Ordered contour vertex lists for one filled shape. SVG
+            fills open contours too, as if they were closed.
         angle: Hatch angle in degrees (0 = horizontal).
         spacing: Distance between hatch lines in mm.
         alternate: If True, alternate directions for smoother travel.
@@ -89,10 +91,12 @@ def generate_hatch_lines_for_polygons(
     ]
 
     segments: List[PathSegment] = []
-    y = y_min + spacing
-    line_idx = 0
+    # Centered, so that a shape thinner than the spacing still gets a line.
+    count = max(1, round((y_max - y_min) / spacing))
+    first = (y_min + y_max - (count - 1) * spacing) / 2.0
 
-    while y < y_max:
+    for line_idx in range(count):
+        y = first + line_idx * spacing
         pairs = _scanline_spans(edges, y, fill_rule)
 
         if alternate and line_idx % 2 == 1:
@@ -112,9 +116,6 @@ def generate_hatch_lines_for_polygons(
                     path_type=PathType.OPEN,
                 )
             )
-
-        y += spacing
-        line_idx += 1
 
     return segments
 

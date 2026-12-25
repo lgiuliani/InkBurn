@@ -166,6 +166,11 @@ def _exported_elements(
         yield from get_image_elements(elem)
 
 
+def _burns(hatch: PathSegment) -> bool:
+    """Tell whether a line has a power that does not round to zero."""
+    return max(hatch.powers or [hatch.power or 0.0]) >= 0.5
+
+
 class ExportGCode(inkex.OutputExtension):
     """Inkscape extension that exports SVG layers/jobs to G-code.
 
@@ -574,10 +579,16 @@ class ExportGCode(inkex.OutputExtension):
         if not hatch_segments:
             debug_output(
                 self._settings,
-                f"Layer '{layer.label}': no filled closed paths for fill job",
+                f"Layer '{layer.label}': nothing to engrave for the fill job. "
+                "Shapes need a visible fill that is not white.",
                 DebugLevel.WARNING,
             )
-        return self._optimize_segments(hatch_segments, layer.label, total_metrics)
+        return self._optimize_segments(
+            hatch_segments,
+            layer.label,
+            total_metrics,
+            can_reverse=bool(job.params.get("alternate", True)),
+        )
 
     def _raster_segments(
         self,
@@ -635,11 +646,7 @@ class ExportGCode(inkex.OutputExtension):
 
         hatch_segments: List[PathSegment] = []
         for shape, segments in groups:
-            polygons = [
-                seg.points
-                for seg in segments
-                if seg.path_type is PathType.CLOSED and len(seg.points) >= 3
-            ]
+            polygons = [seg.points for seg in segments if len(seg.points) >= 3]
             if not polygons:
                 continue
 
@@ -659,7 +666,8 @@ class ExportGCode(inkex.OutputExtension):
                 hatch.element_id = shape.get("id") or "hatch"
                 hatch.element_type = shape.tag_name or "hatch"
                 apply_fill_power_to_hatch(hatch, fill, job, to_shape, sample_step)
-            hatch_segments.extend(hatches)
+            # White leaves nothing to burn: do not follow it with the beam off.
+            hatch_segments.extend(hatch for hatch in hatches if _burns(hatch))
         return hatch_segments
 
     # ------------------------------------------------------------------
@@ -672,15 +680,29 @@ class ExportGCode(inkex.OutputExtension):
         label: str,
         total_metrics: OptimizationMetrics,
         containers: Optional[List[List[int]]] = None,
+        can_reverse: bool = True,
     ) -> List[PathSegment]:
-        """Optionally reorder segments, starting from the current head position."""
+        """Optionally reorder segments, starting from the current head position.
+
+        Args:
+            segments: Lines of the job.
+            label: Layer name, for the message.
+            total_metrics: Metrics updated in place.
+            containers: Contours around each one.
+            can_reverse: Whether the job accepts lines run backwards.
+
+        Returns:
+            Lines in the order to burn them.
+        """
         if not self._settings.path_optimization or not segments:
             return segments
 
         optimizer = PathOptimizer(start_position=self._generator.position)
         optimized, metrics = optimizer.optimize(
             segments,
-            enable_direction_optimization=self._settings.direction_optimization,
+            enable_direction_optimization=(
+                can_reverse and self._settings.direction_optimization
+            ),
             containers=containers,
         )
         total_metrics.original_travel_distance += metrics.original_travel_distance
