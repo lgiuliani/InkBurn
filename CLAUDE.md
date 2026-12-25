@@ -51,8 +51,9 @@ Entry points, each with its `.inx` file:
 | `power_grid.py` | Adds a power / speed test grid to the SVG |
 
 Export flow: `preprocess()` converts objects to paths, `load_layers()` reads the
-jobs, `export_prepare.py` runs the kerf compensation and the layer rendering, each visible layer runs its active jobs in order, and the generator
-streams a `.nc` file next to the SVG.
+jobs, `export_prepare.py` runs the kerf compensation and the layer rendering, each
+visible layer runs its active jobs in order, and the generator streams a `.nc`
+file next to the SVG.
 
 | Module | Role |
 | --- | --- |
@@ -120,7 +121,7 @@ streams a `.nc` file next to the SVG.
 
 ## Workflow
 
-- One topic per branch and pull request. Never commit to `main` directly.
+- One commit per feature or fix, directly on `main`, once the tests pass.
 - Every bug fix comes with a test that fails without it.
 - When the output changes on purpose, update `examples/` and say why.
 - Update `README.md` when a user-visible option changes.
