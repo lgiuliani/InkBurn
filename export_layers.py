@@ -13,9 +13,10 @@ if __name__ == "__main__":
 import logging
 import subprocess
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from sys import platform
-from typing import Dict, FrozenSet, List, Optional, Tuple
+from typing import Dict, FrozenSet, List, Optional, TextIO, Tuple
 
 import inkex
 from PIL import Image
@@ -110,6 +111,36 @@ def _open_file(filename: Path) -> None:
         subprocess.Popen([opener, str(filename)])
 
 
+@contextmanager
+def _replaced_when_complete(target: Path) -> Iterator[TextIO]:
+    """Write a file under a temporary name until it is complete.
+
+    A program cut short would leave the laser on, so an error keeps the
+    previous file as it was.
+
+    Args:
+        target: Final path.
+
+    Yields:
+        Text stream to write to.
+
+    Raises:
+        inkex.AbortExtension: If another program locks the final file.
+    """
+    partial = target.with_name(f"{target.name}.part")
+    try:
+        with partial.open("w", encoding="utf-8", newline="\n") as out:
+            yield out
+        partial.replace(target)
+    except PermissionError as exc:
+        raise inkex.AbortExtension(
+            f"{target} cannot be written: {exc.strerror}. Close the program that "
+            "uses it, or check the rights of the folder."
+        ) from exc
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def _exported_elements(
     elem: inkex.Layer, jobs: List[Job]
 ) -> Iterator[inkex.BaseElement]:
@@ -196,7 +227,7 @@ class ExportGCode(inkex.OutputExtension):
 
         output_path = Path(document_path).with_suffix(".nc")
         total_metrics = OptimizationMetrics()
-        with output_path.open("w", encoding="utf-8", newline="\n") as out:
+        with _replaced_when_complete(output_path) as out:
             self._generator = GCodeGenerator(self._settings, out, origin)
             self._generator.add_header(document_name=Path(document_path).stem)
             self._export_layers(visible, total_metrics)
