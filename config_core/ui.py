@@ -28,7 +28,11 @@ _WINDOW_SIZE = (1440, 700)
 
 
 class UIManager:
-    """Manage the GTK UI, wiring widgets to the Layer/Job models."""
+    """Manage the GTK UI, wiring widgets to the Layer/Job models.
+
+    The material library is read once, then again before each change so that
+    nothing saved by another window is lost.
+    """
 
     def __init__(
         self,
@@ -45,6 +49,7 @@ class UIManager:
         """
         self._settings = settings
         self._machine = MachineId(settings.manufacturer, settings.model)
+        self._library = load_library()
         self.layers = layers
         self.elements = elements
         self._current_layer_idx: Optional[int] = None
@@ -305,7 +310,7 @@ class UIManager:
         if layer is None:
             return
         job = layer.add_job(job_type)
-        layer.jobs[-1:] = load_library().apply(self._machine, layer.material, [job])
+        layer.jobs[-1:] = self._library.apply(self._machine, layer.material, [job])
         self._populate_job_list()
         self._select_job(len(layer.jobs) - 1)
         self._update_layer_summary()
@@ -452,7 +457,7 @@ class UIManager:
         combo.get_parent().set_sensitive(layer is not None)
         combo.handler_block(self._material_handler)
         combo.remove_all()
-        for name in load_library().materials(self._machine):
+        for name in self._library.materials(self._machine):
             combo.append_text(name)
         combo.get_child().set_text(layer.material if layer else "")
         combo.handler_unblock(self._material_handler)
@@ -462,7 +467,7 @@ class UIManager:
         layer = self._current_layer()
         messages = job_warnings(layer.jobs, self._settings) if layer else []
         if layer and layer.material:
-            known = load_library().materials(self._machine)
+            known = self._library.materials(self._machine)
             if layer.material not in known:
                 messages.insert(
                     0,
@@ -491,7 +496,7 @@ class UIManager:
         layer = self._current_layer()
         if layer is None:
             return
-        layer.jobs = load_library().apply(self._machine, layer.material, layer.jobs)
+        layer.jobs = self._library.apply(self._machine, layer.material, layer.jobs)
         for row, job in zip(self._job_store, layer.jobs):
             row[1] = job.get_summary()
         self._build_detail_form()
@@ -507,9 +512,9 @@ class UIManager:
             return
         selected = self._current_job()
         jobs = [selected, *layer.jobs] if selected else layer.jobs
-        library = load_library()
-        library.store_jobs(self._machine, layer.material, jobs)
-        save_library(library)
+        self._library = load_library()
+        self._library.store_jobs(self._machine, layer.material, jobs)
+        save_library(self._library)
         self._refresh_material_bar()
         self._refresh_warning()
 
@@ -518,9 +523,9 @@ class UIManager:
         layer = self._current_layer()
         if layer is None:
             return
-        library = load_library()
-        library.remove_material(self._machine, layer.material)
-        save_library(library)
+        self._library = load_library()
+        self._library.remove_material(self._machine, layer.material)
+        save_library(self._library)
         layer.material = ""
         self._refresh_material_bar()
         self._update_layer_summary()

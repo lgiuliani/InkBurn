@@ -242,6 +242,12 @@ cd InkBurn
 pytest tests/ -v
 ```
 
+The tests of the dialogs need GTK, so they run with the Python of Inkscape (Windows example):
+
+```bash
+"C:/Program Files/Inkscape/bin/python.exe" tests/run_dialogs.py
+```
+
 ## 📋 Data Format
 
 Jobs are stored as JSON in `data-job-X` attributes on SVG layer `<g>` elements:
