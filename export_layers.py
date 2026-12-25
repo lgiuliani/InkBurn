@@ -600,7 +600,6 @@ class ExportGCode(inkex.OutputExtension):
         spacing = float(job.params.get("spacing", 0.5))
         alternate = bool(job.params.get("alternate", True))
         sample_step = max(self._settings.resolution, min(spacing, 1.0))
-        to_document = -self._machine_transform
 
         hatch_segments: List[PathSegment] = []
         for shape, segments in groups:
@@ -612,7 +611,11 @@ class ExportGCode(inkex.OutputExtension):
             if not polygons:
                 continue
 
-            bbox = polygons_svg_bbox(polygons, to_document)
+            placement = self._machine_transform @ shape.composed_transform()
+            if abs(placement.a * placement.d - placement.b * placement.c) < 1e-12:
+                continue  # Flattened to a line: there is nothing to fill.
+            to_shape = -placement
+            bbox = polygons_svg_bbox(polygons, to_shape)
             hatches = generate_hatch_lines_for_polygons(
                 polygons,
                 angle=angle,
@@ -624,7 +627,7 @@ class ExportGCode(inkex.OutputExtension):
                 hatch.element_id = shape.get("id") or "hatch"
                 hatch.element_type = shape.tag_name or "hatch"
                 apply_fill_power_to_hatch(
-                    hatch, shape, job, to_document, bbox, sample_step
+                    hatch, shape, job, to_shape, bbox, sample_step
                 )
             hatch_segments.extend(hatches)
         return hatch_segments

@@ -405,7 +405,7 @@ def _apply_gradient_transform(
     x: float,
     y: float,
 ) -> Tuple[float, float]:
-    """Move a document point into gradient coordinate space."""
+    """Move a point of the shape into gradient coordinate space."""
     transform = Transform(_gradient_attr(chain, "gradientTransform", ""))
     if abs(transform.a * transform.d - transform.b * transform.c) < 1e-12:
         return x, y
@@ -436,7 +436,7 @@ def _linear_gradient_point(
     chain: List[etree._Element],
     bbox: BBox,
 ) -> Tuple[float, float, float, float]:
-    """Resolve linear gradient endpoints in document coordinates."""
+    """Resolve linear gradient endpoints in the user space of the shape."""
     min_x, min_y, _, _ = bbox
     width, height = _bbox_size(bbox)
     units = _gradient_attr(chain, "gradientUnits", "objectBoundingBox")
@@ -472,12 +472,12 @@ def _apply_spread(t: float, spread: str) -> float:
 def _sample_linear_gradient(
     chain: List[etree._Element],
     point: Vector2d,
-    to_document: Transform,
+    to_shape: Transform,
     bbox: BBox,
 ) -> RGBColor:
     """Sample a linear gradient at a machine-space point."""
-    doc_point = to_document.apply_to_point(point)
-    x, y = _apply_gradient_transform(chain, doc_point.x, doc_point.y)
+    shape_point = to_shape.apply_to_point(point)
+    x, y = _apply_gradient_transform(chain, shape_point.x, shape_point.y)
     x1, y1, x2, y2 = _linear_gradient_point(chain, bbox)
     dx = x2 - x1
     dy = y2 - y1
@@ -490,12 +490,12 @@ def _sample_linear_gradient(
 def _sample_radial_gradient(
     chain: List[etree._Element],
     point: Vector2d,
-    to_document: Transform,
+    to_shape: Transform,
     bbox: BBox,
 ) -> RGBColor:
     """Sample a radial gradient at a machine-space point."""
-    doc_point = to_document.apply_to_point(point)
-    x, y = _apply_gradient_transform(chain, doc_point.x, doc_point.y)
+    shape_point = to_shape.apply_to_point(point)
+    x, y = _apply_gradient_transform(chain, shape_point.x, shape_point.y)
     min_x, min_y, _, _ = bbox
     width, height = _bbox_size(bbox)
     units = _gradient_attr(chain, "gradientUnits", "objectBoundingBox")
@@ -534,23 +534,23 @@ def _sample_radial_gradient(
 def _sample_gradient(
     gradient: etree._Element,
     point: Vector2d,
-    to_document: Transform,
+    to_shape: Transform,
     bbox: BBox,
 ) -> Optional[RGBColor]:
     """Sample a linear or radial gradient at a machine-space point."""
     chain = _gradient_chain(gradient)
     kind = _local_name(gradient)
     if kind == "linearGradient":
-        return _sample_linear_gradient(chain, point, to_document, bbox)
+        return _sample_linear_gradient(chain, point, to_shape, bbox)
     if kind == "radialGradient":
-        return _sample_radial_gradient(chain, point, to_document, bbox)
+        return _sample_radial_gradient(chain, point, to_shape, bbox)
     return None
 
 
 def _fill_rgb(
     elem: etree._Element,
     point: Optional[Vector2d] = None,
-    to_document: Optional[Transform] = None,
+    to_shape: Optional[Transform] = None,
     bbox: Optional[BBox] = None,
 ) -> Optional[RGBColor]:
     """Resolve the filled element's RGB color at a point, if available."""
@@ -561,12 +561,12 @@ def _fill_rgb(
     if (
         gradient_id is not None
         and point is not None
-        and to_document is not None
+        and to_shape is not None
         and bbox is not None
     ):
         gradient = _find_element_by_id(elem, gradient_id)
         if gradient is not None:
-            rgb = _sample_gradient(gradient, point, to_document, bbox)
+            rgb = _sample_gradient(gradient, point, to_shape, bbox)
             if rgb is not None:
                 return _blend_over_white(rgb, _effective_fill_opacity(elem))
 
@@ -587,11 +587,11 @@ def fill_power(
     elem: etree._Element,
     job: Job,
     point: Optional[Vector2d] = None,
-    to_document: Optional[Transform] = None,
+    to_shape: Optional[Transform] = None,
     bbox: Optional[BBox] = None,
 ) -> float:
     """Map an element fill color to the job's min/max power range."""
-    rgb = _fill_rgb(elem, point, to_document, bbox)
+    rgb = _fill_rgb(elem, point, to_shape, bbox)
     if rgb is None:
         return job.power_max
 
@@ -621,14 +621,23 @@ def _fill_uses_gradient(elem: etree._Element) -> bool:
 
 def polygons_svg_bbox(
     polygons: List[List[Vector2d]],
-    to_document: Transform,
+    to_shape: Transform,
 ) -> BBox:
-    """Calculate a document-space bbox from machine-space polygons."""
-    doc_points = [
-        to_document.apply_to_point(point) for polygon in polygons for point in polygon
+    """Calculate the bbox of machine-space polygons in the space of the shape.
+
+    Args:
+        polygons: Contours in machine millimetres.
+        to_shape: Machine millimetres to the user space of the shape, where
+            SVG places gradients.
+
+    Returns:
+        Left, top, right and bottom.
+    """
+    shape_points = [
+        to_shape.apply_to_point(point) for polygon in polygons for point in polygon
     ]
-    xs = [point.x for point in doc_points]
-    ys = [point.y for point in doc_points]
+    xs = [point.x for point in shape_points]
+    ys = [point.y for point in shape_points]
     return min(xs), min(ys), max(xs), max(ys)
 
 
@@ -656,7 +665,7 @@ def apply_fill_power_to_hatch(
     hatch: PathSegment,
     shape: etree._Element,
     job: Job,
-    to_document: Transform,
+    to_shape: Transform,
     bbox: BBox,
     gradient_sample_step: float,
 ) -> None:
@@ -665,7 +674,7 @@ def apply_fill_power_to_hatch(
         hatch.points = _subdivide_points(hatch.points, gradient_sample_step)
         hatch.power = None
         hatch.powers = [
-            fill_power(shape, job, point, to_document, bbox)
+            fill_power(shape, job, point, to_shape, bbox)
             for point in hatch.points
         ]
         return
