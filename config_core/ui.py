@@ -15,6 +15,7 @@ from config_core.helpers import (
     make_labeled_combo,
     make_labeled_spin,
 )
+from config_core.job_help import job_help
 from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
 from models.limits import job_warnings
@@ -367,12 +368,14 @@ class UIManager:
         ])
         combo_lm.set_active_id(job.laser_mode.value)
         combo_lm.connect("changed", self._on_laser_mode_changed)
+        box_lm.set_tooltip_text(job_help(job.type, "laser_mode"))
         rows.append(box_lm)
 
         # Air assist checkbox
         box_air, chk_air = make_labeled_check("Air assist")
         chk_air.set_active(job.air_assist)
         chk_air.connect("toggled", lambda w: self._update_job_field("air_assist", w.get_active()))
+        box_air.set_tooltip_text(job_help(job.type, "air_assist"))
         rows.append(box_air)
 
         # Type-specific parameters
@@ -399,6 +402,7 @@ class UIManager:
                     widget.set_digits(0)
                 widget.connect("value-changed", lambda w, n=name, t=ptype: self._on_param_changed(w, n, t))
                 self._param_widgets[name] = widget
+            box.set_tooltip_text(job_help(job.type, name))
             rows.append(box)
 
         # Two columns, read from top to bottom, keep everything in view.

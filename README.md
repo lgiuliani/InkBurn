@@ -165,6 +165,7 @@ arcs and the start and end G-code. The window shows them in the *Machine* group;
 - **Add jobs** using the "+" button — choose cut, contour, fill, or raster
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
+- **Hover a parameter** to read what it does
 - **Toggle active/inactive** — inactive jobs won't export
 - **Layer material**: one material per layer, remembered in the SVG. Only the materials of the
   machine chosen in Machine Settings are listed. Picking one gives every job of the layer the
