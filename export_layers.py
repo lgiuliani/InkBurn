@@ -5,6 +5,11 @@ processes each visible layer's active jobs in order, and streams a
 single ``.nc`` file with GRBL 1.1 compatible G-code next to the SVG.
 """
 
+if __name__ == "__main__":
+    from compiled_cache import use_compiled_cache
+
+    use_compiled_cache()
+
 import logging
 import subprocess
 from collections.abc import Iterator

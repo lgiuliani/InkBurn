@@ -5,6 +5,11 @@ per SVG layer: add/remove/reorder jobs, toggle active state, and
 edit per-job parameters.
 """
 
+if __name__ == "__main__":
+    from compiled_cache import use_compiled_cache
+
+    use_compiled_cache()
+
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk

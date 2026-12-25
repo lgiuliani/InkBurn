@@ -4,6 +4,11 @@ Opens a window to consult, compare and edit the settings of every machine,
 whichever one is chosen in Machine Settings. The document is not modified.
 """
 
+if __name__ == "__main__":
+    from compiled_cache import use_compiled_cache
+
+    use_compiled_cache()
+
 from dataclasses import replace
 
 import gi

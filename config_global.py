@@ -6,6 +6,11 @@ for per-job values. Those that describe the machine are also saved in the
 material library, under its manufacturer and model.
 """
 
+if __name__ == "__main__":
+    from compiled_cache import use_compiled_cache
+
+    use_compiled_cache()
+
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Type

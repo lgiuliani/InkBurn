@@ -261,6 +261,8 @@ This format is human-readable and version-control friendly.
 ## 🛠️ Requirements
 
 - **Inkscape**: 1.4 or later
+- **Disk**: about 7 MB in `%LOCALAPPDATA%\InkBurn\cache` (`~/.cache/InkBurn` on Linux), so that
+  windows open faster from the second time. The folder can be deleted at any time
 - **Python**: 3.12 or later (bundled with Inkscape 1.4)
 - **Pillow** (optional): For raster jobs only
 

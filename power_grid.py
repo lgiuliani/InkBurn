@@ -5,6 +5,11 @@ each with its own job, and a layer of labels. The grid is then exported like
 any other drawing.
 """
 
+if __name__ == "__main__":
+    from compiled_cache import use_compiled_cache
+
+    use_compiled_cache()
+
 from argparse import ArgumentParser
 from typing import List
 
