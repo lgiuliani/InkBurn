@@ -7,7 +7,7 @@ with job management controls (add/remove/reorder/edit).
 import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, GLib, Gtk, Pango
 from typing import Dict, List, Optional
 
 from config_core.helpers import (
@@ -17,6 +17,7 @@ from config_core.helpers import (
 )
 from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
+from models.limits import job_warnings
 from models.library import MachineId
 from models.machine import MachineSettings
 from persistence.materials import load_library, save_library
@@ -41,6 +42,7 @@ class UIManager:
             elements: Mapping of layer_id → SVG element.
             settings: Machine in use.
         """
+        self._settings = settings
         self._machine = MachineId(settings.manufacturer, settings.model)
         self.layers = layers
         self.elements = elements
@@ -121,6 +123,10 @@ class UIManager:
         btn_close = Gtk.Button(label="Cancel")
         btn_save.connect("clicked", self._on_save)
         btn_close.connect("clicked", self._on_close)
+        self._warning = Gtk.Label(
+            xalign=0, wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END
+        )
+        bottom_bar.pack_start(self._warning, True, True, 0)
         bottom_bar.pack_end(btn_close, False, False, 0)
         bottom_bar.pack_end(btn_save, False, False, 0)
         right_box.pack_start(bottom_bar, False, False, 0)
@@ -255,6 +261,7 @@ class UIManager:
         self._refresh_material_bar()
         self._populate_job_list()
         self._select_job(0)
+        self._refresh_warning()
 
     def _on_job_selected(self, selection: Gtk.TreeSelection) -> None:
         """Handle job selection change."""
@@ -446,6 +453,25 @@ class UIManager:
         combo.get_child().set_text(layer.material if layer else "")
         combo.handler_unblock(self._material_handler)
 
+    def _refresh_warning(self) -> None:
+        """Tell what does not suit the machine in the selected layer."""
+        layer = self._current_layer()
+        messages = job_warnings(layer.jobs, self._settings) if layer else []
+        if layer and layer.material:
+            known = load_library().materials(self._machine)
+            if layer.material not in known:
+                messages.insert(
+                    0,
+                    f"'{layer.material}' has no settings saved for "
+                    f"{self._machine.label}",
+                )
+        text = "\n".join(messages)
+        self._warning.set_tooltip_text(text or None)
+        self._warning.set_markup(
+            f'<span foreground="#c01c28">{GLib.markup_escape_text("; ".join(messages))}'
+            "</span>"
+        )
+
     def _on_material_changed(self, combo: Gtk.ComboBoxText) -> None:
         """Remember the material, and apply it when picked from the list."""
         layer = self._current_layer()
@@ -465,6 +491,7 @@ class UIManager:
         for row, job in zip(self._job_store, layer.jobs):
             row[1] = job.get_summary()
         self._build_detail_form()
+        self._refresh_warning()
 
     def _save_material(self) -> None:
         """Save the jobs of the layer in the library.
@@ -480,6 +507,7 @@ class UIManager:
         library.store_jobs(self._machine, layer.material, jobs)
         save_library(library)
         self._refresh_material_bar()
+        self._refresh_warning()
 
     def _delete_material(self) -> None:
         """Remove the material from the library; the jobs do not change."""
@@ -600,3 +628,4 @@ class UIManager:
             return
         row = self._layer_store[self._current_layer_idx]
         row[2] = layer.get_summary()
+        self._refresh_warning()

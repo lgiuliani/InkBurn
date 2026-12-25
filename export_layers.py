@@ -33,6 +33,7 @@ from geometry.units import document_to_machine
 from models import DebugLevel
 from models.job import Job, JobType
 from models.layer import Layer
+from models.limits import job_warnings
 from models.machine import Origin
 from models.path import OptimizationMetrics, PathSegment, PathType
 from persistence.preferences import load_machine_settings
@@ -451,6 +452,12 @@ class ExportGCode(inkex.OutputExtension):
         """
         for layer, elem in layers:
             self._warn_ignored_clips(layer, elem)
+            for warning in job_warnings(layer.jobs, self._settings):
+                debug_output(
+                    self._settings,
+                    f"Layer '{layer.label}': {warning}, which is used instead.",
+                    DebugLevel.WARNING,
+                )
         phases = [_ALL_JOBS]
         if self._settings.cut_last:
             cuts = frozenset({JobType.CUT})

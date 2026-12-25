@@ -8,7 +8,6 @@ switched on once per job instead of once per shape.
 """
 
 import io
-import logging
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence, TextIO
 
@@ -26,8 +25,6 @@ from geometry.simplify import simplify_polyline
 from models.job import Job, JobType
 from models.machine import AirCommand, MachineSettings
 from models.path import Bounds, GCodeState, PathSegment, distance
-
-logger = logging.getLogger(__name__)
 
 
 def format_number(value: float, precision: int = COORD_PRECISION) -> str:
@@ -444,7 +441,6 @@ class GCodeGenerator:
         if not job.active or not segments:
             return
 
-        self._warn_if_clamped(job)
         passes = max(1, job.passes)
         self.add_comment(f"Job: {job.type.value} {job_index} (id={job.id})")
         self.set_air_assist(job.air_assist)
@@ -455,23 +451,6 @@ class GCodeGenerator:
             self._last_element_id = None
             for segment in segments:
                 self.add_segment(segment, job)
-
-    def _warn_if_clamped(self, job: Job) -> None:
-        """Log once per job when its settings exceed the machine limits.
-
-        Args:
-            job: Job about to be emitted.
-        """
-        if job.power_max > self.settings.max_power:
-            logger.warning(
-                "Job %s: power %.0f clamped to machine max_power %d",
-                job.id, job.power_max, self.settings.max_power,
-            )
-        if job.speed > self.settings.max_speed:
-            logger.warning(
-                "Job %s: feed rate %.0f clamped to machine max_speed %d",
-                job.id, job.speed, self.settings.max_speed,
-            )
 
     # ------------------------------------------------------------------
     # Output

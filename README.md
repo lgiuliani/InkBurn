@@ -170,6 +170,8 @@ saved with them in the material library, and come back when you pick that machin
   configuration per job type (the selected job, or else the first of its type). The library is
   `materials.json`, next to the extension; it starts empty because good values depend on your
   machine
+- Values above the limits of the machine are shown in red at the bottom of the window. The
+  export reports them too, and uses the limit instead
 - **Save & Close** when done
 
 ### 3. Export G-code
