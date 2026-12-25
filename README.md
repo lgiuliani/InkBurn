@@ -177,6 +177,8 @@ arcs and the start and end G-code. The window shows them in the *Machine* group;
   `materials.json`, next to the extension. It comes with settings for a Sculpfun S10 (10 W): choose
   that machine in Machine Settings to use them, and test at low power first. Other machines
   start empty, because good values depend on the machine
+- **Comment**: free note about the material on this machine (supplier, result, precautions),
+  shown when the material is chosen. *Save* keeps it, together with the jobs
 - Values above the limits of the machine are shown in red at the bottom of the window. The
   export reports them too, and uses the limit instead
 - **Save & Close** when done
@@ -206,6 +208,7 @@ Settings. The same action on the same material is grouped, so that machines can 
 - **Cells** are edited in place; an empty cell means *unknown* and leaves the job unchanged.
   Powers are also shown in percent, and in watts when the power of the laser module is known
   (an estimate, to compare lasers of different sizes). Values above the limits of the machine are in red
+- **Comment** belongs to the material on one machine: it is the same for all its actions
 - **Copy** gives a material to another machine as a starting point: powers keep the same
   percentage, and settings already there are never replaced. Test before use, because the same
   percentage does not give the same result on another laser

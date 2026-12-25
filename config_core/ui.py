@@ -425,7 +425,7 @@ class UIManager:
         """Build the material selector of the selected layer.
 
         Returns:
-            Row with the material name and its buttons.
+            Row with the material name and its buttons, above its comment.
         """
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         self._material_combo = Gtk.ComboBoxText.new_with_entry()
@@ -441,26 +441,45 @@ class UIManager:
         bar.pack_start(self._material_combo, True, True, 0)
         for label, tooltip, action in (
             ("Apply", "Reset the jobs to the material", self._apply_material),
-            ("Save", "Save the jobs as this material", self._save_material),
+            ("Save", "Save the jobs and the comment as this material", self._save_material),
             ("Delete", "Remove from the library", self._delete_material),
         ):
             button = Gtk.Button(label=label, tooltip_text=tooltip)
             button.connect("clicked", lambda _w, run=action: run())
             bar.pack_start(button, False, False, 0)
-        bar.set_sensitive(False)
-        return bar
+        self._comment = Gtk.Entry(
+            placeholder_text="Supplier, result, precautions…",
+            tooltip_text="Note about this material, kept in the library. Press Save "
+            "to keep a change; it also saves the jobs.",
+        )
+        comment_bar = Gtk.Box(spacing=4)
+        comment_bar.pack_start(Gtk.Label(label="Comment"), False, False, 0)
+        comment_bar.pack_start(self._comment, True, True, 0)
+        self._material_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=4, sensitive=False
+        )
+        self._material_box.pack_start(bar, False, False, 0)
+        self._material_box.pack_start(comment_bar, False, False, 0)
+        return self._material_box
+
+    def _show_comment(self) -> None:
+        """Show the comment of the material of the selected layer."""
+        layer = self._current_layer()
+        name = layer.material if layer else ""
+        self._comment.set_text(self._library.comment(self._machine, name))
 
     def _refresh_material_bar(self) -> None:
         """Show the library and the material of the selected layer."""
         layer = self._current_layer()
         combo = self._material_combo
-        combo.get_parent().set_sensitive(layer is not None)
+        self._material_box.set_sensitive(layer is not None)
         combo.handler_block(self._material_handler)
         combo.remove_all()
         for name in self._library.materials(self._machine):
             combo.append_text(name)
         combo.get_child().set_text(layer.material if layer else "")
         combo.handler_unblock(self._material_handler)
+        self._show_comment()
 
     def _refresh_warning(self) -> None:
         """Tell what does not suit the machine in the selected layer."""
@@ -487,6 +506,7 @@ class UIManager:
         if layer is None:
             return
         layer.material = (combo.get_active_text() or "").strip()
+        self._show_comment()
         if combo.get_active() >= 0:
             self._apply_material()
         self._update_layer_summary()
@@ -503,7 +523,7 @@ class UIManager:
         self._refresh_warning()
 
     def _save_material(self) -> None:
-        """Save the jobs of the layer in the library.
+        """Save the jobs of the layer and the comment in the library.
 
         When several jobs have the same type, the selected one is used.
         """
@@ -514,6 +534,9 @@ class UIManager:
         jobs = [selected, *layer.jobs] if selected else layer.jobs
         self._library = load_library()
         self._library.store_jobs(self._machine, layer.material, jobs)
+        self._library.set_comment(
+            self._machine, layer.material, self._comment.get_text()
+        )
         save_library(self._library)
         self._refresh_material_bar()
         self._refresh_warning()

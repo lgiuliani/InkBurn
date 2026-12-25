@@ -39,6 +39,13 @@ class EntryKey(NamedTuple):
     job_type: JobType
 
 
+class MaterialKey(NamedTuple):
+    """A material on one machine, whatever the action."""
+
+    machine: MachineId
+    material: str
+
+
 _MODE_SPEC = JobParamSpec(
     "laser_mode", "Laser mode", str, 0, 0, 0,
     options=tuple((mode.value, mode.value) for mode in LaserMode),
@@ -159,10 +166,12 @@ class Library:
     Attributes:
         machines: Known characteristics of each machine.
         entries: Values of each configuration.
+        comments: Free text about a material, when there is one.
     """
 
     machines: Dict[MachineId, Values] = field(default_factory=dict)
     entries: Dict[EntryKey, Values] = field(default_factory=dict)
+    comments: Dict[MaterialKey, str] = field(default_factory=dict)
 
     def find_machine(self, manufacturer: str, model: str) -> MachineId:
         """Find a machine whatever the case of its name.
@@ -203,6 +212,32 @@ class Library:
         self.machines.setdefault(key.machine, {})
         self.entries[key] = values
 
+    def comment(self, machine: MachineId, material: str) -> str:
+        """Read the comment of a material.
+
+        Args:
+            machine: Machine.
+            material: Name of the material.
+
+        Returns:
+            Comment, empty when there is none.
+        """
+        return self.comments.get(MaterialKey(machine, material), "")
+
+    def set_comment(self, machine: MachineId, material: str, text: str) -> None:
+        """Change the comment of a material; nothing is kept for an unknown one.
+
+        Args:
+            machine: Machine.
+            material: Name of the material.
+            text: New comment, empty to remove it.
+        """
+        key, text = MaterialKey(machine, material), text.strip()
+        if text and material in self.materials(machine):
+            self.comments[key] = text
+        else:
+            self.comments.pop(key, None)
+
     def store_jobs(self, machine: MachineId, material: str, jobs: List[Job]) -> None:
         """Save the jobs of a layer as one material.
 
@@ -242,6 +277,17 @@ class Library:
         for key in list(self.entries):
             if (key.machine, key.material) == (machine, material):
                 del self.entries[key]
+        self.comments.pop(MaterialKey(machine, material), None)
+
+    def remove_entry(self, key: EntryKey) -> None:
+        """Remove one configuration, and the comment with the last one.
+
+        Args:
+            key: Configuration to remove.
+        """
+        del self.entries[key]
+        if key.material not in self.materials(key.machine):
+            self.comments.pop(MaterialKey(key.machine, key.material), None)
 
     def set_machine(self, machine: MachineId, values: Values) -> None:
         """Record a machine, and give it the materials that had none.
@@ -256,7 +302,18 @@ class Library:
             target = key._replace(machine=machine)
             if target not in self.entries:
                 self.entries[target] = self.entries.pop(key)
-        if not self.materials(nobody):
+                comment = self.comments.get(MaterialKey(nobody, key.material))
+                if comment:
+                    self.comments.setdefault(
+                        MaterialKey(machine, key.material), comment
+                    )
+        left = self.materials(nobody)
+        self.comments = {
+            key: text
+            for key, text in self.comments.items()
+            if key.machine != nobody or key.material in left
+        }
+        if not left:
             self.machines.pop(nobody, None)
 
     def remove_machine(self, machine: MachineId) -> None:
@@ -290,6 +347,10 @@ class Library:
             key._replace(machine=new) if key.machine == old else key: values
             for key, values in self.entries.items()
         }
+        self.comments = {
+            key._replace(machine=new) if key.machine == old else key: text
+            for key, text in self.comments.items()
+        }
         return True
 
     def rename_material(self, machine: MachineId, old: str, new: str) -> bool:
@@ -311,13 +372,15 @@ class Library:
             else key: values
             for key, values in self.entries.items()
         }
+        comment = self.comments.pop(MaterialKey(machine, old), "")
+        self.set_comment(machine, new, comment)
         return True
 
     def copy_material(self, source: MachineId, material: str, target: MachineId) -> int:
         """Copy a material to another machine, as a starting point for tests.
 
         Powers keep the same percentage when both machines have a known
-        maximum. Configurations of the target are never replaced.
+        maximum. Configurations and comment of the target are never replaced.
 
         Args:
             source: Machine to copy from.
@@ -343,6 +406,8 @@ class Library:
             }
             self.put(key, {**values, **powers})
             copied += 1
+        if not self.comment(target, material):
+            self.set_comment(target, material, self.comment(source, material))
         return copied
 
 

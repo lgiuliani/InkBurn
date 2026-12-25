@@ -8,13 +8,14 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
-from config_core.value_table import Row, ValueTable
+from config_core.value_table import Row, Title, ValueTable
 from models.job import JobParamSpec, JobType
 from models.library import MACHINE_SPECS, MATERIAL_SPECS, EntryKey, Library, MachineId
 from models.limits import exceeded_limits
 
 _ALL = "All"
 _SIZE = (1760, 760)
+_COMMENT_COLUMN = 3
 
 
 def _field_columns() -> List[JobParamSpec]:
@@ -67,14 +68,19 @@ class LibraryWindow:
             min(_SIZE[0], area.width - 40), min(_SIZE[1], area.height - 80)
         )
         self._materials: ValueTable[EntryKey] = ValueTable(
-            (("Material", True), ("Action", False), ("Machine", False)),
+            (
+                Title("Material", editable=True),
+                Title("Action"),
+                Title("Machine"),
+                Title("Comment", editable=True, width=28),
+            ),
             _field_columns(),
             self._set_value,
-            self._rename_material,
+            self._edit_title,
             self._tell,
         )
         self._machines: ValueTable[MachineId] = ValueTable(
-            (("Manufacturer", True), ("Model", True)),
+            (Title("Manufacturer", editable=True), Title("Model", editable=True)),
             MACHINE_SPECS,
             self._set_characteristic,
             self._rename_machine,
@@ -270,7 +276,12 @@ class LibraryWindow:
                 notes[name] = f" ({share:.0%}{watts})".replace("%", " %")
         return Row(
             key,
-            (key.material, key.job_type.value.capitalize(), key.machine.label),
+            (
+                key.material,
+                key.job_type.value.capitalize(),
+                key.machine.label,
+                self.library.comment(key.machine, key.material),
+            ),
             {spec.name: spec for spec in MATERIAL_SPECS[key.job_type]},
             values,
             exceeded_limits(values, machine),
@@ -299,7 +310,15 @@ class LibraryWindow:
             self.library.machines[key][name] = value
         self._refresh(machine=key)
 
-    def _rename_material(self, key: EntryKey, _column: int, name: str) -> None:
+    def _edit_title(self, key: EntryKey, column: int, text: str) -> None:
+        """Change the comment or the name of a material on its machine."""
+        if column == _COMMENT_COLUMN:
+            self.library.set_comment(key.machine, key.material, text)
+            self._refresh(entry=key)
+        else:
+            self._rename_material(key, text)
+
+    def _rename_material(self, key: EntryKey, name: str) -> None:
         """Rename a material for all the actions of its machine."""
         if name == key.material:
             return
@@ -342,7 +361,7 @@ class LibraryWindow:
         """Remove the selected configuration."""
         key = self._materials.selected
         if key is not None:
-            del self.library.entries[key]
+            self.library.remove_entry(key)
             self._refresh()
 
     def _copy_material(self) -> None:

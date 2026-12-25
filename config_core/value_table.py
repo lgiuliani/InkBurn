@@ -1,18 +1,43 @@
 """Editable table whose cells follow the fields of a data model."""
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Generic, List, Optional, Sequence, Tuple, TypeVar
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generic,
+    List,
+    NamedTuple,
+    Optional,
+    Sequence,
+    TypeVar,
+)
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from models.job import JobParamSpec
 from models.library import Values, format_value, parse_value
 
 Key = TypeVar("Key")
 _WARNING_COLOR = "#c01c28"
+
+
+class Title(NamedTuple):
+    """One of the first columns.
+
+    Attributes:
+        name: Header.
+        editable: Whether the user can type in the column.
+        width: Width in characters for long texts, which are then shortened;
+            0 to follow the content.
+    """
+
+    name: str
+    editable: bool = False
+    width: int = 0
 
 
 @dataclass(slots=True)
@@ -46,7 +71,7 @@ class ValueTable(Generic[Key]):
 
     def __init__(
         self,
-        titles: Sequence[Tuple[str, bool]],
+        titles: Sequence[Title],
         fields: Sequence[JobParamSpec],
         on_value: Callable[[Key, str, Any], None],
         on_title: Callable[[Key, int, str], None],
@@ -55,7 +80,7 @@ class ValueTable(Generic[Key]):
         """Build an empty table.
 
         Args:
-            titles: Header of the first columns, and whether they are editable.
+            titles: First columns.
             fields: Field of each other column.
             on_value: Called with the row key, the field and its new value.
             on_title: Called with the row key, the column and its new text.
@@ -68,8 +93,8 @@ class ValueTable(Generic[Key]):
         self._view = Gtk.TreeView(
             model=self._store, enable_grid_lines=Gtk.TreeViewGridLines.BOTH
         )
-        for column, (title, editable) in enumerate(titles):
-            self._add_title_column(column, title, editable)
+        for column, title in enumerate(titles):
+            self._add_title_column(column, title)
         for spec in fields:
             self._add_value_column(spec)
         self.widget = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
@@ -95,16 +120,19 @@ class ValueTable(Generic[Key]):
             if row.key == selected:
                 self._view.get_selection().select_path(Gtk.TreePath(index))
 
-    def _add_title_column(self, column: int, title: str, editable: bool) -> None:
+    def _add_title_column(self, column: int, title: Title) -> None:
         """Add a column of names."""
-        renderer = Gtk.CellRendererText(editable=editable)
+        renderer = Gtk.CellRendererText(editable=title.editable)
+        if title.width:
+            renderer.set_property("width-chars", title.width)
+            renderer.set_property("ellipsize", Pango.EllipsizeMode.END)
         renderer.connect(
             "edited",
             lambda _r, path, text: self._on_title(
                 self.rows[int(path)].key, column, text.strip()
             ),
         )
-        view_column = Gtk.TreeViewColumn(title, renderer)
+        view_column = Gtk.TreeViewColumn(title.name, renderer)
         view_column.set_resizable(True)
         view_column.set_cell_data_func(
             renderer,

@@ -75,6 +75,7 @@ def load_library(path: Optional[Path] = None) -> Library:
                     EntryKey(machine, material["name"], job_type),
                     _known(job_type, settings),
                 )
+            library.set_comment(machine, material["name"], material.get("comment", ""))
     return library
 
 
@@ -93,6 +94,7 @@ def save_library(library: Library, path: Optional[Path] = None) -> None:
             "materials": [
                 {
                     "name": material,
+                    **({"comment": comment} if comment else {}),
                     "jobs": {
                         job_type.value: library.entries[key]
                         for job_type in JobType
@@ -101,6 +103,7 @@ def save_library(library: Library, path: Optional[Path] = None) -> None:
                     },
                 }
                 for material in library.materials(machine)
+                for comment in (library.comment(machine, material),)
             ],
         }
         for machine, values in sorted(library.machines.items())

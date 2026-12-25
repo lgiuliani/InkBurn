@@ -5,9 +5,11 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from pathlib import Path
+
 import pytest
 
-from models.job import JobType
+from models.job import Job, JobType
 from models.library import (
     MACHINE_SPECS,
     MATERIAL_SPECS,
@@ -17,6 +19,7 @@ from models.library import (
     format_value,
     parse_value,
 )
+from persistence.materials import load_library, save_library
 
 A = MachineId("Maker", "A")
 B = MachineId("Maker", "B")
@@ -107,3 +110,43 @@ def test_refused_values(name: str, text: str) -> None:
     """Impossible values are not stored."""
     with pytest.raises(ValueError):
         parse_value(FIELDS[name], text)
+
+
+def test_comment_follows_its_material(tmp_path: Path) -> None:
+    """It is saved, renamed, copied and removed with the material."""
+    library = _library()
+    source, other = list(library.machines)[:2]
+    name = library.materials(source)[0]
+    library.set_comment(source, name, "  Fumée épaisse ")
+    library.set_comment(source, "unknown", "lost")
+    path = tmp_path / "materials.json"
+    save_library(library, path)
+    library = load_library(path)
+    assert library.comments == {(source, name): "Fumée épaisse"}
+
+    library.copy_material(source, name, other)
+    assert library.comment(other, name) == "Fumée épaisse"
+    library.set_comment(other, name, "Mine")
+    library.copy_material(source, name, other)
+    assert library.comment(other, name) == "Mine"
+
+    renamed = MachineId("New", "Name")
+    assert library.rename_material(source, name, "Renamed")
+    assert library.rename_machine(source, renamed)
+    assert library.comment(renamed, "Renamed") == "Fumée épaisse"
+    for key in [k for k in library.entries if k.machine == renamed]:
+        if key.material == "Renamed":
+            assert library.comment(renamed, "Renamed")
+            library.remove_entry(key)
+    library.remove_machine(other)
+    assert not library.comments
+
+
+def test_comment_joins_the_chosen_machine() -> None:
+    """Materials without a machine keep their comment when they get one."""
+    library = Library()
+    nobody, machine = MachineId(), MachineId("Maker", "A")
+    library.store_jobs(nobody, "m", [Job.create_default(JobType.CUT)])
+    library.set_comment(nobody, "m", "note")
+    library.set_machine(machine, {})
+    assert library.comments == {(machine, "m"): "note"}

@@ -104,3 +104,12 @@ def test_save_and_cancel(editor: LibraryWindow) -> None:
     editor = LibraryWindow(editor.library)
     press(editor.window, "Save & Close")
     assert editor.saved
+
+
+def test_comment_column(editor: LibraryWindow) -> None:
+    """A comment typed on one action shows on all those of the material."""
+    editor._edit_title(_CUT_A, 3, "Smells")
+    assert editor.library.comment(_A, "Plywood") == "Smells"
+    assert {row.titles[3] for row in editor._materials.rows} == {"Smells"}
+    editor._edit_title(_CUT_A, 0, "Birch")
+    assert editor.library.comment(_A, "Birch") == "Smells"

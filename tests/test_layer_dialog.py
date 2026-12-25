@@ -123,3 +123,15 @@ def test_save_and_close(dialog: ui.UIManager) -> None:
     """The save button asks for the layers to be written."""
     dialog_tools.press(dialog.window, "Save & Close")
     assert dialog.saved
+
+
+def test_comment_is_shown_and_saved_with_the_material(dialog: ui.UIManager) -> None:
+    """It follows the chosen material, and is empty for a new one."""
+    assert dialog._comment.get_text() == ""
+    dialog._comment.set_text("Two passes at most")
+    dialog._save_material()
+    assert materials.load_library().comment(_MACHINE, "Plywood") == "Two passes at most"
+    dialog._material_combo.get_child().set_text("New")
+    assert dialog._comment.get_text() == ""
+    dialog._material_combo.set_active(0)
+    assert dialog._comment.get_text() == "Two passes at most"
