@@ -15,6 +15,9 @@ from models.machine import (
 Values = Dict[str, Any]
 """JSON-ready values by field name."""
 
+_LINE_SEPARATOR = " | "
+"""Shown between the lines of a G-code block in a table cell."""
+
 
 class MachineId(NamedTuple):
     """Name of a machine; both parts are empty when none was chosen."""
@@ -60,6 +63,7 @@ MATERIAL_SPECS: Dict[JobType, Tuple[JobParamSpec, ...]] = {
 """Job fields that depend on the material. The others belong to the drawing."""
 
 MACHINE_SPECS: Tuple[JobParamSpec, ...] = (
+    JobParamSpec("module_power", "Module (W)", float, 0, 1000, 0.5),
     JobParamSpec("max_power", "Max power (S)", int, 1, 65535, 1),
     JobParamSpec("max_speed", "Max feed rate (mm/min)", int, 1, 50000, 1),
     JobParamSpec("travel_speed", "Travel speed (mm/min)", int, 100, 50000, 1),
@@ -73,6 +77,9 @@ MACHINE_SPECS: Tuple[JobParamSpec, ...] = (
         options=tuple((command.value, command.value) for command in AirCommand),
     ),
     JobParamSpec("scan_offsets", "Scan offsets", str, 0, 0, 0),
+    JobParamSpec("arcs", "Arcs", bool, 0, 1, 1),
+    JobParamSpec("start_gcode", "Start G-code", str, 0, 0, 0),
+    JobParamSpec("end_gcode", "End G-code", str, 0, 0, 0),
 )
 """Machine settings that describe the machine, not the way of working."""
 
@@ -354,7 +361,9 @@ def format_value(spec: JobParamSpec, value: Any) -> str:
         return dict(spec.options)[value]
     if spec.value_type is bool:
         return "yes" if value else "no"
-    return value if spec.value_type is str else f"{value:g}"
+    if spec.value_type is str:
+        return _LINE_SEPARATOR.join(value.splitlines())
+    return f"{value:g}"
 
 
 def parse_value(spec: JobParamSpec, text: str) -> Any:
@@ -378,8 +387,9 @@ def parse_value(spec: JobParamSpec, text: str) -> Any:
     if spec.value_type is bool:
         return text == "yes"
     if spec.value_type is str:
-        # The only free text of a machine is its table of scan offsets.
-        return format_scan_offsets(parse_scan_offsets(text))
+        if spec.name == "scan_offsets":
+            return format_scan_offsets(parse_scan_offsets(text))
+        return "\n".join(line.strip() for line in text.split(_LINE_SEPARATOR.strip()))
     number = float(text.replace(",", "."))
     if not spec.min_v <= number <= spec.max_v:
         raise ValueError(f"expected {spec.min_v:g} to {spec.max_v:g}")

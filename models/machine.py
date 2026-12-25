@@ -102,6 +102,7 @@ class MachineSettings:
         debug_level: Logging verbosity.
         path_optimization: Enable nearest-neighbor path reordering.
         direction_optimization: Enable path direction reversal.
+        module_power: Optical power of the laser module in W, 0 if unknown.
         manufacturer: Maker of the machine, to find it in the material library.
         model: Model of the machine.
         autolaunch: Auto-open generated file after export.
@@ -127,6 +128,7 @@ class MachineSettings:
     debug_level: DebugLevel = DebugLevel.WARNING
     path_optimization: bool = True
     direction_optimization: bool = True
+    module_power: float = 0.0
     manufacturer: str = ""
     model: str = ""
     autolaunch: bool = False

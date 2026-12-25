@@ -14,7 +14,7 @@ from models.library import MACHINE_SPECS, MATERIAL_SPECS, EntryKey, Library, Mac
 from models.limits import exceeded_limits
 
 _ALL = "All"
-_SIZE = (1680, 760)
+_SIZE = (1760, 760)
 
 
 def _field_columns() -> List[JobParamSpec]:
@@ -250,7 +250,7 @@ class LibraryWindow:
         self._materials.show([self._material_row(key) for key in keys], selected)
 
     def _material_row(self, key: EntryKey) -> Row[EntryKey]:
-        """Describe a configuration, with powers also in percent.
+        """Describe a configuration, with powers also in percent and in watts.
 
         Args:
             key: Configuration.
@@ -261,11 +261,13 @@ class LibraryWindow:
         values = self.library.entries[key]
         machine = self.library.machines[key.machine]
         maximum = machine.get("max_power")
-        notes = {
-            name: f" ({100 * values[name] / maximum:.0f} %)"
-            for name in ("power_max", "power_min")
-            if maximum and name in values
-        }
+        module = machine.get("module_power")
+        notes = {}
+        for name in ("power_max", "power_min"):
+            if maximum and name in values:
+                share = values[name] / maximum
+                watts = f", {share * module:.1f} W" if module else ""
+                notes[name] = f" ({share:.0%}{watts})".replace("%", " %")
         return Row(
             key,
             (key.material, key.job_type.value.capitalize(), key.machine.label),

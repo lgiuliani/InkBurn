@@ -91,7 +91,7 @@
 ### Machine Settings
 - Global power/speed limits with automatic clamping
 - Configurable travel speed, resolution, and kerf width
-- **Air assist command**: `M7` (default, used by the Sculpfun S10 air relay), `M8`, or
+- **Air assist command**: `M7` (default), `M8`, or
   `None` to never emit an air command (`M9` included). Applies to jobs with "Air assist"
   checked. Settings files saved by older versions have no such entry and use `M7`; choose
   `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
@@ -151,7 +151,9 @@
 Set your laser's maximum power, speed, and other global parameters. These settings apply to all documents and provide safety limits.
 
 Choose or type the **manufacturer** and the **model**: the characteristics of the machine are
-saved with them in the material library, and come back when you pick that machine again.
+saved with them in the material library, and come back when you pick that machine again. They
+include the optical power of the laser module, the limits, the work area, the air command, the
+arcs and the start and end G-code.
 
 ### 2. Configure Layer Jobs
 `Extensions > Ink/Burn > Configure Layer & Job`
@@ -202,7 +204,8 @@ Shows the settings of every machine in one table, whichever machine is chosen in
 Settings. The same action on the same material is grouped, so that machines can be compared.
 
 - **Cells** are edited in place; an empty cell means *unknown* and leaves the job unchanged.
-  Powers are also shown in percent, and values above the limits of the machine are in red
+  Powers are also shown in percent, and in watts when the power of the laser module is known
+  (an estimate, to compare lasers of different sizes). Values above the limits of the machine are in red
 - **Copy** gives a material to another machine as a starting point: powers keep the same
   percentage, and settings already there are never replaced. Test before use, because the same
   percentage does not give the same result on another laser

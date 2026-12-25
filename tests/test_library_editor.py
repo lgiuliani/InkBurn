@@ -89,6 +89,7 @@ def test_remove_machine() -> None:
         ("scan_offsets", "6000:0,1;3000:0.05", "3000:0.05; 6000:0.1"),
         ("dither", "Black and white, no dots", "threshold"),
         ("gamma", " ", None),
+        ("start_gcode", "G4 P1 | ; pause", "G4 P1\n; pause"),
     ],
 )
 def test_parse(name: str, text: str, value: object) -> None:

@@ -126,6 +126,18 @@ def test_machine_characteristics() -> None:
     assert result.cut_last is True
 
 
+def test_machine_brings_its_gcode_arcs_and_module() -> None:
+    """Nothing of the previous machine stays when another one is loaded."""
+    values = machine_values(
+        MachineSettings(module_power=10.0, arcs=True, start_gcode="G4 P1\nG0 X5")
+    )
+    loaded = with_machine_values(MachineSettings(), values)
+    assert (loaded.module_power, loaded.arcs) == (10, True)
+    assert loaded.start_gcode == "G4 P1\nG0 X5"
+    other = with_machine_values(loaded, machine_values(MachineSettings()))
+    assert (other.arcs, other.start_gcode) == (False, "")
+
+
 def test_machine_names_ignore_case() -> None:
     """Typing the name differently does not create a second machine."""
     library = Library(machines={S10: {}})
@@ -137,8 +149,11 @@ def test_machine_is_saved_in_the_settings(tmp_path: Path) -> None:
     """Older settings have no machine."""
     path = str(tmp_path / "inkburn.ini")
     assert load_machine_settings(path).model == ""
-    save_machine_settings(MachineSettings(manufacturer="Sculpfun", model="S10"), path)
+    save_machine_settings(
+        MachineSettings(manufacturer="Sculpfun", model="S10", module_power=10.0), path
+    )
     loaded = load_machine_settings(path)
+    assert loaded.module_power == 10
     assert (loaded.manufacturer, loaded.model) == S10
 
 

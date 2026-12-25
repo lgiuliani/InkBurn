@@ -26,7 +26,7 @@ from persistence.materials import load_library, save_library
 from persistence.preferences import load_machine_settings, save_machine_settings
 
 _AIR_LABELS = {
-    AirCommand.M7: "M7 (Sculpfun S10)",
+    AirCommand.M7: "M7",
     AirCommand.M8: "M8",
     AirCommand.NONE: "None",
 }
@@ -37,6 +37,7 @@ _ORIGIN_LABELS = {
     Origin.DRAWING_CENTER: "Drawing, center",
 }
 _MOTION_ROWS = (
+    ("module_power", "Laser module: optical power (W, 0 = unknown)", 1000, 0.5),
     ("acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)", 50000, 10),
     ("work_width", "Work area width (mm, 0 = unknown)", 5000, 10),
     ("work_height", "Work area height (mm, 0 = unknown)", 5000, 10),
@@ -266,7 +267,10 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             chk_laser_mode.set_active(machine.laser_mode)
             combo_air.set_active_id(machine.air_command.value)
             entry_offsets.set_text(format_scan_offsets(machine.scan_offsets))
-            for name in ("acceleration", "work_width", "work_height"):
+            chk_arcs.set_active(machine.arcs)
+            start_gcode.set_text(machine.start_gcode)
+            end_gcode.set_text(machine.end_gcode)
+            for name in ("module_power", "acceleration", "work_width", "work_height"):
                 motion_spins[name].set_value(getattr(machine, name))
 
         list_models(None)
@@ -325,9 +329,6 @@ class GlobalOptionsDialog(inkex.EffectExtension):
             chk_path_opt.set_active(defaults.path_optimization)
             chk_dir_opt.set_active(defaults.direction_optimization)
             chk_autolaunch.set_active(defaults.autolaunch)
-            chk_arcs.set_active(defaults.arcs)
-            start_gcode.set_text(defaults.start_gcode)
-            end_gcode.set_text(defaults.end_gcode)
             combo_debug.set_active_id(defaults.debug_level.value)
 
         btn_save.connect("clicked", on_save)
