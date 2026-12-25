@@ -3,6 +3,7 @@
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 pytest.importorskip("gi")
 
 import config_core.ui as ui
+import dialog_tools
 import persistence.materials as materials
 from models.job import Job, JobType
 from models.layer import Layer
@@ -94,3 +96,30 @@ def test_deleted_material_is_gone(dialog: ui.UIManager) -> None:
     dialog._delete_material()
     assert "Plywood" not in materials.load_library().materials(_MACHINE)
     assert len(dialog._material_combo.get_model()) == 0
+
+
+@pytest.mark.parametrize("position", range(len(JobType)))
+def test_every_parameter_is_visible_and_explained(
+    dialog: ui.UIManager, position: int
+) -> None:
+    """No job type needs scrolling, and each row has a tooltip."""
+    dialog_tools.show(dialog.window)
+    dialog._job_tv.get_selection().select_path(position)
+    dialog_tools.show(dialog.window)
+    assert all(row.get_tooltip_text() for row in dialog._detail_grid.get_children())
+    area = ui.Gdk.Display.get_default().get_monitor(0).get_workarea()
+    if area.width > ui._WINDOW_SIZE[0] and area.height > ui._WINDOW_SIZE[1] + 80:
+        assert dialog_tools.hidden_height(dialog.window) == 0
+    dialog.window.destroy()
+
+
+def test_cancel_does_not_save(dialog: ui.UIManager) -> None:
+    """Only the save button asks for the layers to be written."""
+    dialog_tools.press(dialog.window, "Cancel")
+    assert not getattr(dialog, "saved", False)
+
+
+def test_save_and_close(dialog: ui.UIManager) -> None:
+    """The save button asks for the layers to be written."""
+    dialog_tools.press(dialog.window, "Save & Close")
+    assert dialog.saved

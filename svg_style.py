@@ -9,6 +9,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 
 import inkex
+from inkex.colors import ColorError
 from inkex.transforms import Transform, Vector2d
 from lxml import etree
 
@@ -72,7 +73,8 @@ def _is_transparent_paint(value: str) -> bool:
     if normalized in {"none", "transparent"}:
         return True
     if normalized.startswith("#") and len(normalized) in {5, 9}:
-        return normalized[-2:] == "00"
+        alpha = normalized[4:] if len(normalized) == 5 else normalized[7:]
+        return not alpha.strip("0")
     if normalized.startswith(
         ("rgb(", "rgba(", "hsl(", "hsla(")
     ) and normalized.endswith(")"):
@@ -211,69 +213,17 @@ def _parse_hex_color(value: str) -> Optional[RGBColor]:
         return None
 
 
-def _coerce_inkex_color_channel(value: object) -> Optional[float]:
-    """Coerce a channel from inkex's color objects into 0..255."""
+def _parse_named_color(value: str) -> Optional[RGBColor]:
+    """Let inkex read a color name.
+
+    It is not used for the other notations: inkex 1.4 converts ``hsl()``
+    wrongly and refuses the CSS 4 syntax.
+    """
     try:
-        channel = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+        red, green, blue = inkex.Color(value).to_rgb()
+    except ColorError:
         return None
-
-    if 0.0 <= channel <= 1.0:
-        return channel * 255.0
-    return _clamp_color_channel(channel)
-
-
-def _parse_inkex_color(value: str) -> Optional[RGBColor]:
-    """Let Inkscape parse CSS colors such as named colors."""
-    try:
-        color = inkex.Color(value)
-    except Exception:
-        return None
-
-    for method_name in ("to_rgb", "to_rgba"):
-        method = getattr(color, method_name, None)
-        if method is None:
-            continue
-        try:
-            converted = method()
-        except Exception:
-            continue
-        rgb = _coerce_inkex_color(converted)
-        if rgb is not None:
-            return rgb
-
-    return _coerce_inkex_color(color)
-
-
-def _coerce_inkex_color(color: object) -> Optional[RGBColor]:
-    """Extract RGB channels from several possible inkex color shapes."""
-    if isinstance(color, str):
-        return _parse_hex_color(color) if color.startswith("#") else None
-
-    channels: List[float] = []
-    try:
-        values = list(color)  # type: ignore[arg-type]
-    except TypeError:
-        values = []
-
-    if len(values) >= 3:
-        for value in values[:3]:
-            channel = _coerce_inkex_color_channel(value)
-            if channel is None:
-                return None
-            channels.append(channel)
-        return channels[0], channels[1], channels[2]
-
-    attrs = ("red", "green", "blue")
-    if all(hasattr(color, attr) for attr in attrs):
-        for attr in attrs:
-            channel = _coerce_inkex_color_channel(getattr(color, attr))
-            if channel is None:
-                return None
-            channels.append(channel)
-        return channels[0], channels[1], channels[2]
-
-    return None
+    return float(red), float(green), float(blue)
 
 
 def _parse_css_color(value: str) -> Optional[RGBColor]:
@@ -287,10 +237,7 @@ def _parse_css_color(value: str) -> Optional[RGBColor]:
         return _parse_hsl_function(normalized)
     if normalized in {"none", "transparent"}:
         return None
-    parsed = _parse_inkex_color(normalized)
-    if parsed is not None:
-        return parsed
-    return None
+    return _parse_named_color(normalized)
 
 
 def _paint_fallback(value: str) -> Optional[str]:

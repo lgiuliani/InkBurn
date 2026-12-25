@@ -1,0 +1,137 @@
+"""Tests for Machine Settings. They need GTK: run them with Inkscape's Python."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from dataclasses import fields, replace
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("gi")
+
+import config_global as dialog
+import persistence.materials as materials
+import persistence.preferences as preferences
+from dialog_tools import hidden_height, press, show
+from models.library import MACHINE_SPECS, MachineId
+from models.machine import AirCommand, DebugLevel, MachineSettings, Origin
+
+_CUSTOM = MachineSettings(
+    manufacturer="Maker",
+    model="A",
+    max_power=900,
+    max_speed=5000,
+    travel_speed=5500,
+    resolution=0.05,
+    kerf_width=0.18,
+    laser_mode=False,
+    air_command=AirCommand.M8,
+    acceleration=800.0,
+    work_width=410.0,
+    work_height=400.0,
+    rapid_gap=7.0,
+    scan_offsets=((3000.0, 0.05),),
+    origin=Origin.PAGE_CENTER,
+    cut_last=True,
+    debug_level=DebugLevel.INFO,
+    path_optimization=False,
+    direction_optimization=False,
+    module_power=10.0,
+    autolaunch=True,
+    arcs=True,
+    start_gcode="G4 P1\n; a",
+    end_gcode="G0 X1",
+)
+"""Settings that all differ from the defaults."""
+
+
+@pytest.fixture(autouse=True)
+def isolated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep the files of the user out of the tests."""
+    monkeypatch.setattr(materials, "_LIBRARY_PATH", tmp_path / "materials.json")
+    monkeypatch.setattr(preferences, "_INI_PATH", str(tmp_path / "inkburn.ini"))
+    preferences.save_machine_settings(_CUSTOM)
+
+
+def _open() -> dialog.SettingsWindow:
+    """Open the window on the saved files."""
+    return dialog.SettingsWindow(
+        preferences.load_machine_settings(), materials.load_library()
+    )
+
+
+def _name(window: dialog.SettingsWindow, maker: str, model: str) -> None:
+    """Type the name of a machine."""
+    window._maker.get_child().set_text(maker)
+    window._model.get_child().set_text(model)
+
+
+def test_groups_match_what_the_library_keeps() -> None:
+    """The Machine group holds exactly what is saved with the machine."""
+    machine = {f.name for f in (*dialog._MACHINE_LEFT, *dialog._MACHINE_RIGHT)}
+    others = {f.name for f in (*dialog._PREFERENCES_LEFT, *dialog._PREFERENCES_RIGHT)}
+    assert machine == {spec.name for spec in MACHINE_SPECS}
+    assert machine | others | {"manufacturer", "model"} == {
+        f.name for f in fields(MachineSettings)
+    }
+    assert set(dialog._TOOLTIPS) == machine | others
+
+
+def test_settings_survive_a_round_trip() -> None:
+    """Saving without a change keeps every value, and registers the machine."""
+    press(_open().window, "Save")
+    assert preferences.load_machine_settings() == _CUSTOM
+    assert MachineId("Maker", "A") in materials.load_library().machines
+
+
+def test_picking_a_machine_loads_it_and_keeps_preferences() -> None:
+    """Characteristics follow the machine; preferences do not."""
+    press(_open().window, "Save")
+    window = _open()
+    _name(window, "Maker", "B")
+    window._widgets["max_power"].set_value(255)
+    window._widgets["cut_last"].set_active(False)
+    press(window.window, "Save")
+    assert preferences.load_machine_settings().max_power == 255
+
+    window = _open()
+    assert [row[0] for row in window._model.get_model()] == ["A", "B"]
+    window._model.set_active(0)
+    press(window.window, "Save")
+    assert preferences.load_machine_settings() == replace(_CUSTOM, cut_last=False)
+
+
+def test_bad_scan_offsets_are_refused() -> None:
+    """The window stays open and nothing is saved."""
+    window = _open()
+    window._widgets["scan_offsets"].set_text("3000")
+    window._widgets["max_power"].set_value(1)
+    show(window.window)
+    press(window.window, "Save")
+    assert window.window.get_visible()
+    press(window.window, "Cancel")
+    assert preferences.load_machine_settings() == _CUSTOM
+
+
+def test_reset_keeps_the_machine_name() -> None:
+    """Defaults replace every value but the name."""
+    window = _open()
+    press(window.window, "Reset Defaults")
+    press(window.window, "Save")
+    assert preferences.load_machine_settings() == replace(
+        MachineSettings(), manufacturer="Maker", model="A"
+    )
+
+
+def test_everything_is_visible() -> None:
+    """The window opens at the size of its content."""
+    window = _open().window
+    show(window)
+    area = dialog.Gdk.Display.get_default().get_monitor(0).get_workarea()
+    if area.height > 900 and area.width > 1400:
+        assert hidden_height(window) == 0
+    window.destroy()
