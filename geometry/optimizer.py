@@ -1,16 +1,16 @@
 """Path optimization algorithms for reducing travel distance.
 
-Uses a greedy nearest-neighbour heuristic (vectorised with numpy) to
-reorder path segments, optionally reverses open paths and re-seats closed
-loops on the vertex nearest to the laser head.
+Uses a greedy nearest-neighbour heuristic to reorder path segments,
+optionally reverses open paths and re-seats closed loops on the vertex nearest
+to the laser head.
 """
 
 import logging
 from typing import List, Optional, Tuple
 
-import numpy as np
 from inkex.transforms import Vector2d
 
+from geometry.nearest import NearestPoints
 from models.path import OptimizationMetrics, PathSegment, PathType, distance
 
 logger = logging.getLogger(__name__)
@@ -88,38 +88,44 @@ class PathOptimizer:
             segments, self.start_position
         )
 
-        starts = np.array([(s.start_point.x, s.start_point.y) for s in segments])
-        ends = np.array([(s.end_point.x, s.end_point.y) for s in segments])
-        reversible = np.array(
-            [
-                enable_direction_optimization and s.path_type is PathType.OPEN
-                for s in segments
-            ]
-        )
-        remaining = np.ones(len(segments), dtype=bool)
+        count = len(segments)
         containers = containers or [[] for _ in segments]
-        pending = np.zeros(len(segments), dtype=int)
+        pending = [0] * count
         for outers in containers:
-            pending[outers] += 1
+            for outer in outers:
+                pending[outer] += 1
+
+        # Point i is the start of segment i, and point count + i its end.
+        points = NearestPoints(
+            [(s.start_point.x, s.start_point.y) for s in segments]
+            + [(s.end_point.x, s.end_point.y) for s in segments]
+        )
+        entries = [
+            (idx, count + idx)
+            if enable_direction_optimization and s.path_type is PathType.OPEN
+            else (idx,)
+            for idx, s in enumerate(segments)
+        ]
+        for idx in range(count):
+            if not pending[idx]:
+                for point in entries[idx]:
+                    points.activate(point)
+
         position = self.start_position
         optimized: List[PathSegment] = []
-
-        for _ in range(len(segments)):
-            here = np.array((position.x, position.y))
-            available = remaining & (pending == 0)
-            d_start = np.where(available, np.hypot(*(starts - here).T), np.inf)
-            d_end = np.where(
-                available & reversible, np.hypot(*(ends - here).T), np.inf
-            )
-            idx_start = int(np.argmin(d_start))
-            idx_end = int(np.argmin(d_end))
-            reverse = d_end[idx_end] < d_start[idx_start]
-            idx = idx_end if reverse else idx_start
-            remaining[idx] = False
-            pending[containers[idx]] -= 1
+        for _ in range(count):
+            nearest = points.nearest(position.x, position.y)
+            idx = nearest % count
+            for point in entries[idx]:
+                points.deactivate(point)
+            for outer in containers[idx]:
+                pending[outer] -= 1
+                if not pending[outer]:
+                    for point in entries[outer]:
+                        points.activate(point)
 
             segment = segments[idx]
-            if reverse:
+            if nearest >= count:
                 segment = segment.reverse()
                 metrics.paths_reversed += 1
             elif (
