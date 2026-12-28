@@ -52,7 +52,7 @@ def test_a_command_fills_the_folder(tmp_path: Path) -> None:
     }
     environment["LOCALAPPDATA"] = str(tmp_path)
     subprocess.run(
-        [sys.executable, str(_ROOT / "power_grid.py"), "--help"],
+        [sys.executable, str(_ROOT / "export_layers.py"), "--help"],
         env=environment,
         check=True,
         capture_output=True,

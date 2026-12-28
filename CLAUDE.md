@@ -60,6 +60,7 @@ file next to the SVG.
 | `models/job.py` | `Job` and `JOB_PARAM_SPECS`, the single source for job fields, defaults and UI rows |
 | `models/machine.py` | `MachineSettings`, saved in `inkburn.ini` |
 | `models/library.py` | Material library: machine, material, then settings per job type |
+| `models/grid.py` | Test grid: values to try and job of each square |
 | `models/limits.py` | Job settings compared with the machine limits |
 | `models/path.py` | `PathSegment`, the unit passed from geometry to G-code |
 | `persistence/` | Reads and writes `data-job-X` attributes, the INI file and `materials.json` |
@@ -67,6 +68,7 @@ file next to the SVG.
 | `compiled_cache.py` | Compiled Python files kept between runs; first import of each entry point |
 | `svg_layers.py` | Layer listing, visibility, shape and image iteration |
 | `svg_style.py` | Fill, gradient and color to laser power |
+| `svg_grid.py` | Draws the test grid in the document |
 | `geometry/units.py` | Document units to machine millimetres |
 | `geometry/` (others) | Extraction, hatching, path ordering, simplification |
 | `raster/processor.py` | Images to scan-line segments |

@@ -202,7 +202,16 @@ to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 
 Adds a "Test grid" layer to the document: one square per power (columns) and speed (rows),
 each with its own job, plus labels. Export it like any drawing, then keep the best values.
-Values above the machine limits are refused.
+Values above the machine limits cannot be entered.
+
+- **Material**: pick one of the materials of the machine, then the test. The window starts from
+  the settings saved for them: power and speed from 40 % below to 40 % above the known values,
+  within the machine limits, then passes, line spacing, laser mode and air. The labels use the
+  contour settings of the material. Everything can still be changed
+- A material without settings for the test leaves the values as they are, and a new name can be
+  typed to test an unknown material
+- **Keep the result**: every square remembers the material. Open *Configure Layer & Job*, select
+  the layer of the best square and press *Save* next to the material
 
 ### 5. Optional: Material Library
 `Extensions > Ink/Burn > Material Library`
