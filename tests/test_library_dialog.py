@@ -159,7 +159,7 @@ def test_window_in_french(
     """Titles, messages and plurals are translated."""
     use_french(monkeypatch)
     editor = LibraryWindow(editor.library)
-    assert editor.window.get_title().endswith("Bibliothèque de matériaux")
+    assert editor.window.get_title().endswith("Réglages des matériaux (bibliothèque)")
     assert editor._materials.rows[0].titles[1] == "Découpe"
     _edit(editor, _CUT_A, "speed", "abc")
     assert "un nombre est attendu" in editor._message.get_text()

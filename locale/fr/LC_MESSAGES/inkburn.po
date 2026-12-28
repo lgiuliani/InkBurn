@@ -494,7 +494,7 @@ msgstr "Ink/Burn : Configuration des calques et des jobs"
 
 #: config_core/library_ui.py
 msgid "Ink/Burn : Material Library"
-msgstr "Ink/Burn : Bibliothèque de matériaux"
+msgstr "Ink/Burn : Réglages des matériaux (bibliothèque)"
 
 #: config_global.py
 msgid "Ink/Burn : Settings"
@@ -714,7 +714,7 @@ msgstr "Matériau ({machine})"
 
 #: config_library.inx
 msgid "Material Library"
-msgstr "Bibliothèque de matériaux"
+msgstr "Réglages des matériaux"
 
 #: config_core/library_ui.py
 msgid "Material contains…"
