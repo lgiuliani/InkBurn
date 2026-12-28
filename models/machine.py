@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Tuple
 
+from translation import _
+
 ScanOffsets = Tuple[Tuple[float, float], ...]
 """``(feed rate in mm/min, gap in mm)`` pairs, by rising feed rate."""
 
@@ -53,14 +55,21 @@ def parse_scan_offsets(text: str) -> ScanOffsets:
             the same feed rate is given twice.
     """
     table = []
-    for entry in filter(str.strip, text.replace(",", ".").split(";")):
+    for entry in map(str.strip, filter(str.strip, text.replace(",", ".").split(";"))):
         speed, separator, offset = entry.partition(":")
         if not separator:
-            raise ValueError(f"Expected speed:offset, got '{entry.strip()}'")
-        table.append((float(speed), float(offset)))
-    speeds = {speed for speed, _offset in table}
+            raise ValueError(
+                _("Expected speed:offset, got '{entry}'").format(entry=entry)
+            )
+        try:
+            table.append((float(speed), float(offset)))
+        except ValueError as exc:
+            raise ValueError(
+                _("Expected two numbers, got '{entry}'").format(entry=entry)
+            ) from exc
+    speeds = {speed for speed, _gap in table}
     if len(speeds) != len(table) or any(speed <= 0 for speed in speeds):
-        raise ValueError("Feed rates must be positive and all different")
+        raise ValueError(_("Feed rates must be positive and all different"))
     return tuple(sorted(table))
 
 

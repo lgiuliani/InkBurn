@@ -38,6 +38,7 @@ from models.machine import (
 )
 from persistence.materials import load_library, save_library
 from persistence.preferences import load_machine_settings, save_machine_settings
+from translation import N_, _
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,79 +83,103 @@ class _Text:
 _Field = _Number | _Check | _Choice | _Text
 
 _MACHINE_LEFT: Tuple[_Field, ...] = (
-    _Number("module_power", "Laser module: optical power (W, 0 = unknown)", 0, 1000, 0.5, 1),
-    _Number("max_power", "Max laser power (S, $30)", 1, 65535, 100),
-    _Number("max_speed", "Max feed rate (mm/min)", 1, 50000, 100),
-    _Number("travel_speed", "Travel speed (mm/min, $110)", 100, 50000, 100),
+    _Number("module_power", N_("Laser module: optical power (W, 0 = unknown)"), 0, 1000, 0.5, 1),
+    _Number("max_power", N_("Max laser power (S, $30)"), 1, 65535, 100),
+    _Number("max_speed", N_("Max feed rate (mm/min)"), 1, 50000, 100),
+    _Number("travel_speed", N_("Travel speed (mm/min, $110)"), 100, 50000, 100),
     _Number(
-        "acceleration", "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)",
+        "acceleration", N_("Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"),
         0, 50000, 10, 1,
     ),
-    _Number("work_width", "Work area width (mm, 0 = unknown)", 0, 5000, 10, 1),
-    _Number("work_height", "Work area height (mm, 0 = unknown)", 0, 5000, 10, 1),
+    _Number("work_width", N_("Work area width (mm, 0 = unknown)"), 0, 5000, 10, 1),
+    _Number("work_height", N_("Work area height (mm, 0 = unknown)"), 0, 5000, 10, 1),
 )
 _MACHINE_RIGHT: Tuple[_Field, ...] = (
-    _Check("laser_mode", "Laser mode ($32=1)"),
-    _Check("arcs", "Write curves as arcs (G2/G3)"),
-    _Number("kerf_width", "Default kerf: full width of the cut (mm)", 0, 5, 0.01, 2),
+    _Check("laser_mode", N_("Laser mode ($32=1)")),
+    _Check("arcs", N_("Write curves as arcs (G2/G3)")),
+    _Number("kerf_width", N_("Default kerf: full width of the cut (mm)"), 0, 5, 0.01, 2),
     _Choice(
-        "air_command", "Air assist command", AirCommand,
+        "air_command", N_("Air assist command"), AirCommand,
         (
             (AirCommand.M7, "M7"),
             (AirCommand.M8, "M8"),
-            (AirCommand.NONE, "None"),
+            (AirCommand.NONE, N_("None")),
         ),
     ),
-    _Text("scan_offsets", "Scan offsets (mm/min:mm; …)"),
-    _Text("start_gcode", "Start G-code (not checked)", multiline=True),
-    _Text("end_gcode", "End G-code (not checked)", multiline=True),
+    _Text("scan_offsets", N_("Scan offsets (mm/min:mm; …)")),
+    _Text("start_gcode", N_("Start G-code (not checked)"), multiline=True),
+    _Text("end_gcode", N_("End G-code (not checked)"), multiline=True),
 )
 _PREFERENCES_LEFT: Tuple[_Field, ...] = (
-    _Number("resolution", "Gradient step (mm)", 0.001, 1, 0.01, 3),
-    _Number("rapid_gap", "Skip gaps longer than (mm, 0 = never)", 0, 1000, 1, 1),
+    _Number("resolution", N_("Gradient step (mm)"), 0.001, 1, 0.01, 3),
+    _Number("rapid_gap", N_("Skip gaps longer than (mm, 0 = never)"), 0, 1000, 1, 1),
     _Choice(
-        "debug_level", "Messages shown", DebugLevel,
-        tuple((level, level.value.capitalize()) for level in DebugLevel),
+        "debug_level", N_("Messages shown"), DebugLevel,
+        (
+            (DebugLevel.CRITICAL, N_("Critical")),
+            (DebugLevel.WARNING, N_("Warning")),
+            (DebugLevel.INFO, N_("Info")),
+        ),
     ),
 )
 _PREFERENCES_RIGHT: Tuple[_Field, ...] = (
-    _Check("path_optimization", "Enable path order optimization"),
-    _Check("direction_optimization", "Enable path direction optimization"),
-    _Check("autolaunch", "Auto-open file after export"),
+    _Check("path_optimization", N_("Enable path order optimization")),
+    _Check("direction_optimization", N_("Enable path direction optimization")),
+    _Check("autolaunch", N_("Auto-open file after export")),
 )
 
 _TOOLTIPS = {
-    "module_power": "Optical power, not the electrical one. Only used to compare "
-    "machines in watts in the material library.",
-    "max_power": "S value of full power ($30). Higher powers are reduced to it.",
-    "max_speed": "Higher speeds are reduced to it. Use the lowest of $110 and $111.",
-    "travel_speed": "Speed of moves with the beam off. Only used to estimate the "
-    "duration.",
-    "acceleration": "Sets the length of the overscan and the estimated duration. "
-    "Overscan is off when it is unknown.",
-    "work_width": "Warns when the head would leave the work area along X.",
-    "work_height": "Warns when the head would leave the work area along Y.",
-    "laser_mode": "Must match $32 on the machine. When on, GRBL turns the beam off "
-    "during rapid moves.",
-    "arcs": "Smoother curves and smaller files for cut and contour jobs.",
-    "kerf_width": "Width of material burnt by the beam. Used by cut jobs that have "
-    "no kerf of their own.",
-    "air_command": "Command that starts the air for jobs with air assist. M9 stops it.",
-    "scan_offsets": "Realigns lines engraved in opposite directions. For each speed, "
-    "gap measured between their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the "
-    "Scan Offset Test, which measures these gaps.",
-    "start_gcode": "Your own lines, run before the first job. They are not checked.",
-    "end_gcode": "Your own lines, run after the return to the start point. They are "
-    "not checked.",
-    "resolution": "Gradient fills only: shortest distance between two power changes. "
-    "Smaller is smoother but makes larger files.",
-    "rapid_gap": "Empty parts of an engraved line longer than this are crossed at "
-    "full speed with the beam off. Needs $32=1.",
-    "debug_level": "Critical shows the least, Info the most.",
-    "path_optimization": "Reorders the shapes to shorten the moves between them.",
-    "direction_optimization": "Shortens these moves further: open paths "
-    "can run backwards and closed shapes start at the nearest point.",
-    "autolaunch": "Opens the G-code with the program associated with .nc files.",
+    "module_power": N_(
+        "Optical power, not the electrical one. Only used to compare "
+        "machines in watts in the material library."
+    ),
+    "max_power": N_("S value of full power ($30). Higher powers are reduced to it."),
+    "max_speed": N_("Higher speeds are reduced to it. Use the lowest of $110 and $111."),
+    "travel_speed": N_(
+        "Speed of moves with the beam off. Only used to estimate the "
+        "duration."
+    ),
+    "acceleration": N_(
+        "Sets the length of the overscan and the estimated duration. "
+        "Overscan is off when it is unknown."
+    ),
+    "work_width": N_("Warns when the head would leave the work area along X."),
+    "work_height": N_("Warns when the head would leave the work area along Y."),
+    "laser_mode": N_(
+        "Must match $32 on the machine. When on, GRBL turns the beam off "
+        "during rapid moves."
+    ),
+    "arcs": N_("Smoother curves and smaller files for cut and contour jobs."),
+    "kerf_width": N_(
+        "Width of material burnt by the beam. Used by cut jobs that have "
+        "no kerf of their own."
+    ),
+    "air_command": N_("Command that starts the air for jobs with air assist. M9 stops it."),
+    "scan_offsets": N_(
+        "Realigns lines engraved in opposite directions. For each speed, "
+        "gap measured between their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the "
+        "Scan Offset Test, which measures these gaps."
+    ),
+    "start_gcode": N_("Your own lines, run before the first job. They are not checked."),
+    "end_gcode": N_(
+        "Your own lines, run after the return to the start point. They are "
+        "not checked."
+    ),
+    "resolution": N_(
+        "Gradient fills only: shortest distance between two power changes. "
+        "Smaller is smoother but makes larger files."
+    ),
+    "rapid_gap": N_(
+        "Empty parts of an engraved line longer than this are crossed at "
+        "full speed with the beam off. Needs $32=1."
+    ),
+    "debug_level": N_("Critical shows the least, Info the most."),
+    "path_optimization": N_("Reorders the shapes to shorten the moves between them."),
+    "direction_optimization": N_(
+        "Shortens these moves further: open paths "
+        "can run backwards and closed shapes start at the nearest point."
+    ),
+    "autolaunch": N_("Opens the G-code with the program associated with .nc files."),
 }
 """Short explanation of each field."""
 
@@ -179,19 +204,21 @@ class SettingsWindow:
         self._library = library
         self._fields: Dict[str, _Field] = {}
         self._widgets: Dict[str, Gtk.Widget] = {}
-        self.window = Gtk.Window(title="Ink/Burn : Settings")
+        self.window = Gtk.Window(title=_("Ink/Burn : Settings"))
 
         self._tabs = Gtk.Notebook(margin=12)
         self._add_tab(
-            "Machine",
-            "Saved in the material library under the manufacturer and the model. "
-            "Picking a known machine loads its values.",
+            _("Machine"),
+            _(
+                "Saved in the material library under the manufacturer and the model. "
+                "Picking a known machine loads its values."
+            ),
             self._build_machine_choice(settings),
             (_MACHINE_LEFT, _MACHINE_RIGHT),
         )
         self._add_tab(
-            "Preferences",
-            "Kept on this computer only, whatever the machine.",
+            _("Preferences"),
+            _("Kept on this computer only, whatever the machine."),
             None,
             (_PREFERENCES_LEFT, _PREFERENCES_RIGHT),
         )
@@ -201,9 +228,9 @@ class SettingsWindow:
         self.window.add(box)
         self._show(settings, self._fields)
         self._list_models()
-        self._maker.connect("changed", lambda _: self._list_models())
+        self._maker.connect("changed", lambda _widget: self._list_models())
         for combo in (self._maker, self._model):
-            combo.connect("changed", lambda _: self._load_machine())
+            combo.connect("changed", lambda _widget: self._load_machine())
         self._fit_window(box)
 
     # ------------------------------------------------------------------
@@ -227,11 +254,13 @@ class SettingsWindow:
             self._maker.append_text(maker)
         bar = Gtk.Box(spacing=8, margin_bottom=6)
         for label, combo, text in (
-            ("Manufacturer", self._maker, settings.manufacturer),
-            ("Model", self._model, settings.model),
+            (_("Manufacturer"), self._maker, settings.manufacturer),
+            (_("Model"), self._model, settings.model),
         ):
             combo.get_child().set_text(text)
-            combo.get_child().set_placeholder_text("Choose, or type a new name")
+            combo.get_child().set_placeholder_text(
+                _("Choose, or type a new name")
+            )
             bar.pack_start(Gtk.Label(label=label), False, False, 0)
             bar.pack_start(combo, True, True, 0)
         return bar
@@ -274,8 +303,8 @@ class SettingsWindow:
         """Add the label and the widget of a field to a grid."""
         self._fields[item.name] = item
         if isinstance(item, _Check):
-            widget = Gtk.CheckButton(label=item.label)
-            widget.set_tooltip_text(_TOOLTIPS[item.name])
+            widget = Gtk.CheckButton(label=_(item.label))
+            widget.set_tooltip_text(_(_TOOLTIPS[item.name]))
             self._widgets[item.name] = widget
             grid.attach(widget, 0, row, 2, 1)
             return
@@ -290,7 +319,7 @@ class SettingsWindow:
             case _Choice():
                 widget = shown = Gtk.ComboBoxText()
                 for value, text in item.options:
-                    widget.append(value.value, text)
+                    widget.append(value.value, _(text))
             case _Text(multiline=True):
                 widget = Gtk.TextView(monospace=True)
                 shown = Gtk.ScrolledWindow(
@@ -298,12 +327,12 @@ class SettingsWindow:
                 )
                 shown.add(widget)
             case _Text():
-                widget = shown = Gtk.Entry(placeholder_text="speed:gap; speed:gap")
+                widget = shown = Gtk.Entry(placeholder_text=_("speed:gap; speed:gap"))
         shown.set_hexpand(True)
         self._widgets[item.name] = widget
-        label = Gtk.Label(label=item.label, xalign=0)
+        label = Gtk.Label(label=_(item.label), xalign=0)
         for target in (label, shown):
-            target.set_tooltip_text(_TOOLTIPS[item.name])
+            target.set_tooltip_text(_(_TOOLTIPS[item.name]))
         grid.attach(label, 0, row, 1, 1)
         grid.attach(shown, 1, row, 1, 1)
 
@@ -311,13 +340,14 @@ class SettingsWindow:
         """Build the buttons at the bottom, the reset apart from the others."""
         bar = Gtk.Box(spacing=8, margin=12, margin_top=0)
         reset = Gtk.Button(
-            label="Reset Defaults", tooltip_text="Resets both tabs. Press Save to keep it."
+            label=_("Reset Defaults"),
+            tooltip_text=_("Resets both tabs. Press Save to keep it."),
         )
-        cancel = Gtk.Button(label="Cancel")
-        save = Gtk.Button(label="Save")
-        reset.connect("clicked", lambda _: self._show(MachineSettings(), self._fields))
-        cancel.connect("clicked", lambda _: self.window.destroy())
-        save.connect("clicked", lambda _: self._save())
+        cancel = Gtk.Button(label=_("Cancel"))
+        save = Gtk.Button(label=_("Save"))
+        reset.connect("clicked", lambda _widget: self._show(MachineSettings(), self._fields))
+        cancel.connect("clicked", lambda _widget: self.window.destroy())
+        save.connect("clicked", lambda _widget: self._save())
         bar.pack_start(reset, False, False, 0)
         bar.pack_end(cancel, False, False, 0)
         bar.pack_end(save, False, False, 0)

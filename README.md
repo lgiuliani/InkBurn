@@ -346,6 +346,25 @@ The tests of the dialogs need GTK, so they run with the Python of Inkscape (Wind
 "C:/Program Files/Inkscape/bin/python.exe" tests/run_dialogs.py
 ```
 
+## 🌍 Translations
+
+The windows follow the language of Inkscape (*Edit > Preferences > Interface*). English is shown
+when a translation is missing. The Settings window is translated into French; the others are still
+in English.
+
+To add a language or change a translation (German here, `de`):
+
+```bash
+pip install babel                        # once, only to translate
+python tools/translations.py de          # creates locale/de/LC_MESSAGES/inkburn.po
+```
+
+1. Fill each `msgstr` of the `.po` file with a text editor or [Poedit](https://poedit.net). Keep
+   the fields in braces, such as `{entry}`, as they are.
+2. Run `python tools/translations.py` again. It adds the new texts, drops the old ones and compiles
+   the `.mo` file read by Inkscape.
+3. Restart Inkscape, and commit the `.pot`, `.po` and `.mo` files.
+
 ## 📋 Data Format
 
 Jobs are stored as JSON in `data-job-X` attributes on SVG layer `<g>` elements:

@@ -16,7 +16,8 @@ pytest.importorskip("gi")
 import config_global as dialog
 import persistence.materials as materials
 import persistence.preferences as preferences
-from dialog_tools import hidden_height, press, show
+from dialog_tools import hidden_height, press, show, walk
+from translation_tools import use_french
 from models.document import DocumentSettings
 from models.library import MACHINE_SPECS, MachineId
 from models.machine import AirCommand, DebugLevel, MachineSettings, Origin
@@ -153,3 +154,42 @@ def test_everything_is_visible() -> None:
     if area.height > 900 and area.width > 1400:
         assert hidden_height(window) == 0
     window.destroy()
+
+
+def test_window_in_french(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Labels, tooltips and lists are translated, and nothing is cut."""
+    use_french(monkeypatch)
+    window = _open()
+    show(window.window)
+    assert window.window.get_title() == "Ink/Burn\u00a0: Paramètres"
+    assert window._widgets["laser_mode"].get_label() == "Mode laser ($32=1)"
+    assert window._widgets["arcs"].get_tooltip_text().startswith("Courbes plus lisses")
+    assert window._widgets["debug_level"].get_active_text() == "Informations"
+    area = dialog.Gdk.Display.get_default().get_monitor(0).get_workarea()
+    if area.height > 900 and area.width > 1400:
+        assert hidden_height(window.window) == 0
+    labels = [w for w in walk(window.window) if isinstance(w, dialog.Gtk.Label)]
+    assert not any(label.get_layout().is_ellipsized() for label in labels)
+
+
+def test_saved_files_do_not_depend_on_the_language(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The settings and the library hold values, not shown texts."""
+
+    def saved(button: str) -> tuple[bytes, bytes]:
+        """Reset, save and read both files."""
+        preferences.save_machine_settings(_CUSTOM)
+        window = _open()
+        window._widgets["air_command"].set_active_id("none")
+        window._widgets["debug_level"].set_active_id("critical")
+        press(window.window, button)
+        return (
+            (tmp_path / "inkburn.ini").read_bytes(),
+            (tmp_path / "materials.json").read_bytes(),
+        )
+
+    english = saved("Save")
+    assert b"critical" in english[0]
+    use_french(monkeypatch)
+    assert saved("Enregistrer") == english

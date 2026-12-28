@@ -23,9 +23,10 @@ messages in English.
 ```bash
 python -m venv .venv                            # once
 # Activate: .venv\Scripts\activate (Windows) or source .venv/bin/activate
-pip install inkex pillow numpy pytest           # once
+pip install inkex pillow numpy pytest babel     # once; Babel is for the translations
 python -m pytest tests -q                       # full suite
 python -m pytest tests/test_raster.py -q        # one file
+python tools/translations.py                    # after any change to a shown text
 ```
 
 The tests need neither Inkscape nor a laser, except those of the GTK dialogs,
@@ -71,6 +72,7 @@ file next to the SVG.
 | `persistence/` | Reads and writes `data-job-X` attributes, the INI file and `materials.json` |
 | `export_prepare.py` | Work done by Inkscape before the G-code is written |
 | `compiled_cache.py` | Compiled Python files kept between runs; first import of each entry point |
+| `translation.py` | `_()`, `ngettext()` and `N_()`; catalogs are in `locale/` |
 | `svg_layers.py` | Layer listing, visibility, shape and image iteration |
 | `svg_style.py` | Fill, gradient and color to laser power |
 | `pattern_command.py` | Common part of the "Material tests" commands |
@@ -124,6 +126,10 @@ file next to the SVG.
   add clarity. Prefer docstrings to inline comments.
 - `print` is forbidden. Use `logging`, and `debug_output()` for messages meant for
   the Inkscape user.
+- Texts shown to the user go through `_()`; constants read at import are marked with
+  `N_()` and translated when shown. Use fixed texts with named fields, then
+  `.format()`, never f-strings. Compare values, never shown texts.
+- Never translate the G-code, saved values, material names or `logging` messages.
 - Let programming errors crash. Do not add `try/except` that hides a failure.
 - Stream large output; do not build the whole G-code in memory.
 

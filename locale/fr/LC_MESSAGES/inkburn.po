@@ -1,0 +1,302 @@
+# French translations for InkBurn.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the InkBurn project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: InkBurn VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-28 23:20+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: config_global.py
+msgid "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"
+msgstr "Accélération (mm/s², la plus basse de $120/$121, 0 = inconnue)"
+
+#: config_global.py
+msgid "Air assist command"
+msgstr "Commande de l’assistance d’air"
+
+#: config_global.py
+msgid "Auto-open file after export"
+msgstr "Ouvrir le fichier après l’export"
+
+#: config_global.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: config_global.py
+msgid "Choose, or type a new name"
+msgstr "Choisir, ou saisir un nouveau nom"
+
+#: config_global.py
+msgid "Command that starts the air for jobs with air assist. M9 stops it."
+msgstr "Commande qui met l’air en marche pour les jobs avec assistance d’air. M9 l’arrête."
+
+#: config_global.py
+msgid "Critical"
+msgstr "Critiques"
+
+#: config_global.py
+msgid "Critical shows the least, Info the most."
+msgstr "« Critiques » en montre le moins, « Informations » le plus."
+
+#: config_global.py
+msgid "Default kerf: full width of the cut (mm)"
+msgstr "Trait de coupe (kerf) par défaut : largeur totale (mm)"
+
+#: config_global.py
+msgid ""
+"Empty parts of an engraved line longer than this are crossed at full speed with the "
+"beam off. Needs $32=1."
+msgstr ""
+"Les parties vides d’une ligne gravée plus longues que cette valeur sont traversées à "
+"pleine vitesse, faisceau éteint. Nécessite $32=1."
+
+#: config_global.py
+msgid "Enable path direction optimization"
+msgstr "Optimiser le sens des tracés"
+
+#: config_global.py
+msgid "Enable path order optimization"
+msgstr "Optimiser l’ordre des tracés"
+
+#: config_global.py
+msgid "End G-code (not checked)"
+msgstr "G-code de fin (non vérifié)"
+
+#: models/machine.py
+#, python-brace-format
+msgid "Expected speed:offset, got '{entry}'"
+msgstr "Format attendu : vitesse:décalage. Reçu : « {entry} »"
+
+#: models/machine.py
+#, python-brace-format
+msgid "Expected two numbers, got '{entry}'"
+msgstr "Deux nombres attendus. Reçu : « {entry} »"
+
+#: models/machine.py
+msgid "Feed rates must be positive and all different"
+msgstr "Les vitesses doivent être positives et toutes différentes"
+
+#: config_global.py
+msgid ""
+"Gradient fills only: shortest distance between two power changes. Smaller is smoother"
+" but makes larger files."
+msgstr ""
+"Remplissages en dégradé seulement : distance minimale entre deux changements de "
+"puissance. Une petite valeur donne un dégradé plus lisse, mais un fichier plus gros."
+
+#: config_global.py
+msgid "Gradient step (mm)"
+msgstr "Pas des dégradés (mm)"
+
+#: config_global.py
+msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
+msgstr "Les vitesses supérieures y sont ramenées. Prendre la plus basse de $110 et $111."
+
+#: config_global.py
+msgid "Info"
+msgstr "Informations"
+
+#: config_global.py
+msgid "Ink/Burn : Settings"
+msgstr "Ink/Burn : Paramètres"
+
+#: config_global.py
+msgid "Kept on this computer only, whatever the machine."
+msgstr "Conservées sur cet ordinateur seulement, quelle que soit la machine."
+
+#: config_global.py
+msgid "Laser mode ($32=1)"
+msgstr "Mode laser ($32=1)"
+
+#: config_global.py
+msgid "Laser module: optical power (W, 0 = unknown)"
+msgstr "Module laser : puissance optique (W, 0 = inconnue)"
+
+#: config_global.py
+msgid "Machine"
+msgstr "Machine"
+
+#: config_global.py
+msgid "Manufacturer"
+msgstr "Fabricant"
+
+#: config_global.py
+msgid "Max feed rate (mm/min)"
+msgstr "Vitesse maximale (mm/min)"
+
+#: config_global.py
+msgid "Max laser power (S, $30)"
+msgstr "Puissance laser maximale (S, $30)"
+
+#: config_global.py
+msgid "Messages shown"
+msgstr "Messages affichés"
+
+#: config_global.py
+msgid "Model"
+msgstr "Modèle"
+
+#: config_global.py
+msgid "Must match $32 on the machine. When on, GRBL turns the beam off during rapid moves."
+msgstr ""
+"Doit correspondre à $32 sur la machine. S’il est actif, GRBL éteint le faisceau "
+"pendant les déplacements rapides."
+
+#: config_global.py
+msgid "None"
+msgstr "Aucune"
+
+#: config_global.py
+msgid "Opens the G-code with the program associated with .nc files."
+msgstr "Ouvre le G-code avec le programme associé aux fichiers .nc."
+
+#: config_global.py
+msgid ""
+"Optical power, not the electrical one. Only used to compare machines in watts in the "
+"material library."
+msgstr ""
+"Puissance optique, et non électrique. Sert seulement à comparer les machines en watts"
+" dans la bibliothèque de matériaux."
+
+#: config_global.py
+msgid "Preferences"
+msgstr "Préférences"
+
+#: config_global.py
+msgid ""
+"Realigns lines engraved in opposite directions. For each speed, gap measured between "
+"their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the Scan Offset Test, which "
+"measures these gaps."
+msgstr ""
+"Réaligne les lignes gravées en sens opposés. Pour chaque vitesse, écart mesuré entre "
+"leurs bords, par exemple 3000:0.05; 6000:0.1. Vider ce champ pendant le test du "
+"décalage aller-retour, qui mesure ces écarts."
+
+#: config_global.py
+msgid "Reorders the shapes to shorten the moves between them."
+msgstr "Change l’ordre des formes pour raccourcir les déplacements entre elles."
+
+#: config_global.py
+msgid "Reset Defaults"
+msgstr "Valeurs par défaut"
+
+#: config_global.py
+msgid "Resets both tabs. Press Save to keep it."
+msgstr "Réinitialise les deux onglets. Cliquer sur Enregistrer pour conserver le résultat."
+
+#: config_global.py
+msgid "S value of full power ($30). Higher powers are reduced to it."
+msgstr "Valeur S de la pleine puissance ($30). Les puissances supérieures y sont ramenées."
+
+#: config_global.py
+msgid "Save"
+msgstr "Enregistrer"
+
+#: config_global.py
+msgid ""
+"Saved in the material library under the manufacturer and the model. Picking a known "
+"machine loads its values."
+msgstr ""
+"Enregistrées dans la bibliothèque de matériaux sous le fabricant et le modèle. "
+"Choisir une machine connue charge ses valeurs."
+
+#: config_global.py
+msgid "Scan offsets (mm/min:mm; …)"
+msgstr "Décalages aller-retour (mm/min:mm; …)"
+
+#: config_global.py
+msgid ""
+"Sets the length of the overscan and the estimated duration. Overscan is off when it "
+"is unknown."
+msgstr ""
+"Détermine la longueur de l’élan (overscan) et la durée estimée. Sans cette valeur, il"
+" n’y a pas d’élan."
+
+#: config_global.inx
+msgid "Settings"
+msgstr "Paramètres"
+
+#: config_global.py
+msgid ""
+"Shortens these moves further: open paths can run backwards and closed shapes start at"
+" the nearest point."
+msgstr ""
+"Raccourcit encore ces déplacements : les tracés ouverts peuvent être parcourus à "
+"l’envers et les formes fermées commencent au point le plus proche."
+
+#: config_global.py
+msgid "Skip gaps longer than (mm, 0 = never)"
+msgstr "Sauter les vides de plus de (mm, 0 = jamais)"
+
+#: config_global.py
+msgid "Smoother curves and smaller files for cut and contour jobs."
+msgstr "Courbes plus lisses et fichiers plus petits pour les jobs de découpe et de contour."
+
+#: config_global.py
+msgid "Speed of moves with the beam off. Only used to estimate the duration."
+msgstr "Vitesse des déplacements faisceau éteint. Sert seulement à estimer la durée."
+
+#: config_global.py
+msgid "Start G-code (not checked)"
+msgstr "G-code de début (non vérifié)"
+
+#: config_global.py
+msgid "Travel speed (mm/min, $110)"
+msgstr "Vitesse de déplacement (mm/min, $110)"
+
+#: config_global.py
+msgid "Warning"
+msgstr "Avertissements"
+
+#: config_global.py
+msgid "Warns when the head would leave the work area along X."
+msgstr "Avertit quand la tête sortirait de la zone de travail en X."
+
+#: config_global.py
+msgid "Warns when the head would leave the work area along Y."
+msgstr "Avertit quand la tête sortirait de la zone de travail en Y."
+
+#: config_global.py
+msgid "Width of material burnt by the beam. Used by cut jobs that have no kerf of their own."
+msgstr ""
+"Largeur de matière brûlée par le faisceau. Sert aux jobs de découpe qui n’ont pas "
+"leur propre valeur."
+
+#: config_global.py
+msgid "Work area height (mm, 0 = unknown)"
+msgstr "Hauteur de la zone de travail (mm, 0 = inconnue)"
+
+#: config_global.py
+msgid "Work area width (mm, 0 = unknown)"
+msgstr "Largeur de la zone de travail (mm, 0 = inconnue)"
+
+#: config_global.py
+msgid "Write curves as arcs (G2/G3)"
+msgstr "Écrire les courbes en arcs (G2/G3)"
+
+#: config_global.py
+msgid "Your own lines, run after the return to the start point. They are not checked."
+msgstr ""
+"Lignes personnelles, exécutées après le retour au point de départ. Elles ne sont pas "
+"vérifiées."
+
+#: config_global.py
+msgid "Your own lines, run before the first job. They are not checked."
+msgstr "Lignes personnelles, exécutées avant le premier job. Elles ne sont pas vérifiées."
+
+#: config_global.py
+msgid "speed:gap; speed:gap"
+msgstr "vitesse:écart; vitesse:écart"
+

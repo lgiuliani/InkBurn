@@ -1,0 +1,279 @@
+# Translations template for InkBurn.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the InkBurn project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: InkBurn 1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-28 23:20+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: config_global.py
+msgid "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"
+msgstr ""
+
+#: config_global.py
+msgid "Air assist command"
+msgstr ""
+
+#: config_global.py
+msgid "Auto-open file after export"
+msgstr ""
+
+#: config_global.py
+msgid "Cancel"
+msgstr ""
+
+#: config_global.py
+msgid "Choose, or type a new name"
+msgstr ""
+
+#: config_global.py
+msgid "Command that starts the air for jobs with air assist. M9 stops it."
+msgstr ""
+
+#: config_global.py
+msgid "Critical"
+msgstr ""
+
+#: config_global.py
+msgid "Critical shows the least, Info the most."
+msgstr ""
+
+#: config_global.py
+msgid "Default kerf: full width of the cut (mm)"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Empty parts of an engraved line longer than this are crossed at full speed with the "
+"beam off. Needs $32=1."
+msgstr ""
+
+#: config_global.py
+msgid "Enable path direction optimization"
+msgstr ""
+
+#: config_global.py
+msgid "Enable path order optimization"
+msgstr ""
+
+#: config_global.py
+msgid "End G-code (not checked)"
+msgstr ""
+
+#: models/machine.py
+#, python-brace-format
+msgid "Expected speed:offset, got '{entry}'"
+msgstr ""
+
+#: models/machine.py
+#, python-brace-format
+msgid "Expected two numbers, got '{entry}'"
+msgstr ""
+
+#: models/machine.py
+msgid "Feed rates must be positive and all different"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Gradient fills only: shortest distance between two power changes. Smaller is smoother"
+" but makes larger files."
+msgstr ""
+
+#: config_global.py
+msgid "Gradient step (mm)"
+msgstr ""
+
+#: config_global.py
+msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
+msgstr ""
+
+#: config_global.py
+msgid "Info"
+msgstr ""
+
+#: config_global.py
+msgid "Ink/Burn : Settings"
+msgstr ""
+
+#: config_global.py
+msgid "Kept on this computer only, whatever the machine."
+msgstr ""
+
+#: config_global.py
+msgid "Laser mode ($32=1)"
+msgstr ""
+
+#: config_global.py
+msgid "Laser module: optical power (W, 0 = unknown)"
+msgstr ""
+
+#: config_global.py
+msgid "Machine"
+msgstr ""
+
+#: config_global.py
+msgid "Manufacturer"
+msgstr ""
+
+#: config_global.py
+msgid "Max feed rate (mm/min)"
+msgstr ""
+
+#: config_global.py
+msgid "Max laser power (S, $30)"
+msgstr ""
+
+#: config_global.py
+msgid "Messages shown"
+msgstr ""
+
+#: config_global.py
+msgid "Model"
+msgstr ""
+
+#: config_global.py
+msgid "Must match $32 on the machine. When on, GRBL turns the beam off during rapid moves."
+msgstr ""
+
+#: config_global.py
+msgid "None"
+msgstr ""
+
+#: config_global.py
+msgid "Opens the G-code with the program associated with .nc files."
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Optical power, not the electrical one. Only used to compare machines in watts in the "
+"material library."
+msgstr ""
+
+#: config_global.py
+msgid "Preferences"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Realigns lines engraved in opposite directions. For each speed, gap measured between "
+"their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the Scan Offset Test, which "
+"measures these gaps."
+msgstr ""
+
+#: config_global.py
+msgid "Reorders the shapes to shorten the moves between them."
+msgstr ""
+
+#: config_global.py
+msgid "Reset Defaults"
+msgstr ""
+
+#: config_global.py
+msgid "Resets both tabs. Press Save to keep it."
+msgstr ""
+
+#: config_global.py
+msgid "S value of full power ($30). Higher powers are reduced to it."
+msgstr ""
+
+#: config_global.py
+msgid "Save"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Saved in the material library under the manufacturer and the model. Picking a known "
+"machine loads its values."
+msgstr ""
+
+#: config_global.py
+msgid "Scan offsets (mm/min:mm; …)"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Sets the length of the overscan and the estimated duration. Overscan is off when it "
+"is unknown."
+msgstr ""
+
+#: config_global.inx
+msgid "Settings"
+msgstr ""
+
+#: config_global.py
+msgid ""
+"Shortens these moves further: open paths can run backwards and closed shapes start at"
+" the nearest point."
+msgstr ""
+
+#: config_global.py
+msgid "Skip gaps longer than (mm, 0 = never)"
+msgstr ""
+
+#: config_global.py
+msgid "Smoother curves and smaller files for cut and contour jobs."
+msgstr ""
+
+#: config_global.py
+msgid "Speed of moves with the beam off. Only used to estimate the duration."
+msgstr ""
+
+#: config_global.py
+msgid "Start G-code (not checked)"
+msgstr ""
+
+#: config_global.py
+msgid "Travel speed (mm/min, $110)"
+msgstr ""
+
+#: config_global.py
+msgid "Warning"
+msgstr ""
+
+#: config_global.py
+msgid "Warns when the head would leave the work area along X."
+msgstr ""
+
+#: config_global.py
+msgid "Warns when the head would leave the work area along Y."
+msgstr ""
+
+#: config_global.py
+msgid "Width of material burnt by the beam. Used by cut jobs that have no kerf of their own."
+msgstr ""
+
+#: config_global.py
+msgid "Work area height (mm, 0 = unknown)"
+msgstr ""
+
+#: config_global.py
+msgid "Work area width (mm, 0 = unknown)"
+msgstr ""
+
+#: config_global.py
+msgid "Write curves as arcs (G2/G3)"
+msgstr ""
+
+#: config_global.py
+msgid "Your own lines, run after the return to the start point. They are not checked."
+msgstr ""
+
+#: config_global.py
+msgid "Your own lines, run before the first job. They are not checked."
+msgstr ""
+
+#: config_global.py
+msgid "speed:gap; speed:gap"
+msgstr ""
+
