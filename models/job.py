@@ -124,6 +124,9 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 digits=3,
             ),
             JobParamSpec(
+                "cross_hatch", "Cross-hatch", bool, 0, 1, 1, "params", False
+            ),
+            JobParamSpec(
                 "alternate",
                 "Alternate direction",
                 bool,
@@ -332,9 +335,10 @@ class Job:
             fb = _default_params_for_type(JobType.FILL)
             angle = self.params.get("angle", fb["angle"])
             spacing = self.params.get("spacing", fb["spacing"])
+            crossed = "+90°" if self.params.get("cross_hatch") else ""
             return (
                 f"[{active}] Fill: S{self.power_min:.0f}-{self.power_max:.0f} "
-                f"{spacing}mm {angle:.0f}° {mode}"
+                f"{spacing}mm {angle:.0f}°{crossed} {mode}"
             )
         if self.type == JobType.RASTER:
             fb = _default_params_for_type(JobType.RASTER)

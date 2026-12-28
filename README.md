@@ -55,6 +55,9 @@ Set under the layers in *Configure Layer & Job*, and saved in the SVG:
 - Vector scanline hatching for filled areas
 - Solid and gradient fill color → laser power interpolation (white=min, black=max)
 - Configurable angle (0-360°), spacing, and alternating direction
+- **Cross-hatch**: each pass engraves all the shapes at the chosen angle, then all of them again at
+  +90°, which hides the lines. The material burns twice, so lower the power or raise the speed.
+  Off by default
 - Open paths with a fill are engraved as if they were closed, as Inkscape shows them. White shapes
   are skipped, unless power min is above 0
 - New jobs use M4 (dynamic power); saved jobs keep their mode

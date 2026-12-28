@@ -594,20 +594,26 @@ class ExportGCode(inkex.OutputExtension):
             for shape in iter_visible_shapes(elem)
             if has_visible_fill(shape)
         ]
-        hatch_segments = self._build_hatch_segments(groups, job)
-        if not hatch_segments:
+        angle = float(job.params.get("angle", 45.0))
+        angles = [angle, angle + 90.0] if job.params.get("cross_hatch") else [angle]
+        ordered: List[PathSegment] = []
+        for sweep_angle in angles:
+            # Sorted apart, or the head would mix both directions.
+            ordered += self._optimize_segments(
+                self._build_hatch_segments(groups, job, sweep_angle),
+                layer.label,
+                total_metrics,
+                can_reverse=bool(job.params.get("alternate", True)),
+                start=ordered[-1].end_point if ordered else None,
+            )
+        if not ordered:
             debug_output(
                 self._settings,
                 f"Layer '{layer.label}': nothing to engrave for the fill job. "
                 "Shapes need a visible fill that is not white.",
                 DebugLevel.WARNING,
             )
-        return self._optimize_segments(
-            hatch_segments,
-            layer.label,
-            total_metrics,
-            can_reverse=bool(job.params.get("alternate", True)),
-        )
+        return ordered
 
     def _raster_segments(
         self,
@@ -700,9 +706,18 @@ class ExportGCode(inkex.OutputExtension):
         self,
         groups: List[ShapeSegments],
         job: Job,
+        angle: float,
     ) -> List[PathSegment]:
-        """Build hatch segments from grouped filled shapes."""
-        angle = float(job.params.get("angle", 45.0))
+        """Build one sweep of hatch segments from grouped filled shapes.
+
+        Args:
+            groups: Filled shapes with their contours.
+            job: Fill job.
+            angle: Direction of the lines in degrees.
+
+        Returns:
+            Lines that burn, shape after shape.
+        """
         spacing = float(job.params.get("spacing", 0.5))
         alternate = bool(job.params.get("alternate", True))
         sample_step = max(self._settings.resolution, min(spacing, 1.0))
@@ -744,6 +759,7 @@ class ExportGCode(inkex.OutputExtension):
         total_metrics: OptimizationMetrics,
         containers: Optional[List[List[int]]] = None,
         can_reverse: bool = True,
+        start: Optional[Vector2d] = None,
     ) -> List[PathSegment]:
         """Optionally reorder segments, starting from the current head position.
 
@@ -753,6 +769,7 @@ class ExportGCode(inkex.OutputExtension):
             total_metrics: Metrics updated in place.
             containers: Contours around each one.
             can_reverse: Whether the job accepts lines run backwards.
+            start: Position of the head, the current one if omitted.
 
         Returns:
             Lines in the order to burn them.
@@ -760,7 +777,9 @@ class ExportGCode(inkex.OutputExtension):
         if not self._settings.path_optimization or not segments:
             return segments
 
-        optimizer = PathOptimizer(start_position=self._generator.position)
+        optimizer = PathOptimizer(
+            start_position=self._generator.position if start is None else start
+        )
         optimized, metrics = optimizer.optimize(
             segments,
             enable_direction_optimization=(
