@@ -19,6 +19,7 @@ import inkex
 import config_core.ui as ui
 import config_layers
 import dialog_tools
+from config_core.copy_dialog import CopyDialog
 import persistence.materials as materials
 import persistence.preferences as preferences
 from models.document import DocumentSettings
@@ -237,3 +238,103 @@ def test_a_third_decimal_can_be_typed(dialog: ui.UIManager) -> None:
     field.set_text(field.get_text()[:2] + "125")
     field.update()
     assert dialog.layers[0].jobs[index].params["spacing"] == pytest.approx(0.125)
+
+
+@pytest.fixture
+def two_more(dialog: ui.UIManager) -> ui.UIManager:
+    """Add two layers, one with its own material and job."""
+    cork = Layer("b", "Layer B", material="Cork")
+    cork.add_job(JobType.FILL)
+    dialog.layers += [cork, Layer("c", "Layer C", visible=False)]
+    dialog._populate_layer_list()
+    dialog._layer_tv.get_selection().select_path(0)
+    dialog._job_tv.get_selection().select_path(1)
+    return dialog
+
+
+def _answer(
+    monkeypatch: pytest.MonkeyPatch,
+    rows: List[int],
+    whole_layer: bool = False,
+    confirm: bool = True,
+) -> None:
+    """Fill the copy window as soon as it opens."""
+
+    def ask(copy: CopyDialog) -> bool:
+        """Check the layers and press a button."""
+        assert not copy._copy.get_sensitive()
+        for row in rows:
+            copy._toggle(row)
+        assert copy._copy.get_sensitive() is bool(rows)
+        copy._all.set_active(whole_layer)
+        return confirm
+
+    monkeypatch.setattr(CopyDialog, "ask", ask)
+
+
+def test_duplicate_is_placed_below_and_selected(dialog: ui.UIManager) -> None:
+    """The copy is independent from its source."""
+    jobs = dialog.layers[0].jobs
+    before = list(jobs)
+    dialog._job_tv.get_selection().select_path(1)
+    dialog_tools.press(dialog.window, "Duplicate")
+    assert [*jobs[:2], *jobs[3:]] == before
+    source, copy = jobs[1:3]
+    assert replace(copy, id=source.id) == source
+    assert copy.id != source.id
+    assert dialog._current_job() is copy
+    dialog._param_widgets["speed"].set_value(1234)
+    copy.params["merge_lines"] = True
+    assert source.speed != 1234
+    assert source.params["merge_lines"] is False
+
+
+def test_copy_one_job_to_layers(
+    two_more: ui.UIManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Copies go after the existing jobs, and the material does not change."""
+    _answer(monkeypatch, [0, 1])
+    source, cork, empty = two_more.layers
+    first = cork.jobs[0]
+    dialog_tools.press(two_more.window, "Copy to layers…")
+    assert cork.jobs[0] is first
+    assert [job.type for job in cork.jobs] == [JobType.FILL, source.jobs[1].type]
+    assert [job.type for job in empty.jobs] == [source.jobs[1].type]
+    copies = [source.jobs[1], cork.jobs[1], empty.jobs[0]]
+    assert len({job.id for job in copies}) == 3
+    assert len({id(job.params) for job in copies}) == 3
+    assert (cork.material, empty.material) == ("Cork", "")
+    assert len(source.jobs) == len(JobType)
+    assert "2 job(s)" in two_more._layer_store[1][2]
+
+
+def test_copy_every_job_to_a_checked_layer(
+    two_more: ui.UIManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The order is kept, and the other layers are not touched."""
+    _answer(monkeypatch, [1], whole_layer=True)
+    two_more._copy_to_layers()
+    source, cork, empty = two_more.layers
+    assert [job.type for job in empty.jobs] == [job.type for job in source.jobs]
+    assert len(cork.jobs) == 1
+
+
+def test_cancelled_copy_changes_nothing(
+    two_more: ui.UIManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even when layers were checked."""
+    _answer(monkeypatch, [0, 1], confirm=False)
+    two_more._copy_to_layers()
+    assert [len(layer.jobs) for layer in two_more.layers] == [len(JobType), 1, 0]
+
+
+def test_copy_needs_a_job_and_another_layer(
+    dialog: ui.UIManager, two_more: ui.UIManager
+) -> None:
+    """The button is grey when it would do nothing."""
+    assert two_more._copy_button.get_sensitive()
+    two_more._layer_tv.get_selection().select_path(2)
+    assert not two_more._copy_button.get_sensitive()
+    del two_more.layers[1:]
+    two_more._layer_tv.get_selection().select_path(0)
+    assert not two_more._copy_button.get_sensitive()

@@ -1,7 +1,6 @@
 """Test grid: one square per pair of values of two job settings."""
 
-import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 from models.job import Job, JobType
@@ -203,7 +202,7 @@ class GridPlan:
             job.params["angle"] = 0.0
         elif job.type is JobType.CUT:
             job.params["kerf"] = False
-        return replace(job, id=str(uuid.uuid4()))
+        return job.copy()
 
     def title(self) -> List[str]:
         """Describe what the rows and the columns do not tell.

@@ -236,6 +236,14 @@ class Job:
     laser_mode: LaserMode = LaserMode.M3
     params: Dict[str, Any] = field(default_factory=dict)
 
+    def copy(self) -> "Job":
+        """Duplicate the job.
+
+        Returns:
+            Job with the same settings, its own identity and its own ``params``.
+        """
+        return replace(self, id=str(uuid.uuid4()), params=dict(self.params))
+
     def to_dict(self) -> Dict[str, Any]:
         """Serialize job to a JSON-compatible dictionary."""
         return {

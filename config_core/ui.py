@@ -1,7 +1,7 @@
 """GTK UI manager for layer/job configuration dialog.
 
 Provides a left panel with an ordered layer list and a right panel
-with job management controls (add/remove/reorder/edit).
+with job management controls (add/copy/remove/reorder/edit).
 """
 
 import gi
@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango
 from typing import Dict, List, Optional
 
+from config_core.copy_dialog import CopyDialog
 from config_core.helpers import (
     decimals,
     make_labeled_check,
@@ -209,10 +210,10 @@ class UIManager:
         )
 
     def _build_job_buttons(self) -> Gtk.Box:
-        """Build the buttons under the job list, in three separate groups.
+        """Build the buttons under the job list, in separate groups.
 
         Returns:
-            Row with the buttons that add, move and remove jobs.
+            Row with the buttons that add, copy, move and remove jobs.
         """
         bar = Gtk.Box(spacing=36, margin_top=4)
         add_group = Gtk.Box(spacing=4)
@@ -220,6 +221,20 @@ class UIManager:
             button = Gtk.Button(label=f"+ {job_type.value.capitalize()}")
             button.connect("clicked", lambda _w, t=job_type: self._add_job(t))
             add_group.pack_start(button, False, False, 0)
+
+        copy_group = Gtk.Box(spacing=4)
+        duplicate = Gtk.Button(
+            label="Duplicate", tooltip_text="Copy the selected job just below it"
+        )
+        self._copy_button = Gtk.Button(
+            label="Copy to layers…",
+            tooltip_text="Add copies of the selected job, or of all the jobs of the "
+            "layer, to other layers",
+        )
+        duplicate.connect("clicked", lambda _: self._duplicate_job())
+        self._copy_button.connect("clicked", lambda _: self._copy_to_layers())
+        copy_group.pack_start(duplicate, False, False, 0)
+        copy_group.pack_start(self._copy_button, False, False, 0)
 
         move_group = Gtk.Box(spacing=4)
         up, down = Gtk.Button(label="↑ Up"), Gtk.Button(label="↓ Down")
@@ -230,10 +245,11 @@ class UIManager:
 
         remove = Gtk.Button(label="— Remove")
         remove.connect("clicked", lambda _: self._remove_job())
-        self._job_buttons = (up, down, remove)
-        for button in self._job_buttons:
+        self._job_buttons = (duplicate, up, down, remove)
+        for button in (*self._job_buttons, self._copy_button):
             button.set_sensitive(False)
         bar.pack_start(add_group, False, False, 0)
+        bar.pack_start(copy_group, False, False, 0)
         bar.pack_end(remove, False, False, 0)
         bar.pack_end(move_group, False, False, 0)
         return bar
@@ -377,6 +393,39 @@ class UIManager:
         self._select_job(len(layer.jobs) - 1)
         self._update_layer_summary()
 
+    def _duplicate_job(self) -> None:
+        """Copy the selected job just below it, and select the copy."""
+        layer, job = self._current_layer(), self._current_job()
+        if layer is None or job is None:
+            return
+        index = self._current_job_idx + 1
+        layer.jobs.insert(index, job.copy())
+        self._populate_job_list()
+        self._select_job(index)
+        self._update_layer_summary()
+
+    def _copy_to_layers(self) -> None:
+        """Ask for layers, and add copies of jobs after those they have.
+
+        The material of these layers does not change, nor is it applied.
+        """
+        layer, job = self._current_layer(), self._current_job()
+        if layer is None or job is None:
+            return
+        rows = [
+            (other, row)
+            for other, row in zip(self.layers, self._layer_store)
+            if other is not layer
+        ]
+        dialog = CopyDialog(self.window, [row[1] for _, row in rows])
+        if dialog.ask():
+            jobs = layer.jobs if dialog.whole_layer() else [job]
+            for index in dialog.checked():
+                other, row = rows[index]
+                other.jobs.extend(source.copy() for source in jobs)
+                row[2] = other.get_summary()
+        dialog.dialog.destroy()
+
     def _remove_job(self) -> None:
         """Remove the selected job."""
         layer = self._current_layer()
@@ -416,6 +465,9 @@ class UIManager:
         self._detail_frame.set_label("Job Parameters")
         for button in self._job_buttons:
             button.set_sensitive(self._current_job() is not None)
+        self._copy_button.set_sensitive(
+            self._current_job() is not None and len(self.layers) > 1
+        )
 
     def _build_detail_form(self) -> None:
         """Build the parameter form for the selected job."""

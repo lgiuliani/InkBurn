@@ -7,7 +7,7 @@
 ### Multi-Job Per Layer
 - **Unlimited jobs per layer** — Each SVG layer can have multiple laser operations
 - **Four job types**: Cut, Contour (marking), Fill (vector hatching), and Raster (image engraving)
-- **Job ordering** — Add, remove, and reorder jobs via the UI
+- **Job ordering** — Add, duplicate, remove, and reorder jobs via the UI, or copy them to other layers
 - **Active/Inactive toggle** — Enable or disable jobs without deletion
 
 ### Document Settings
@@ -175,6 +175,10 @@ arcs and the start and end G-code. They are in the *Machine* tab; the
 - **Add jobs** using the "+" button — choose cut, contour, fill, or raster
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
+- **Duplicate** copies the selected job just below it
+- **Copy to layers…** adds copies of the selected job, or of all the jobs of the layer, after the
+  jobs of the layers you check. Nothing is replaced, and these layers keep their own material:
+  press *Apply* there to use its settings
 - **Hover a parameter** to read what it does
 - **Toggle active/inactive** — inactive jobs won't export
 - **Layer material**: one material per layer, remembered in the SVG. Only the materials of the
