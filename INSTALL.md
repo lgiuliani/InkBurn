@@ -10,8 +10,9 @@
 
 ## Install
 
-1. Download the [repository](https://github.com/lgiuliani/InkBurn) (*Code > Download ZIP*), and unzip it.
-2. Copy the whole folder into the extensions folder of Inkscape. Inkscape shows its place in
+1. Download `InkBurn.zip` from the [latest release](https://github.com/lgiuliani/InkBurn/releases/latest),
+   and unzip it.
+2. Copy the whole `InkBurn` folder into the extensions folder of Inkscape. Inkscape shows its place in
    *Edit > Preferences > System*, on the line *User extensions*. It is usually:
    - **Windows**: `%APPDATA%\inkscape\extensions\`
    - **Linux**: `~/.config/inkscape/extensions/`

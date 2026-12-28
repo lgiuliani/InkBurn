@@ -1,0 +1,47 @@
+# Tests every change and builds the installation zip. A tag such as v1.5 also
+# publishes the zip in a GitHub release.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install GTK and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 xvfb
+      - name: Install the Python packages
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install inkex pillow numpy pytest babel
+      - name: Run the tests
+        run: xvfb-run -a .venv/bin/python -m pytest tests -q
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the zip
+        run: git archive --format=zip --prefix=InkBurn/ --output=InkBurn.zip HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          name: InkBurn
+          path: InkBurn.zip
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" InkBurn.zip --title "Ink/Burn $GITHUB_REF_NAME" --generate-notes --verify-tag

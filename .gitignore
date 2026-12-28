@@ -2,7 +2,10 @@
 __pycache__/
 *.py[codz]
 *$py.class
+# Settings of this computer
 *.ini
+# Instructions for Claude Code, kept on this computer
+/CLAUDE.md
 # Generated G-code (examples are kept)
 *.nc
 !examples/*.nc

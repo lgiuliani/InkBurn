@@ -374,6 +374,20 @@ python tools/translations.py de          # creates locale/de/LC_MESSAGES/inkburn
 
 </details>
 
+<details>
+<summary>Publish a version</summary>
+
+GitHub runs the tests on each change. A tag also builds `InkBurn.zip` and publishes it in a release:
+
+```bash
+git tag v1.5
+git push origin v1.5
+```
+
+The files left out of the zip are listed in `.gitattributes`.
+
+</details>
+
 The folder `examples/` holds a small drawing with its G-code.
 
 ## Contributing
@@ -390,7 +404,8 @@ Thank you to the [Ink/Stitch](https://inkstitch.org) team for the inspiration, a
 [Inkscape](https://inkscape.org), [GRBL](https://github.com/gnea/grbl) and
 [LaserGRBL](https://lasergrbl.com).
 
-Ink/Burn is free software under the [GPL v3](LICENSE) license.
+Copyright (C) 2025-2026 Laurent Giuliani. Ink/Burn is free software under the [GPL v3](LICENSE)
+license.
 
 ---
 
