@@ -14,7 +14,7 @@ Demo SVG showcasing multi-job layers:
 - **Layer 4 - Hidden**: Hidden layer (skipped during export)
 
 ### `expected_output.nc` and `example.nc`
-G-code exported from `example.svg` with the settings supplied (both files are the same), showing:
+G-code exported from `example.svg` with the Sculpfun S10 settings (both files are the same), showing:
 
 - Spec-compliant header (document name, ISO timestamp)
 - Layer/job/shape comments

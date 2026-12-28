@@ -1,0 +1,9 @@
+# Files left out of the installation zip, which is made by "git archive"
+/.codex export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/tests export-ignore
+/tools export-ignore
+/locale/inkburn.pot export-ignore
+*.po export-ignore
