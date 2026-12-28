@@ -10,6 +10,7 @@ import logging
 import os
 from typing import Optional
 
+from models.document import DocumentSettings
 from models.machine import (
     AirCommand,
     DebugLevel,
@@ -127,3 +128,25 @@ def save_machine_settings(
     with open(path, "w", encoding="utf-8") as f:
         cp.write(f)
     logger.debug("Machine settings saved to %s", path)
+
+
+def save_document_defaults(
+    defaults: DocumentSettings, path: Optional[str] = None
+) -> None:
+    """Change the values used by the drawings that have none.
+
+    The other keys of the INI file are kept as they are.
+
+    Args:
+        defaults: New default values.
+        path: Optional override for the INI file path.
+    """
+    path = path or _config_path()
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.read(path, encoding="utf-8")
+    if not cp.has_section(_CONFIG_SECTION):
+        cp.add_section(_CONFIG_SECTION)
+    cp[_CONFIG_SECTION]["origin"] = defaults.origin.value
+    cp[_CONFIG_SECTION]["cut_last"] = str(defaults.cut_last).lower()
+    with open(path, "w", encoding="utf-8") as f:
+        cp.write(f)

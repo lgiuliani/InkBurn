@@ -2,7 +2,7 @@
 
 Opens a GTK 3.24 dialog where users can manage multiple laser jobs
 per SVG layer: add/remove/reorder jobs, toggle active state, and
-edit per-job parameters.
+edit per-job parameters. The settings of the whole drawing are there too.
 """
 
 if __name__ == "__main__":
@@ -16,8 +16,14 @@ from gi.repository import Gtk
 
 import inkex
 
+from models.document import DocumentSettings
 from persistence.preferences import load_machine_settings
-from persistence.svg_io import load_layers, save_layers
+from persistence.svg_io import (
+    load_document_settings,
+    load_layers,
+    save_document_settings,
+    save_layers,
+)
 from config_core.ui import UIManager
 
 
@@ -33,7 +39,11 @@ class LayerConfigDialog(inkex.EffectExtension):
             inkex.errormsg("No layers found in document.")
             return
 
-        manager = UIManager(layers, elements, load_machine_settings())
+        settings = load_machine_settings()
+        document = load_document_settings(
+            svg_root, DocumentSettings.defaults(settings)
+        )
+        manager = UIManager(layers, elements, settings, document)
 
         manager.window.show_all()
         manager.window.connect("destroy", Gtk.main_quit)
@@ -41,6 +51,7 @@ class LayerConfigDialog(inkex.EffectExtension):
 
         if manager.saved:
             save_layers(layers, elements)
+            save_document_settings(svg_root, manager.document)
 
 
 if __name__ == "__main__":

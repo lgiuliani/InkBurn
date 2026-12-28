@@ -10,6 +10,17 @@
 - **Job ordering** — Add, remove, and reorder jobs via the UI
 - **Active/Inactive toggle** — Enable or disable jobs without deletion
 
+### Document Settings
+Set under the layers in *Configure Layer & Job*, and saved in the SVG:
+- **Start point (where the head is)**: bottom-left corner (default) or center of the page, or of the drawing
+  (objects that have an active job, without overscan). Place the head on that point before
+  starting. Except for the page corner, only the overall size is checked against the work area
+- **Engrave all layers before cutting**: runs every contour, fill and raster job of the document, then
+  the cuts, so that parts do not move while they are engraved. Off by default: jobs run
+  layer by layer
+- **Set as default**: keeps both values on the computer, for the drawings that have none. It
+  is saved at once. A drawing has its own values as soon as *Save & Close* is pressed
+
 ### Job Types
 
 **Contour (marking)**
@@ -21,8 +32,8 @@
 
 **Cut**
 - Traces path outlines
-- **Kerf**: width of the cut for this material; 0 uses the default one of Machine Settings
-- **Kerf compensation**: outlines grow and holes shrink by half the kerf width set in Machine
+- **Kerf**: width of the cut for this material; 0 uses the default one of Settings
+- **Kerf compensation**: outlines grow and holes shrink by half the kerf width set in
   Settings, so parts keep their drawn size. Uncheck it on jobs that only mark lines
 - **Offset**: extra distance in mm added to the compensation (positive = larger parts and
   smaller holes). Earlier versions stored this value but ignored it
@@ -82,7 +93,7 @@
 - **Fast engraving** (fill and raster jobs, laser mode `$32=1`):
   - *Overscan*: each line starts earlier and ends later with the laser at `S0`, by
     speed² / (2 × acceleration), so the head burns at constant speed. It can be switched
-    off per job and stays off until the acceleration is entered in Machine Settings
+    off per job and stays off until the acceleration is entered in Settings
   - blanks inside a raster line are crossed with G0 above a configurable length
   - *Scan offsets* realign forward and backward lines
 - **Job report** — size, head travel and estimated duration are shown after the export. The
@@ -93,7 +104,7 @@
 - **Path optimization** with nearest-neighbor ordering, open-path reversal and
   closed-loop re-seating on the vertex closest to the laser head
 
-### Machine Settings
+### Settings
 - Global power/speed limits with automatic clamping
 - Configurable travel speed and kerf width. Every field has a tooltip
 - **Air assist command**: `M7` (default), `M8`, or
@@ -101,12 +112,6 @@
   checked. Settings files saved by older versions have no such entry and use `M7`; choose
   `M8` if your machine relied on it. GRBL only accepts `M7` when its firmware was built
   with `ENABLE_M7`
-- **Start point (where the head is)**: bottom-left corner (default) or center of the page, or of the drawing
-  (objects that have an active job, without overscan). Place the head on that point before
-  starting. Except for the page corner, only the overall size is checked against the work area
-- **Engrave all layers before cutting**: runs every contour, fill and raster job of the document, then
-  the cuts, so that parts do not move while they are engraved. Off by default: jobs run
-  layer by layer
 - **Travel speed**: the `$110` rate, only used to estimate the duration
 - **Acceleration**: the lowest of `$120` and `$121` from the `$$` output, in mm/s²
 - **Work area** width and height in mm (0 = unknown: only negative positions are reported)
@@ -152,16 +157,16 @@
 
 ## 🚀 Usage
 
-### 1. Configure Machine Settings
-`Extensions > Ink/Burn > Machine Settings`
+### 1. Configure the Machine
+`Extensions > Ink/Burn > Settings`
 
 Set your laser's maximum power, speed, and other global parameters. These settings apply to all documents and provide safety limits.
 
 Choose or type the **manufacturer** and the **model**: the characteristics of the machine are
 saved with them in the material library, and come back when you pick that machine again. They
 include the optical power of the laser module, the limits, the work area, the air command, the
-arcs and the start and end G-code. The window shows them in the *Machine* group; the
-*Preferences* group is kept on the computer only and does not follow the machine.
+arcs and the start and end G-code. They are in the *Machine* tab; the
+*Preferences* tab is kept on the computer only and does not follow the machine.
 
 ### 2. Configure Layer Jobs
 `Extensions > Ink/Burn > Configure Layer & Job`
@@ -173,14 +178,14 @@ arcs and the start and end G-code. The window shows them in the *Machine* group;
 - **Hover a parameter** to read what it does
 - **Toggle active/inactive** — inactive jobs won't export
 - **Layer material**: one material per layer, remembered in the SVG. Only the materials of the
-  machine chosen in Machine Settings are listed. Picking one gives every job of the layer the
+  machine chosen in Settings are listed. Picking one gives every job of the layer the
   settings saved for its type (cut, contour, fill, raster): speed, power, passes, laser mode,
   air, kerf, line spacing, DPI, rendering and gamma. Tabs, offset, angle and the other options
   of the drawing do not change. Jobs added later get the settings too; *Apply* restores them
 - To create or update a material, type its name, set up the jobs and press *Save*: it stores one
   configuration per job type (the selected job, or else the first of its type). The library is
   `materials.json`, next to the extension. It comes with settings for a Sculpfun S10 (10 W): choose
-  that machine in Machine Settings to use them, and test at low power first. Other machines
+  that machine in Settings to use them, and test at low power first. Other machines
   start empty, because good values depend on the machine
 - **Comment**: free note about the material on this machine (supplier, result, precautions),
   shown when the material is chosen. *Save* keeps it, together with the jobs
@@ -221,7 +226,7 @@ Values above the machine limits cannot be entered.
 ### 5. Optional: Material Library
 `Extensions > Ink/Burn > Material Library`
 
-Shows the settings of every machine in one table, whichever machine is chosen in Machine
+Shows the settings of every machine in one table, whichever machine is chosen in the
 Settings. The same action on the same material is grouped, so that machines can be compared.
 
 - **Cells** are edited in place; an empty cell means *unknown* and leaves the job unchanged.
@@ -231,7 +236,7 @@ Settings. The same action on the same material is grouped, so that machines can 
 - **Copy** gives a material to another machine as a starting point: powers keep the same
   percentage, and settings already there are never replaced. Test before use, because the same
   percentage does not give the same result on another laser
-- **Machines** tab: characteristics of each machine. Changing them here does not change Machine
+- **Machines** tab: characteristics of each machine. Changing them here does not change the
   Settings: pick the machine again there to load them
 
 ## 📖 Example Workflow
@@ -280,6 +285,14 @@ Jobs are stored as JSON in `data-job-X` attributes on SVG layer `<g>` elements:
 ```
 
 This format is human-readable and version-control friendly.
+
+The document settings are attributes of `<svg>`. A missing one takes the value of `inkburn.ini`:
+
+```xml
+<svg data-inkburn-origin="page_corner" data-inkburn-cut-last="false">
+```
+
+`data-inkburn-origin` is `page_corner`, `page_center`, `drawing_corner` or `drawing_center`.
 
 ## 🛠️ Requirements
 

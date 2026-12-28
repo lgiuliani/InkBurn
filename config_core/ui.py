@@ -16,12 +16,21 @@ from config_core.helpers import (
     make_labeled_spin,
 )
 from config_core.job_help import job_help
+from models.document import DocumentSettings
 from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
 from models.layer import Layer
 from models.limits import job_warnings
 from models.library import MachineId
-from models.machine import MachineSettings
+from models.machine import MachineSettings, Origin
 from persistence.materials import load_library, save_library
+from persistence.preferences import save_document_defaults
+
+_ORIGINS = (
+    (Origin.PAGE_CORNER, "Page, bottom-left corner"),
+    (Origin.PAGE_CENTER, "Page, center"),
+    (Origin.DRAWING_CORNER, "Drawing, bottom-left corner"),
+    (Origin.DRAWING_CENTER, "Drawing, center"),
+)
 
 _WINDOW_SIZE = (1440, 700)
 """Size in pixels that shows every parameter of every job type."""
@@ -39,6 +48,7 @@ class UIManager:
         layers: List[Layer],
         elements: Dict[str, object],
         settings: MachineSettings,
+        document: DocumentSettings,
     ) -> None:
         """Initialize the UI manager and build the GTK window.
 
@@ -46,7 +56,9 @@ class UIManager:
             layers: Ordered list of layers from SVG.
             elements: Mapping of layer_id → SVG element.
             settings: Machine in use.
+            document: Settings of the drawing.
         """
+        self.document = document
         self._settings = settings
         self._machine = MachineId(settings.manufacturer, settings.model)
         self._library = load_library()
@@ -88,7 +100,10 @@ class UIManager:
         scroll_layers.add(self._layer_tv)
         left_box.pack_start(scroll_layers, True, True, 0)
         left_frame.add(left_box)
-        panes.pack1(left_frame, resize=False, shrink=False)
+        left_side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        left_side.pack_start(left_frame, True, True, 0)
+        left_side.pack_start(self._build_document_group(), False, False, 0)
+        panes.pack1(left_side, resize=False, shrink=False)
 
         # Right: jobs + detail
         right_box = Gtk.Box(
@@ -145,6 +160,52 @@ class UIManager:
         self._job_tv.get_selection().connect("changed", self._on_job_selected)
 
         self.saved = False
+
+    def _build_document_group(self) -> Gtk.Frame:
+        """Build the settings of the whole drawing.
+
+        Returns:
+            Frame shown under the layers.
+        """
+        self._origin = Gtk.ComboBoxText(
+            tooltip_text="Point of the page or of the drawing placed where the head "
+            "is when the job starts."
+        )
+        for origin, text in _ORIGINS:
+            self._origin.append(origin.value, text)
+        self._origin.set_active_id(self.document.origin.value)
+        self._cut_last = Gtk.CheckButton(
+            label="Engrave all layers before cutting",
+            active=self.document.cut_last,
+            tooltip_text="Runs all contour, fill and raster jobs before the cuts, so "
+            "that parts do not move while they are engraved.",
+        )
+        default = Gtk.Button(
+            label="Set as default",
+            halign=Gtk.Align.END,
+            tooltip_text="Use these two values for the drawings that have none. Saved "
+            "at once, even if you cancel afterwards.",
+        )
+        self._origin.connect("changed", lambda _: self._read_document())
+        self._cut_last.connect("toggled", lambda _: self._read_document())
+        default.connect("clicked", lambda _: save_document_defaults(self.document))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4)
+        for widget in (
+            Gtk.Label(label="Start point (where the head is)", xalign=0),
+            self._origin,
+            self._cut_last,
+            default,
+        ):
+            box.pack_start(widget, False, False, 0)
+        frame = Gtk.Frame(label="Document")
+        frame.add(box)
+        return frame
+
+    def _read_document(self) -> None:
+        """Remember the settings of the drawing shown in the window."""
+        self.document = DocumentSettings(
+            Origin(self._origin.get_active_id()), self._cut_last.get_active()
+        )
 
     def _build_job_buttons(self) -> Gtk.Box:
         """Build the buttons under the job list, in three separate groups.

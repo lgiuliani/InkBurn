@@ -1,4 +1,4 @@
-"""Inkscape extension entry point — General Machine Settings.
+"""Inkscape extension entry point — Settings.
 
 Opens a GTK 3.24 dialog for editing machine-level parameters that
 are persisted in ``inkburn.ini`` and act as defaults / upper bounds
@@ -11,7 +11,7 @@ if __name__ == "__main__":
 
     use_compiled_cache()
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Type
 
@@ -33,7 +33,6 @@ from models.machine import (
     AirCommand,
     DebugLevel,
     MachineSettings,
-    Origin,
     format_scan_offsets,
     parse_scan_offsets,
 )
@@ -111,15 +110,6 @@ _MACHINE_RIGHT: Tuple[_Field, ...] = (
     _Text("end_gcode", "End G-code (not checked)", multiline=True),
 )
 _PREFERENCES_LEFT: Tuple[_Field, ...] = (
-    _Choice(
-        "origin", "Start point (where the head is)", Origin,
-        (
-            (Origin.PAGE_CORNER, "Page, bottom-left corner"),
-            (Origin.PAGE_CENTER, "Page, center"),
-            (Origin.DRAWING_CORNER, "Drawing, bottom-left corner"),
-            (Origin.DRAWING_CENTER, "Drawing, center"),
-        ),
-    ),
     _Number("resolution", "Gradient step (mm)", 0.001, 1, 0.01, 3),
     _Number("rapid_gap", "Skip gaps longer than (mm, 0 = never)", 0, 1000, 1, 1),
     _Choice(
@@ -128,7 +118,6 @@ _PREFERENCES_LEFT: Tuple[_Field, ...] = (
     ),
 )
 _PREFERENCES_RIGHT: Tuple[_Field, ...] = (
-    _Check("cut_last", "Engrave all layers before cutting"),
     _Check("path_optimization", "Enable path order optimization"),
     _Check("direction_optimization", "Enable path direction optimization"),
     _Check("autolaunch", "Auto-open file after export"),
@@ -156,15 +145,11 @@ _TOOLTIPS = {
     "start_gcode": "Your own lines, run before the first job. They are not checked.",
     "end_gcode": "Your own lines, run after the return to the start point. They are "
     "not checked.",
-    "origin": "Point of the page or of the drawing placed where the head is when the "
-    "job starts.",
     "resolution": "Gradient fills only: shortest distance between two power changes. "
     "Smaller is smoother but makes larger files.",
     "rapid_gap": "Empty parts of an engraved line longer than this are crossed at "
     "full speed with the beam off. Needs $32=1.",
     "debug_level": "Critical shows the least, Info the most.",
-    "cut_last": "Runs all contour, fill and raster jobs before the cuts, so that "
-    "parts do not move while they are engraved.",
     "path_optimization": "Reorders the shapes to shorten the moves between them.",
     "direction_optimization": "Shortens these moves further: open paths "
     "can run backwards and closed shapes start at the nearest point.",
@@ -173,8 +158,11 @@ _TOOLTIPS = {
 """Short explanation of each field."""
 
 
+_MACHINE_TAB = 0
+
+
 class SettingsWindow:
-    """Window that edits the settings, the machine apart from the preferences.
+    """Window that edits the settings: a tab for the machine, one for the rest.
 
     Attributes:
         window: GTK window.
@@ -190,34 +178,24 @@ class SettingsWindow:
         self._library = library
         self._fields: Dict[str, _Field] = {}
         self._widgets: Dict[str, Gtk.Widget] = {}
-        self.window = Gtk.Window(title="Ink/Burn : Machine Settings")
+        self.window = Gtk.Window(title="Ink/Burn : Settings")
 
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
-        content.pack_start(
-            self._build_group(
-                "Machine",
-                "Saved in the material library under the manufacturer and the model. "
-                "Picking a known machine loads its values.",
-                self._build_machine_choice(settings),
-                (_MACHINE_LEFT, _MACHINE_RIGHT),
-            ),
-            True, True, 0,
+        self._tabs = Gtk.Notebook(margin=12)
+        self._add_tab(
+            "Machine",
+            "Saved in the material library under the manufacturer and the model. "
+            "Picking a known machine loads its values.",
+            self._build_machine_choice(settings),
+            (_MACHINE_LEFT, _MACHINE_RIGHT),
         )
-        content.pack_start(
-            self._build_group(
-                "Preferences",
-                "Kept on this computer only, whatever the machine.",
-                None,
-                (_PREFERENCES_LEFT, _PREFERENCES_RIGHT),
-            ),
-            False, False, 0,
+        self._add_tab(
+            "Preferences",
+            "Kept on this computer only, whatever the machine.",
+            None,
+            (_PREFERENCES_LEFT, _PREFERENCES_RIGHT),
         )
-        scroll = Gtk.ScrolledWindow(
-            propagate_natural_height=True, propagate_natural_width=True
-        )
-        scroll.add(content)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.pack_start(scroll, True, True, 0)
+        box.pack_start(self._tabs, True, True, 0)
         box.pack_start(self._build_buttons(), False, False, 0)
         self.window.add(box)
         self._show(settings, self._fields)
@@ -257,27 +235,21 @@ class SettingsWindow:
             bar.pack_start(combo, True, True, 0)
         return bar
 
-    def _build_group(
+    def _add_tab(
         self,
         title: str,
         note: str,
         header: Optional[Gtk.Widget],
         columns: Sequence[Sequence[_Field]],
-    ) -> Gtk.Frame:
-        """Build a titled group of fields.
+    ) -> None:
+        """Add a tab of fields.
 
         Args:
-            title: Name of the group.
+            title: Name of the tab.
             note: Where the values are kept.
             header: Widget shown above the fields.
             columns: Fields of each column.
-
-        Returns:
-            Frame with the fields.
         """
-        heading = Gtk.Label()
-        heading.set_markup(f"<b>{title}</b>")
-        frame = Gtk.Frame(label_widget=heading)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         explanation = Gtk.Label(xalign=0)
         explanation.set_markup(f"<i>{note}</i>")
@@ -291,8 +263,11 @@ class SettingsWindow:
                 self._attach(grid, row, item)
             sides.pack_start(grid, True, True, 0)
         box.pack_start(sides, True, True, 0)
-        frame.add(box)
-        return frame
+        scroll = Gtk.ScrolledWindow(
+            propagate_natural_height=True, propagate_natural_width=True
+        )
+        scroll.add(box)
+        self._tabs.append_page(scroll, Gtk.Label(label=title))
 
     def _attach(self, grid: Gtk.Grid, row: int, item: _Field) -> None:
         """Add the label and the widget of a field to a grid."""
@@ -334,7 +309,9 @@ class SettingsWindow:
     def _build_buttons(self) -> Gtk.Box:
         """Build the buttons at the bottom, the reset apart from the others."""
         bar = Gtk.Box(spacing=8, margin=12, margin_top=0)
-        reset = Gtk.Button(label="Reset Defaults")
+        reset = Gtk.Button(
+            label="Reset Defaults", tooltip_text="Resets both tabs. Press Save to keep it."
+        )
         cancel = Gtk.Button(label="Cancel")
         save = Gtk.Button(label="Save")
         reset.connect("clicked", lambda _: self._show(MachineSettings(), self._fields))
@@ -428,14 +405,19 @@ class SettingsWindow:
         try:
             values = {name: self._read(name) for name in self._fields}
         except ValueError as exc:
+            self._tabs.set_current_page(_MACHINE_TAB)
             entry, icon = self._widgets["scan_offsets"], Gtk.EntryIconPosition.SECONDARY
             entry.set_icon_from_icon_name(icon, "dialog-error")
             entry.set_icon_tooltip_text(icon, str(exc))
             entry.grab_focus()
             return
         machine = self._chosen_machine()
-        settings = MachineSettings(
-            manufacturer=machine.manufacturer, model=machine.model, **values
+        # Read again to keep what this window does not show.
+        settings = replace(
+            load_machine_settings(),
+            manufacturer=machine.manufacturer,
+            model=machine.model,
+            **values,
         )
         save_machine_settings(settings)
         if machine != MachineId():
@@ -445,7 +427,7 @@ class SettingsWindow:
 
 
 class GlobalOptionsDialog(inkex.EffectExtension):
-    """Inkscape effect extension for machine settings."""
+    """Inkscape effect extension for the settings."""
 
     def effect(self) -> None:
         """Run the effect: load settings, show dialog, save on confirm."""

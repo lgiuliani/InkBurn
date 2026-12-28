@@ -5,7 +5,7 @@ from models.job import JobType
 _HELP = {
     "laser_mode": "M3 keeps the same power at any speed. M4 lowers it when the head "
     "slows down, so corners burn less.",
-    "air_assist": "Starts the air during this job, with the command chosen in Machine "
+    "air_assist": "Starts the air during this job, with the command chosen in "
     "Settings.",
     "speed": "Speed of the head while it burns. Slower burns deeper.",
     "power_max": "S value of the beam. Values above the machine limit are reduced.",
@@ -16,7 +16,7 @@ _HELP = {
     "kerf": "Moves the cut by half the kerf, so that parts and holes have the drawn "
     "size. Open paths stay on the line.",
     "kerf_width": "Width of material burnt by the beam. 0 uses the default kerf of "
-    "Machine Settings.",
+    "Settings, Machine tab.",
     "tabs": "Uncut bridges that keep each part in the sheet. Small contours get fewer, "
     "or none.",
     "tab_width": "Width left in the material, kerf included.",

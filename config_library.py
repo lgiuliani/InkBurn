@@ -1,7 +1,7 @@
 """Inkscape extension entry point — Material Library.
 
 Opens a window to consult, compare and edit the settings of every machine,
-whichever one is chosen in Machine Settings. The document is not modified.
+whichever one is chosen in Settings. The document is not modified.
 """
 
 if __name__ == "__main__":

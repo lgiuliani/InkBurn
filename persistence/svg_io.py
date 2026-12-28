@@ -1,7 +1,7 @@
-"""SVG I/O for layer and job data.
+"""SVG I/O for layer, job and document data.
 
 Reads and writes ``data-job-X`` JSON attributes and ``data-material`` on SVG
-layer ``<g>`` elements. Also handles cleaning stale attributes when jobs are removed.
+layer ``<g>`` elements, and the document settings on ``<svg>``. Also handles cleaning stale attributes when jobs are removed.
 """
 
 import logging
@@ -11,9 +11,14 @@ from typing import Dict, List, Tuple
 from lxml import etree
 
 from svg_layers import get_layer_name, list_layers, is_visible
+from models.document import DocumentSettings
 from models.layer import MATERIAL_ATTRIBUTE, Layer
+from models.machine import Origin
 
 logger = logging.getLogger(__name__)
+
+_ORIGIN_ATTRIBUTE = "data-inkburn-origin"
+_CUT_LAST_ATTRIBUTE = "data-inkburn-cut-last"
 
 _DATA_JOB_RE = re.compile(r"^data-job-(\d+)$")
 
@@ -90,3 +95,36 @@ def clean_stale_job_attrs(elem: etree._Element) -> None:
     keys_to_remove = [k for k in elem.attrib if _DATA_JOB_RE.match(k)]
     for key in keys_to_remove:
         del elem.attrib[key]
+
+
+def load_document_settings(
+    svg_root: etree._Element, defaults: DocumentSettings
+) -> DocumentSettings:
+    """Read the settings of the drawing.
+
+    Args:
+        svg_root: Root ``<svg>`` element.
+        defaults: Value of each setting that the drawing does not have.
+
+    Returns:
+        Settings to use for this drawing.
+    """
+    origin = svg_root.get(_ORIGIN_ATTRIBUTE)
+    cut_last = svg_root.get(_CUT_LAST_ATTRIBUTE)
+    return DocumentSettings(
+        origin=defaults.origin if origin is None else Origin(origin),
+        cut_last=defaults.cut_last if cut_last is None else cut_last == "true",
+    )
+
+
+def save_document_settings(
+    svg_root: etree._Element, settings: DocumentSettings
+) -> None:
+    """Write the settings of the drawing.
+
+    Args:
+        svg_root: Root ``<svg>`` element.
+        settings: Settings to write.
+    """
+    svg_root.set(_ORIGIN_ATTRIBUTE, settings.origin.value)
+    svg_root.set(_CUT_LAST_ATTRIBUTE, str(settings.cut_last).lower())

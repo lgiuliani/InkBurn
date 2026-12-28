@@ -14,8 +14,8 @@ messages in English.
   Inkscape action run through `inkex.command`. Custom code comes last.
 - Out of scope: preview, simulation, machine control, firmwares other than
   GRBL 1.1, Z-axis laser control.
-- The user's SVG is never modified, except for job parameters stored in
-  `data-*` attributes and the layer added by the "Power / Speed Test Grid"
+- The user's SVG is never modified, except for job parameters and
+  document settings stored in `data-*` attributes and the layer added by the "Power / Speed Test Grid"
   command.
 
 ## Commands
@@ -46,7 +46,7 @@ Entry points, each with its `.inx` file:
 | --- | --- |
 | `export_layers.py` | Export orchestration (`inkex.OutputExtension`) |
 | `config_layers.py` | Layer and job dialog |
-| `config_global.py` | Machine settings dialog |
+| `config_global.py` | Settings dialog: machine and preferences tabs |
 | `config_library.py` | Material library window |
 | `power_grid.py` | Adds a power / speed test grid to the SVG |
 
@@ -59,6 +59,7 @@ file next to the SVG.
 | --- | --- |
 | `models/job.py` | `Job` and `JOB_PARAM_SPECS`, the single source for job fields, defaults and UI rows |
 | `models/machine.py` | `MachineSettings`, saved in `inkburn.ini` |
+| `models/document.py` | Start point and cut order, saved on `<svg>`; the INI file holds their defaults |
 | `models/library.py` | Material library: machine, material, then settings per job type |
 | `models/grid.py` | Test grid: values to try and job of each square |
 | `models/limits.py` | Job settings compared with the machine limits |

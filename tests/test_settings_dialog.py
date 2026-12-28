@@ -1,4 +1,4 @@
-"""Tests for Machine Settings. They need GTK: run them with Inkscape's Python."""
+"""Tests for Settings. They need GTK: run them with Inkscape's Python."""
 
 import os
 import sys
@@ -17,6 +17,7 @@ import config_global as dialog
 import persistence.materials as materials
 import persistence.preferences as preferences
 from dialog_tools import hidden_height, press, show
+from models.document import DocumentSettings
 from models.library import MACHINE_SPECS, MachineId
 from models.machine import AirCommand, DebugLevel, MachineSettings, Origin
 
@@ -70,14 +71,15 @@ def _name(window: dialog.SettingsWindow, maker: str, model: str) -> None:
     window._model.get_child().set_text(model)
 
 
-def test_groups_match_what_the_library_keeps() -> None:
-    """The Machine group holds exactly what is saved with the machine."""
+def test_tabs_match_what_the_library_keeps() -> None:
+    """The Machine tab holds exactly what is saved with the machine."""
     machine = {f.name for f in (*dialog._MACHINE_LEFT, *dialog._MACHINE_RIGHT)}
     others = {f.name for f in (*dialog._PREFERENCES_LEFT, *dialog._PREFERENCES_RIGHT)}
     assert machine == {spec.name for spec in MACHINE_SPECS}
-    assert machine | others | {"manufacturer", "model"} == {
-        f.name for f in fields(MachineSettings)
-    }
+    document = {f.name for f in fields(DocumentSettings)}
+    groups = (machine, others, document, {"manufacturer", "model"})
+    names = [name for group in groups for name in group]
+    assert sorted(names) == sorted(f.name for f in fields(MachineSettings))
     assert set(dialog._TOOLTIPS) == machine | others
 
 
@@ -94,7 +96,7 @@ def test_picking_a_machine_loads_it_and_keeps_preferences() -> None:
     window = _open()
     _name(window, "Maker", "B")
     window._widgets["max_power"].set_value(255)
-    window._widgets["cut_last"].set_active(False)
+    window._widgets["autolaunch"].set_active(False)
     press(window.window, "Save")
     assert preferences.load_machine_settings().max_power == 255
 
@@ -102,7 +104,7 @@ def test_picking_a_machine_loads_it_and_keeps_preferences() -> None:
     assert [row[0] for row in window._model.get_model()] == ["A", "B"]
     window._model.set_active(0)
     press(window.window, "Save")
-    assert preferences.load_machine_settings() == replace(_CUSTOM, cut_last=False)
+    assert preferences.load_machine_settings() == replace(_CUSTOM, autolaunch=False)
 
 
 def test_bad_scan_offsets_are_refused() -> None:
@@ -111,19 +113,35 @@ def test_bad_scan_offsets_are_refused() -> None:
     window._widgets["scan_offsets"].set_text("3000")
     window._widgets["max_power"].set_value(1)
     show(window.window)
+    window._tabs.set_current_page(1)
     press(window.window, "Save")
     assert window.window.get_visible()
+    assert window._tabs.get_current_page() == dialog._MACHINE_TAB
     press(window.window, "Cancel")
     assert preferences.load_machine_settings() == _CUSTOM
 
 
+def test_defaults_changed_meanwhile_are_kept() -> None:
+    """Another window may set the document defaults while this one is open."""
+    window = _open()
+    preferences.save_document_defaults(DocumentSettings(Origin.DRAWING_CENTER, False))
+    press(window.window, "Save")
+    assert preferences.load_machine_settings() == replace(
+        _CUSTOM, origin=Origin.DRAWING_CENTER, cut_last=False
+    )
+
+
 def test_reset_keeps_the_machine_name() -> None:
-    """Defaults replace every value but the name."""
+    """Defaults replace every value but the name and those of the document."""
     window = _open()
     press(window.window, "Reset Defaults")
     press(window.window, "Save")
     assert preferences.load_machine_settings() == replace(
-        MachineSettings(), manufacturer="Maker", model="A"
+        MachineSettings(),
+        manufacturer="Maker",
+        model="A",
+        origin=_CUSTOM.origin,
+        cut_last=_CUSTOM.cut_last,
     )
 
 

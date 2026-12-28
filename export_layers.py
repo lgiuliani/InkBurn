@@ -44,13 +44,14 @@ from geometry.shared import merge_shared_lines
 from geometry.tabs import add_tabs
 from geometry.units import document_to_machine
 from models import DebugLevel
+from models.document import DocumentSettings
 from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import Origin
 from models.path import OptimizationMetrics, PathSegment
 from persistence.preferences import load_machine_settings
-from persistence.svg_io import load_layers
+from persistence.svg_io import load_document_settings, load_layers
 from raster.processor import RasterProcessor
 from raster.source import UnreadableImageError, complete_link
 from svg_layers import (
@@ -212,6 +213,10 @@ class ExportGCode(inkex.OutputExtension):
                 "written next to it."
             )
 
+        # Read before Inkscape replaces the document by a prepared copy.
+        self._settings = load_document_settings(
+            self.document.getroot(), DocumentSettings.defaults(self._settings)
+        ).applied_to(self._settings)
         self.preprocess()
         svg = self.document.getroot()
         self._machine_transform = document_to_machine(svg)
@@ -411,7 +416,7 @@ class ExportGCode(inkex.OutputExtension):
             debug_output(
                 settings,
                 "Overscan is off because the acceleration is unknown: enter the "
-                "lowest of $120 and $121 in Machine Settings.",
+                "lowest of $120 and $121 in Settings, Machine tab.",
                 DebugLevel.WARNING,
             )
         bounds = self._generator.bounds

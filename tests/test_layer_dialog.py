@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from dataclasses import replace
 from pathlib import Path
 from typing import List
 
@@ -13,13 +14,18 @@ import pytest
 
 pytest.importorskip("gi")
 
+import inkex
+
 import config_core.ui as ui
+import config_layers
 import dialog_tools
 import persistence.materials as materials
+import persistence.preferences as preferences
+from models.document import DocumentSettings
 from models.job import Job, JobType
 from models.layer import Layer
 from models.library import Library, MachineId
-from models.machine import MachineSettings
+from models.machine import MachineSettings, Origin
 
 _MACHINE = MachineId("Maker", "A")
 
@@ -48,7 +54,10 @@ def dialog(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ui.UIManager:
     for job_type in JobType:
         layer.add_job(job_type)
     manager = ui.UIManager(
-        [layer], {}, MachineSettings(manufacturer="Maker", model="A")
+        [layer],
+        {},
+        MachineSettings(manufacturer="Maker", model="A"),
+        DocumentSettings(Origin.PAGE_CENTER, False),
     )
     manager._layer_tv.get_selection().select_path(0)
     manager._job_tv.get_selection().select_path(0)
@@ -135,3 +144,70 @@ def test_comment_is_shown_and_saved_with_the_material(dialog: ui.UIManager) -> N
     assert dialog._comment.get_text() == ""
     dialog._material_combo.set_active(0)
     assert dialog._comment.get_text() == "Two passes at most"
+
+
+def test_document_settings_follow_the_window(dialog: ui.UIManager) -> None:
+    """They start from the drawing, then follow the choices."""
+    assert dialog._origin.get_active_id() == "page_center"
+    assert not dialog._cut_last.get_active()
+    dialog._origin.set_active_id("drawing_corner")
+    dialog._cut_last.set_active(True)
+    assert dialog.document == DocumentSettings(Origin.DRAWING_CORNER, True)
+
+
+def test_every_origin_is_offered(dialog: ui.UIManager) -> None:
+    """No start point is missing from the list."""
+    assert {origin for origin, _ in ui._ORIGINS} == set(Origin)
+
+
+def test_set_as_default_changes_two_keys(
+    dialog: ui.UIManager, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The button writes at once, without closing the window."""
+    monkeypatch.setattr(preferences, "_INI_PATH", str(tmp_path / "inkburn.ini"))
+    before = MachineSettings(max_power=900, start_gcode="G4 P1")
+    preferences.save_machine_settings(before)
+    dialog._cut_last.set_active(True)
+    dialog_tools.press(dialog.window, "Set as default")
+    assert preferences.load_machine_settings() == replace(
+        before, origin=Origin.PAGE_CENTER, cut_last=True
+    )
+    assert not dialog.saved
+
+
+@pytest.mark.parametrize(
+    ("button", "saved"), [("Save & Close", True), ("Cancel", False)]
+)
+def test_document_is_written_only_when_saved(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, button: str, saved: bool
+) -> None:
+    """Cancel leaves the SVG as it was."""
+    monkeypatch.setattr(preferences, "_INI_PATH", str(tmp_path / "inkburn.ini"))
+    monkeypatch.setattr(materials, "_LIBRARY_PATH", tmp_path / "materials.json")
+    managers: List[ui.UIManager] = []
+
+    def build(*args: object) -> ui.UIManager:
+        """Keep the window to press its buttons."""
+        managers.append(ui.UIManager(*args))
+        return managers[-1]
+
+    def use_window() -> None:
+        """Do what the user would do while GTK runs."""
+        managers[-1]._cut_last.set_active(True)
+        dialog_tools.press(managers[-1].window, button)
+
+    monkeypatch.setattr(config_layers, "UIManager", build)
+    monkeypatch.setattr(config_layers.Gtk, "main", use_window)
+    monkeypatch.setattr(config_layers.Gtk, "main_quit", lambda *_: None)
+    effect = config_layers.LayerConfigDialog()
+    effect.document = inkex.load_svg(
+        b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.'
+        b'inkscape.org/namespaces/inkscape"><g id="a" '
+        b'inkscape:groupmode="layer"/></svg>'
+    )
+    effect.effect()
+    root = effect.document.getroot()
+    expected = ("page_corner", "true") if saved else (None, None)
+    assert (
+        root.get("data-inkburn-origin"), root.get("data-inkburn-cut-last")
+    ) == expected
