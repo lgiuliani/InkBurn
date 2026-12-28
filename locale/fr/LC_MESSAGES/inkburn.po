@@ -841,7 +841,7 @@ msgstr ""
 
 #: models/job.py
 msgid "Overscan"
-msgstr "Élan (overscan)"
+msgstr "Avec élan (overscan)"
 
 #: export_layers.py
 msgid ""
