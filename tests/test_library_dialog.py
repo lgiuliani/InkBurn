@@ -12,11 +12,12 @@ import pytest
 
 pytest.importorskip("gi")
 
-from config_core.library_ui import LibraryWindow
+from config_core.library_ui import LibraryWindow, _field_columns
 from dialog_tools import press
 from models.job import Job, JobType
 from models.library import EntryKey, Library, MachineId, machine_values
 from models.machine import MachineSettings
+from translation_tools import use_french
 
 _A = MachineId("Maker", "A")
 _B = MachineId("Maker", "B")
@@ -113,3 +114,56 @@ def test_comment_column(editor: LibraryWindow) -> None:
     assert {row.titles[3] for row in editor._materials.rows} == {"Smells"}
     editor._edit_title(_CUT_A, 0, "Birch")
     assert editor.library.comment(_A, "Birch") == "Smells"
+
+
+def _pick(editor: LibraryWindow, key: EntryKey, name: str, line: int) -> None:
+    """Pick a line in the list of a cell, as GTK does."""
+    table = editor._materials
+    row = str([row.key for row in table.rows].index(key))
+    position = [spec.name for spec in _field_columns()].index(name)
+    column = table._view.get_columns()[4 + position]
+    renderer = column.get_cells()[0]
+    choices = renderer.get_property("model")
+    renderer.emit("changed", row, choices.get_iter(line))
+    renderer.emit("edited", row, choices[line][0])
+
+
+@pytest.mark.parametrize("french", [False, True])
+def test_choices_give_values(
+    editor: LibraryWindow, monkeypatch: pytest.MonkeyPatch, french: bool
+) -> None:
+    """The library receives values, whatever the language of the lists."""
+    if french:
+        use_french(monkeypatch)
+        editor = LibraryWindow(editor.library)
+    raster = _CUT_A._replace(job_type=JobType.RASTER)
+    _pick(editor, raster, "dither", 2)
+    _pick(editor, raster, "laser_mode", 0)
+    _pick(editor, raster, "air_assist", 1)
+    values = editor.library.entries[raster]
+    assert (values["dither"], values["laser_mode"], values["air_assist"]) == (
+        "threshold", "M3", False,
+    )
+    editor._type_filter.set_active_id("raster")
+    assert [row.key for row in editor._materials.rows] == [raster]
+    editor._type_filter.set_active(0)
+    editor._machine_filter.set_active(2)
+    assert not editor._materials.rows
+    editor._machine_filter.set_active(1)
+    assert len(editor._materials.rows) == len(JobType)
+
+
+def test_window_in_french(
+    editor: LibraryWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Titles, messages and plurals are translated."""
+    use_french(monkeypatch)
+    editor = LibraryWindow(editor.library)
+    assert editor.window.get_title().endswith("Bibliothèque de matériaux")
+    assert editor._materials.rows[0].titles[1] == "Découpe"
+    _edit(editor, _CUT_A, "speed", "abc")
+    assert "un nombre est attendu" in editor._message.get_text()
+    editor._materials._view.get_selection().select_path(0)
+    editor._copy_target.set_active(1)
+    press(editor.window, "Copier")
+    assert editor._message.get_text().startswith("4 actions copiées vers Maker B")

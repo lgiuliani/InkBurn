@@ -10,6 +10,7 @@ from typing import (
     NamedTuple,
     Optional,
     Sequence,
+    Tuple,
     TypeVar,
 )
 
@@ -19,7 +20,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango
 
 from models.job import JobParamSpec
-from models.library import Values, format_value, parse_value
+from models.library import Values, format_value, parse_value, value_choices
+from translation import _
 
 Key = TypeVar("Key")
 _WARNING_COLOR = "#c01c28"
@@ -144,23 +146,48 @@ class ValueTable(Generic[Key]):
 
     def _add_value_column(self, spec: JobParamSpec) -> None:
         """Add a column for one field."""
-        labels = [label for _value, label in spec.options]
-        if spec.value_type is bool:
-            labels = ["yes", "no"]
-        if labels:
-            choices = Gtk.ListStore(str)
-            for label in labels:
-                choices.append([label])
-            renderer = Gtk.CellRendererCombo(
-                model=choices, text_column=0, has_entry=False
-            )
+        choices = value_choices(spec)
+        if choices:
+            renderer = self._choice_renderer(spec.name, choices)
         else:
             renderer = Gtk.CellRendererText()
-        renderer.connect("edited", self._on_edited, spec.name)
-        view_column = Gtk.TreeViewColumn(spec.label.replace(" (", "\n("), renderer)
+            renderer.connect("edited", self._on_edited, spec.name)
+        view_column = Gtk.TreeViewColumn(_(spec.label).replace(" (", "\n("), renderer)
         view_column.set_resizable(True)
         view_column.set_cell_data_func(renderer, self._draw_value, spec.name)
         self._view.append_column(view_column)
+
+    def _choice_renderer(
+        self, name: str, choices: List[Tuple[Any, str]]
+    ) -> Gtk.CellRendererCombo:
+        """Create the list of values offered in the cells of a field.
+
+        Args:
+            name: Field.
+            choices: Value and text of each line of the list.
+
+        Returns:
+            Renderer that passes on the value of the line picked by the user.
+        """
+        model = Gtk.ListStore(str)
+        for _value, text in choices:
+            model.append([text])
+        renderer = Gtk.CellRendererCombo(model=model, text_column=0, has_entry=False)
+        picked: List[Any] = []
+
+        def pick(_combo: Gtk.CellRendererCombo, _path: str, line: Gtk.TreeIter) -> None:
+            """Remember the line: the table cannot change before the end."""
+            picked[:] = [choices[model.get_path(line)[0]][0]]
+
+        def finish(_combo: Gtk.CellRendererCombo, path: str, _text: str) -> None:
+            """Pass on the value, if one was picked."""
+            if picked:
+                self._on_value(self.rows[int(path)].key, name, picked.pop())
+
+        renderer.connect("editing-started", lambda *_args: picked.clear())
+        renderer.connect("changed", pick)
+        renderer.connect("edited", finish)
+        return renderer
 
     def _draw_value(
         self,
@@ -189,6 +216,10 @@ class ValueTable(Generic[Key]):
         try:
             value = parse_value(spec, text)
         except ValueError as exc:
-            self._on_error(f"{spec.label}: '{text}' was refused, {exc}")
+            self._on_error(
+                _("{field}: '{text}' was refused, {reason}").format(
+                    field=_(spec.label), text=text, reason=exc
+                )
+            )
             return
         self._on_value(row.key, name, value)

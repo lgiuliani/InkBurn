@@ -11,7 +11,7 @@ from models.machine import (
     format_scan_offsets,
     parse_scan_offsets,
 )
-from translation import _
+from translation import N_, _
 
 Values = Dict[str, Any]
 """JSON-ready values by field name."""
@@ -48,10 +48,10 @@ class MaterialKey(NamedTuple):
 
 
 _MODE_SPEC = JobParamSpec(
-    "laser_mode", "Laser mode", str, 0, 0, 0,
+    "laser_mode", N_("Laser mode"), str, 0, 0, 0,
     options=tuple((mode.value, mode.value) for mode in LaserMode),
 )
-_AIR_SPEC = JobParamSpec("air_assist", "Air assist", bool, 0, 1, 1)
+_AIR_SPEC = JobParamSpec("air_assist", N_("Air assist"), bool, 0, 1, 1)
 
 _MATERIAL_FIELDS = {
     JobType.CUT: ("speed", "power_max", "passes", "kerf_width"),
@@ -71,23 +71,27 @@ MATERIAL_SPECS: Dict[JobType, Tuple[JobParamSpec, ...]] = {
 """Job fields that depend on the material. The others belong to the drawing."""
 
 MACHINE_SPECS: Tuple[JobParamSpec, ...] = (
-    JobParamSpec("module_power", "Module (W)", float, 0, 1000, 0.5),
-    JobParamSpec("max_power", "Max power (S)", int, 1, 65535, 1),
-    JobParamSpec("max_speed", "Max feed rate (mm/min)", int, 1, 50000, 1),
-    JobParamSpec("travel_speed", "Travel speed (mm/min)", int, 100, 50000, 1),
-    JobParamSpec("acceleration", "Acceleration (mm/s²)", float, 0, 50000, 1),
-    JobParamSpec("work_width", "Width (mm)", float, 0, 5000, 1),
-    JobParamSpec("work_height", "Height (mm)", float, 0, 5000, 1),
-    JobParamSpec("kerf_width", "Default kerf (mm)", float, 0, 5, 0.01),
+    JobParamSpec("module_power", N_("Module (W)"), float, 0, 1000, 0.5),
+    JobParamSpec("max_power", N_("Max power (S)"), int, 1, 65535, 1),
+    JobParamSpec("max_speed", N_("Max feed rate (mm/min)"), int, 1, 50000, 1),
+    JobParamSpec("travel_speed", N_("Travel speed (mm/min)"), int, 100, 50000, 1),
+    JobParamSpec("acceleration", N_("Acceleration (mm/s²)"), float, 0, 50000, 1),
+    JobParamSpec("work_width", N_("Width (mm)"), float, 0, 5000, 1),
+    JobParamSpec("work_height", N_("Height (mm)"), float, 0, 5000, 1),
+    JobParamSpec("kerf_width", N_("Default kerf (mm)"), float, 0, 5, 0.01),
     JobParamSpec("laser_mode", "$32=1", bool, 0, 1, 1),
     JobParamSpec(
-        "air_command", "Air command", str, 0, 0, 0,
-        options=tuple((command.value, command.value) for command in AirCommand),
+        "air_command", N_("Air command"), str, 0, 0, 0,
+        options=(
+            (AirCommand.M7.value, "M7"),
+            (AirCommand.M8.value, "M8"),
+            (AirCommand.NONE.value, N_("None")),
+        ),
     ),
-    JobParamSpec("scan_offsets", "Scan offsets", str, 0, 0, 0),
-    JobParamSpec("arcs", "Arcs", bool, 0, 1, 1),
-    JobParamSpec("start_gcode", "Start G-code", str, 0, 0, 0),
-    JobParamSpec("end_gcode", "End G-code", str, 0, 0, 0),
+    JobParamSpec("scan_offsets", N_("Scan offsets"), str, 0, 0, 0),
+    JobParamSpec("arcs", N_("Arcs"), bool, 0, 1, 1),
+    JobParamSpec("start_gcode", N_("Start G-code"), str, 0, 0, 0),
+    JobParamSpec("end_gcode", N_("End G-code"), str, 0, 0, 0),
 )
 """Machine settings that describe the machine, not the way of working."""
 
@@ -412,6 +416,20 @@ class Library:
         return copied
 
 
+def value_choices(spec: JobParamSpec) -> List[Tuple[Any, str]]:
+    """List the values of a field that is picked rather than typed.
+
+    Args:
+        spec: Field.
+
+    Returns:
+        Value and translated text of each choice, empty for a typed field.
+    """
+    if spec.value_type is bool:
+        return [(True, _("yes")), (False, _("no"))]
+    return [(value, _(label)) for value, label in spec.options]
+
+
 def format_value(spec: JobParamSpec, value: Any) -> str:
     """Write a value for a table cell.
 
@@ -424,10 +442,9 @@ def format_value(spec: JobParamSpec, value: Any) -> str:
     """
     if value is None:
         return ""
-    if spec.options:
-        return dict(spec.options)[value]
-    if spec.value_type is bool:
-        return "yes" if value else "no"
+    choices = value_choices(spec)
+    if choices:
+        return dict(choices)[value]
     if spec.value_type is str:
         return _LINE_SEPARATOR.join(value.splitlines())
     return f"{value:g}"
@@ -437,7 +454,7 @@ def parse_value(spec: JobParamSpec, text: str) -> Any:
     """Read a value typed in a table cell. Decimal commas are accepted.
 
     Args:
-        spec: Field.
+        spec: Field without choices.
         text: Typed text.
 
     Returns:
@@ -449,19 +466,22 @@ def parse_value(spec: JobParamSpec, text: str) -> Any:
     text = text.strip()
     if not text:
         return None
-    if spec.options:
-        return {label: value for value, label in spec.options}[text]
-    if spec.value_type is bool:
-        return text == "yes"
     if spec.value_type is str:
         if spec.name == "scan_offsets":
             return format_scan_offsets(parse_scan_offsets(text))
         return "\n".join(line.strip() for line in text.split(_LINE_SEPARATOR.strip()))
-    number = float(text.replace(",", "."))
+    try:
+        number = float(text.replace(",", "."))
+    except ValueError as exc:
+        raise ValueError(_("expected a number")) from exc
     if not spec.min_v <= number <= spec.max_v:
-        raise ValueError(f"expected {spec.min_v:g} to {spec.max_v:g}")
+        raise ValueError(
+            _("expected {lowest} to {highest}").format(
+                lowest=f"{spec.min_v:g}", highest=f"{spec.max_v:g}"
+            )
+        )
     if spec.value_type is int:
         if number != int(number):
-            raise ValueError("expected a whole number")
+            raise ValueError(_("expected a whole number"))
         return int(number)
     return number

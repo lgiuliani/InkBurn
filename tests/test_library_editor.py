@@ -87,10 +87,7 @@ def test_remove_machine() -> None:
     [
         ("speed", "1200,5", 1200.5),
         ("max_power", "1000", 1000),
-        ("air_assist", "no", False),
-        ("air_command", "M8", "M8"),
         ("scan_offsets", "6000:0,1;3000:0.05", "3000:0.05; 6000:0.1"),
-        ("dither", "Black and white, no dots", "threshold"),
         ("gamma", " ", None),
         ("start_gcode", "G4 P1 | ; pause", "G4 P1\n; pause"),
     ],

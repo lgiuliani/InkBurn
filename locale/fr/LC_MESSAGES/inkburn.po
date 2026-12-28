@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:33+0100\n"
+"POT-Creation-Date: 2026-12-28 23:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -27,17 +27,39 @@ msgstr "  (masqué)"
 msgid "'{material}' has no settings saved for {machine}"
 msgstr "« {material} » n’a aucun réglage enregistré pour {machine}"
 
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "'{name}' already has this action on {machine}"
+msgstr "« {name} » a déjà cette action sur {machine}"
+
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "'{name}' is empty or already used on {machine}"
+msgstr "« {name} » est vide ou déjà utilisé sur {machine}"
+
 #: models/library.py
 msgid "(no machine)"
 msgstr "(aucune machine)"
+
+#: config_core/library_ui.py
+msgid "+ Add"
+msgstr "+ Ajouter"
 
 #: config_core/job_help.py
 msgid "Above 1 lightens the mid-tones, below 1 darkens them."
 msgstr "Au-dessus de 1, les tons moyens sont éclaircis ; en dessous, ils sont assombris."
 
+#: models/library.py
+msgid "Acceleration (mm/s²)"
+msgstr "Accélération (mm/s²)"
+
 #: config_global.py
 msgid "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"
 msgstr "Accélération (mm/s², la plus basse de $120/$121, 0 = inconnue)"
+
+#: config_core/library_ui.py
+msgid "Action"
+msgstr "Action"
 
 #: config_core/ui.py
 msgid "Add copies of the selected job, or of all the jobs of the layer, to other layers"
@@ -47,13 +69,21 @@ msgstr "Ajoute à d’autres calques des copies du job sélectionné, ou de tous
 msgid "Added after the jobs of these layers:"
 msgstr "Ajouter après les jobs de ces calques :"
 
-#: config_core/ui.py
+#: config_core/ui.py models/library.py
 msgid "Air assist"
 msgstr "Assistance d’air"
 
 #: config_global.py
 msgid "Air assist command"
 msgstr "Commande de l’assistance d’air"
+
+#: models/library.py
+msgid "Air command"
+msgstr "Commande d’air"
+
+#: config_core/library_ui.py
+msgid "All"
+msgstr "Toutes"
 
 #: config_core/copy_dialog.py
 msgid "All the jobs of the layer"
@@ -66,6 +96,10 @@ msgstr "Aller-retour"
 #: config_core/ui.py
 msgid "Apply"
 msgstr "Appliquer"
+
+#: models/library.py
+msgid "Arcs"
+msgstr "Arcs"
 
 #: config_core/job_help.py
 msgid ""
@@ -84,7 +118,7 @@ msgstr "Ouvrir le fichier après l’export"
 msgid "Black and white, no dots"
 msgstr "Noir et blanc, sans points"
 
-#: config_core/copy_dialog.py config_core/ui.py config_global.py
+#: config_core/copy_dialog.py config_core/library_ui.py config_core/ui.py config_global.py
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -100,7 +134,7 @@ msgstr "Choisir, ou saisir un nouveau nom"
 msgid "Command that starts the air for jobs with air assist. M9 stops it."
 msgstr "Commande qui met l’air en marche pour les jobs avec assistance d’air. M9 l’arrête."
 
-#: config_core/ui.py
+#: config_core/library_ui.py config_core/ui.py
 msgid "Comment"
 msgstr "Commentaire"
 
@@ -112,7 +146,7 @@ msgstr "Configurer les calques et les jobs"
 msgid "Contour"
 msgstr "Contour"
 
-#: config_core/copy_dialog.py
+#: config_core/copy_dialog.py config_core/library_ui.py
 msgid "Copy"
 msgstr "Copier"
 
@@ -148,6 +182,10 @@ msgstr "Découpe"
 msgid "Cut shared lines once"
 msgstr "Découper une seule fois les lignes communes"
 
+#: models/library.py
+msgid "Default kerf (mm)"
+msgstr "Trait de coupe (mm)"
+
 #: config_global.py
 msgid "Default kerf: full width of the cut (mm)"
 msgstr "Trait de coupe (kerf) par défaut : largeur totale (mm)"
@@ -174,7 +212,7 @@ msgstr "Distance entre deux lignes. Plus petite, la gravure est plus foncée et 
 
 #: models/job.py
 msgid "Dithering (dots at power max)"
-msgstr "Tramage (points à la puissance max)"
+msgstr "Tramage (points à puissance max)"
 
 #: config_core/ui.py
 msgid "Document"
@@ -211,6 +249,10 @@ msgstr "Optimiser le sens des tracés"
 #: config_global.py
 msgid "Enable path order optimization"
 msgstr "Optimiser l’ordre des tracés"
+
+#: models/library.py
+msgid "End G-code"
+msgstr "G-code de fin"
 
 #: config_global.py
 msgid "End G-code (not checked)"
@@ -278,7 +320,7 @@ msgstr "Remplissage"
 
 #: models/job.py
 msgid "Gamma (above 1 = lighter)"
-msgstr "Gamma (plus de 1 = plus clair)"
+msgstr "Gamma (> 1 = plus clair)"
 
 #: config_global.py
 msgid ""
@@ -308,6 +350,10 @@ msgstr ""
 msgid "Hatch angle (°)"
 msgstr "Angle des hachures (°)"
 
+#: models/library.py
+msgid "Height (mm)"
+msgstr "Hauteur (mm)"
+
 #: config_global.py
 msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
 msgstr "Les vitesses supérieures y sont ramenées. Prendre la plus basse de $110 et $111."
@@ -335,6 +381,10 @@ msgstr "Informations"
 #: config_core/ui.py
 msgid "Ink/Burn : Layer & Job Configuration"
 msgstr "Ink/Burn : Configuration des calques et des jobs"
+
+#: config_core/library_ui.py
+msgid "Ink/Burn : Material Library"
+msgstr "Ink/Burn : Bibliothèque de matériaux"
 
 #: config_global.py
 msgid "Ink/Burn : Settings"
@@ -369,7 +419,7 @@ msgstr "Trait de coupe (mm, 0 = machine)"
 msgid "Kerf compensation"
 msgstr "Compenser le trait de coupe"
 
-#: config_core/ui.py
+#: config_core/ui.py models/library.py
 msgid "Laser mode"
 msgstr "Mode laser"
 
@@ -396,7 +446,7 @@ msgstr "Calques"
 
 #: models/job.py
 msgid "Line spacing (mm)"
-msgstr "Espacement des lignes (mm)"
+msgstr "Espacement (mm)"
 
 #: config_core/job_help.py
 msgid "Lines per inch. 254 DPI is one line every 0.1 mm."
@@ -418,11 +468,15 @@ msgstr ""
 msgid "M4 (Dynamic Power)"
 msgstr "M4 (puissance dynamique)"
 
-#: config_global.py
+#: config_core/library_ui.py config_global.py
 msgid "Machine"
 msgstr "Machine"
 
-#: config_global.py
+#: config_core/library_ui.py
+msgid "Machines"
+msgstr "Machines"
+
+#: config_core/library_ui.py config_global.py
 msgid "Manufacturer"
 msgstr "Fabricant"
 
@@ -430,7 +484,27 @@ msgstr "Fabricant"
 msgid "Mark shared lines once"
 msgstr "Marquer une seule fois les lignes communes"
 
-#: config_global.py
+#: config_core/library_ui.py
+msgid "Material"
+msgstr "Matériau"
+
+#: config_library.inx
+msgid "Material Library"
+msgstr "Bibliothèque de matériaux"
+
+#: config_core/library_ui.py
+msgid "Material contains…"
+msgstr "Nom contenant…"
+
+#: config_core/library_ui.py
+msgid "Material name"
+msgstr "Nom du matériau"
+
+#: config_core/library_ui.py
+msgid "Materials"
+msgstr "Matériaux"
+
+#: config_global.py models/library.py
 msgid "Max feed rate (mm/min)"
 msgstr "Vitesse maximale (mm/min)"
 
@@ -438,13 +512,21 @@ msgstr "Vitesse maximale (mm/min)"
 msgid "Max laser power (S, $30)"
 msgstr "Puissance laser maximale (S, $30)"
 
+#: models/library.py
+msgid "Max power (S)"
+msgstr "Puissance max (S)"
+
 #: config_global.py
 msgid "Messages shown"
 msgstr "Messages affichés"
 
-#: config_global.py
+#: config_core/library_ui.py config_global.py
 msgid "Model"
 msgstr "Modèle"
+
+#: models/library.py
+msgid "Module (W)"
+msgstr "Module (W)"
 
 #: config_core/job_help.py
 msgid ""
@@ -460,6 +542,10 @@ msgstr ""
 "Doit correspondre à $32 sur la machine. S’il est actif, GRBL éteint le faisceau "
 "pendant les déplacements rapides."
 
+#: config_core/library_ui.py
+msgid "New"
+msgstr "Nouveau"
+
 #: models/layer.py
 msgid "No jobs"
 msgstr "Aucun job"
@@ -468,7 +554,7 @@ msgstr "Aucun job"
 msgid "No layers found in document."
 msgstr "Le document n’a aucun calque."
 
-#: config_global.py
+#: config_global.py models/library.py
 msgid "None"
 msgstr "Aucune"
 
@@ -479,6 +565,11 @@ msgid ""
 msgstr ""
 "Note sur ce matériau, gardée dans la bibliothèque. Cliquer sur Enregistrer pour "
 "conserver un changement ; les jobs sont enregistrés aussi."
+
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "Nothing to copy: {machine} already has these actions"
+msgstr "Rien à copier : {machine} a déjà ces actions"
 
 #: config_core/job_help.py
 msgid "Number of times the whole job is repeated."
@@ -628,7 +719,7 @@ msgstr "Valeur S de la pleine puissance ($30). Les puissances supérieures y son
 msgid "Save"
 msgstr "Enregistrer"
 
-#: config_core/ui.py
+#: config_core/library_ui.py config_core/ui.py
 msgid "Save & Close"
 msgstr "Enregistrer et fermer"
 
@@ -644,9 +735,21 @@ msgstr ""
 "Enregistrées dans la bibliothèque de matériaux sous le fabricant et le modèle. "
 "Choisir une machine connue charge ses valeurs."
 
+#: models/library.py
+msgid "Scan offsets"
+msgstr "Décalages aller-retour"
+
 #: config_global.py
 msgid "Scan offsets (mm/min:mm; …)"
 msgstr "Décalages aller-retour (mm/min:mm; …)"
+
+#: config_core/library_ui.py
+msgid "Select a line of the table first"
+msgstr "Sélectionner d’abord une ligne du tableau"
+
+#: config_core/library_ui.py
+msgid "Selected material: copy to"
+msgstr "Matériau sélectionné : copier vers"
 
 #: config_core/ui.py
 msgid "Set as default"
@@ -672,6 +775,10 @@ msgstr ""
 "Raccourcit encore ces déplacements : les tracés ouverts peuvent être parcourus à "
 "l’envers et les formes fermées commencent au point le plus proche."
 
+#: config_core/library_ui.py
+msgid "Show"
+msgstr "Afficher"
+
 #: config_global.py
 msgid "Skip gaps longer than (mm, 0 = never)"
 msgstr "Sauter les vides de plus de (mm, 0 = jamais)"
@@ -687,6 +794,10 @@ msgstr "Vitesse des déplacements faisceau éteint. Sert seulement à estimer la
 #: config_core/job_help.py
 msgid "Speed of the head while it burns. Slower burns deeper."
 msgstr "Vitesse de la tête pendant qu’elle brûle. Plus lent, elle brûle plus profond."
+
+#: models/library.py
+msgid "Start G-code"
+msgstr "G-code de début"
 
 #: config_global.py
 msgid "Start G-code (not checked)"
@@ -724,6 +835,10 @@ msgstr "Attaches par contour"
 msgid "The selected job"
 msgstr "Le job sélectionné"
 
+#: models/library.py
+msgid "Travel speed (mm/min)"
+msgstr "Déplacement (mm/min)"
+
 #: config_global.py
 msgid "Travel speed (mm/min, $110)"
 msgstr "Vitesse de déplacement (mm/min, $110)"
@@ -731,6 +846,10 @@ msgstr "Vitesse de déplacement (mm/min, $110)"
 #: config_core/ui.py
 msgid "Type"
 msgstr "Type"
+
+#: config_core/library_ui.py
+msgid "Type a material name and choose a machine first"
+msgstr "Saisir d’abord un nom de matériau et choisir une machine"
 
 #: config_core/job_help.py
 msgid "Uncut bridges that keep each part in the sheet. Small contours get fewer, or none."
@@ -769,6 +888,10 @@ msgstr "Tout le calque ensemble"
 #: models/job.py
 msgid "Whole layer, as displayed"
 msgstr "Tout le calque, comme affiché"
+
+#: models/library.py
+msgid "Width (mm)"
+msgstr "Largeur (mm)"
 
 #: config_core/job_help.py
 msgid "Width left in the material, kerf included."
@@ -813,6 +936,19 @@ msgstr "Lignes personnelles, exécutées avant le premier job. Elles ne sont pas
 msgid "[{mark}] {type}: {details}"
 msgstr "[{mark}] {type} : {details}"
 
+#: models/library.py
+msgid "expected a number"
+msgstr "un nombre est attendu"
+
+#: models/library.py
+msgid "expected a whole number"
+msgstr "un nombre entier est attendu"
+
+#: models/library.py
+#, python-brace-format
+msgid "expected {lowest} to {highest}"
+msgstr "valeur attendue de {lowest} à {highest}"
+
 #: models/limits.py
 msgid "feed rate"
 msgstr "vitesse"
@@ -820,6 +956,10 @@ msgstr "vitesse"
 #: models/job.py
 msgid "horizontal"
 msgstr "horizontale"
+
+#: models/library.py
+msgid "no"
+msgstr "non"
 
 #: models/limits.py
 msgid "power"
@@ -841,12 +981,38 @@ msgstr "verticale"
 msgid "whole layer"
 msgstr "tout le calque"
 
+#: models/library.py
+msgid "yes"
+msgstr "oui"
+
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "{count} action copied to {machine}: test it before use"
+msgid_plural "{count} actions copied to {machine}: test them before use"
+msgstr[0] "{count} action copiée vers {machine} : la tester avant usage"
+msgstr[1] "{count} actions copiées vers {machine} : les tester avant usage"
+
 #: models/layer.py
 #, python-brace-format
 msgid "{count} job, {active} active"
 msgid_plural "{count} jobs, {active} active"
 msgstr[0] "{count} job (actif : {active})"
 msgstr[1] "{count} jobs (actifs : {active})"
+
+#: config_core/value_table.py
+#, python-brace-format
+msgid "{field}: '{text}' was refused, {reason}"
+msgstr "{field} : « {text} » est refusé, {reason}"
+
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "{machine} is empty or already in the library"
+msgstr "{machine} est vide ou déjà dans la bibliothèque"
+
+#: config_core/library_ui.py
+#, python-brace-format
+msgid "{machine}: {message}"
+msgstr "{machine} : {message}"
 
 #: models/limits.py
 #, python-brace-format
@@ -861,6 +1027,14 @@ msgstr "{type} : {message}"
 #: config_core/ui.py
 msgid "— Remove"
 msgstr "— Supprimer"
+
+#: config_core/library_ui.py
+msgid "— Remove machine and its materials"
+msgstr "— Supprimer la machine et ses matériaux"
+
+#: config_core/library_ui.py
+msgid "— Remove this action"
+msgstr "— Supprimer cette action"
 
 #: config_core/ui.py
 msgid "↑ Up"
