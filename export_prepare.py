@@ -25,6 +25,7 @@ from models.machine import MachineSettings
 from models.path import PathSegment, PathType
 from raster.layer import render_layer
 from svg_layers import iter_visible_shapes
+from translation import _
 
 logger = logging.getLogger(__name__)
 
@@ -121,8 +122,10 @@ def compensate_cuts(
     except ProgramRunError as exc:
         logger.error("Inkscape exited with code %s", exc.returncode)
         raise inkex.AbortExtension(
-            "Inkscape failed while applying the kerf compensation. No "
-            "G-code was written."
+            _(
+                "Inkscape failed while applying the kerf compensation. No "
+                "G-code was written."
+            )
         ) from exc
 
     replaced: Dict[Tuple[JobKey, int], List[PathSegment]] = {}
@@ -177,8 +180,10 @@ def render_layers(
             except ProgramRunError as exc:
                 logger.error("Inkscape exited with code %s", exc.returncode)
                 raise inkex.AbortExtension(
-                    f"Inkscape failed while rendering layer '{layer.label}'. "
-                    "No G-code was written."
+                    _(
+                        "Inkscape failed while rendering layer '{layer}'. No G-code "
+                        "was written."
+                    ).format(layer=layer.label)
                 ) from exc
     return bitmaps
 
@@ -221,10 +226,16 @@ def _warn_too_small(
     """
     for label, objects in names.items():
         unique = list(dict.fromkeys(objects))
-        more = f" and {len(unique) - 10} more" if len(unique) > 10 else ""
+        listed = ", ".join(unique[:10])
+        if len(unique) > 10:
+            listed = _("{names} and {count} more").format(
+                names=listed, count=len(unique) - 10
+            )
         debug_output(
             settings,
-            f"Layer '{label}': too small for the kerf compensation, cut on "
-            f"the line: {', '.join(unique[:10])}{more}.",
+            _(
+                "Layer '{layer}': too small for the kerf compensation, cut on the "
+                "line: {names}."
+            ).format(layer=label, names=listed),
             DebugLevel.WARNING,
         )

@@ -12,6 +12,8 @@ from urllib.request import url2pathname
 import numpy as np
 from inkex import Image as SvgImage
 
+from translation import _
+
 if TYPE_CHECKING:
     from PIL import Image
 
@@ -64,7 +66,7 @@ def open_bitmap(element: SvgImage) -> "Image.Image":
 
     href = _href(element)
     if not href:
-        raise UnreadableImageError("it has no file")
+        raise UnreadableImageError(_("it has no file"))
     try:
         if href.startswith("data:"):
             data = unquote(href.partition(",")[2])
@@ -73,7 +75,7 @@ def open_bitmap(element: SvgImage) -> "Image.Image":
             image = Image.open(_linked_file(href, ()))
         image.load()
     except UnidentifiedImageError as exc:
-        raise UnreadableImageError("its format is unknown") from exc
+        raise UnreadableImageError(_("its format is unknown")) from exc
     except (binascii.Error, OSError) as exc:
         raise UnreadableImageError(str(exc)[:300]) from exc
     return _to_8_bits(image)
@@ -97,14 +99,18 @@ def _linked_file(href: str, folders: Sequence[Path]) -> Path:
         host = f"//{address.netloc}" if address.netloc not in ("", "localhost") else ""
         names = [url2pathname(host + address.path)]
     elif len(address.scheme) > 1:
-        raise UnreadableImageError(f"{href[:300]} is not a file of this computer")
+        raise UnreadableImageError(
+            _("{file} is not a file of this computer").format(file=href[:300])
+        )
     else:
         names = [unquote(href), href]
     for name in names:
         for folder in (*folders, Path()):
             if (folder / name).is_file():
                 return folder / name
-    raise UnreadableImageError(f"the file {names[0]} does not exist")
+    raise UnreadableImageError(
+        _("the file {file} does not exist").format(file=names[0])
+    )
 
 
 def _to_8_bits(image: "Image.Image") -> "Image.Image":

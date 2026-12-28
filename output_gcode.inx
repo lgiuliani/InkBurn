@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension"
+    translationdomain="inkburn">
   <name>G-code GRBL</name>
   <id>org.inkburn.output_gcode</id>
   <output is_exported="true">

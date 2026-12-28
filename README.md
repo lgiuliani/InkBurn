@@ -348,9 +348,9 @@ The tests of the dialogs need GTK, so they run with the Python of Inkscape (Wind
 
 ## 🌍 Translations
 
-The windows follow the language of Inkscape (*Edit > Preferences > Interface*). English is shown
-when a translation is missing. The Settings window is translated into French; the others are still
-in English.
+Menus, windows and messages follow the language of Inkscape (*Edit > Preferences > Interface*).
+They are available in English and French; English is shown when a translation is missing. The
+G-code, the saved files and what the material tests add to the drawing are always in English.
 
 To add a language or change a translation (German here, `de`):
 

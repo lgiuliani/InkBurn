@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension"
+    translationdomain="inkburn">
   <name>Export G-code</name>
   <id>org.inkburn.export_gcode</id>
   <effect implements-custom-gui="true" show-stderr="true">

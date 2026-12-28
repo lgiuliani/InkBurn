@@ -75,6 +75,7 @@ from svg_style import (
     polygons_svg_bbox,
     read_fill,
 )
+from translation import _
 
 logger = logging.getLogger(__name__)
 
@@ -161,8 +162,10 @@ def _replaced_when_complete(target: Path) -> Iterator[TextIO]:
         partial.replace(target)
     except PermissionError as exc:
         raise inkex.AbortExtension(
-            f"{target} cannot be written: {exc.strerror}. Close the program that "
-            "uses it, or check the rights of the folder."
+            _(
+                "{file} cannot be written: {reason}. Close the program that uses it, "
+                "or check the rights of the folder."
+            ).format(file=target, reason=exc.strerror)
         ) from exc
     finally:
         partial.unlink(missing_ok=True)
@@ -234,8 +237,10 @@ class ExportGCode(inkex.OutputExtension):
         document_path = self.document_path()
         if not document_path:
             raise inkex.AbortExtension(
-                "Please save the SVG document first: the G-code file is "
-                "written next to it."
+                _(
+                    "Please save the SVG document first: the G-code file is "
+                    "written next to it."
+                )
             )
         output_path = Path(document_path).with_suffix(".nc")
         self.write_gcode(output_path, Path(document_path).stem)
@@ -245,8 +250,10 @@ class ExportGCode(inkex.OutputExtension):
             except OSError as exc:
                 debug_output(
                     self._settings,
-                    f"G-code saved to {output_path}, but it could not be "
-                    f"opened automatically: {exc}",
+                    _(
+                        "G-code saved to {file}, but it could not be opened "
+                        "automatically: {reason}"
+                    ).format(file=output_path, reason=exc),
                     DebugLevel.WARNING,
                 )
 
@@ -320,8 +327,10 @@ class ExportGCode(inkex.OutputExtension):
         except ProgramRunError as exc:
             logger.error("Inkscape exited with code %s", exc.returncode)
             raise inkex.AbortExtension(
-                "Inkscape failed while converting the document to paths. No "
-                "G-code was written, because texts and clones would be missing."
+                _(
+                    "Inkscape failed while converting the document to paths. No "
+                    "G-code was written, because texts and clones would be missing."
+                )
             ) from exc
         with copy.open("rb") as stream:
             document = inkex.load_svg(stream)
@@ -376,7 +385,9 @@ class ExportGCode(inkex.OutputExtension):
             for warning in job_warnings(layer.jobs, self._settings):
                 debug_output(
                     self._settings,
-                    f"Layer '{layer.label}': {warning}, which is used instead.",
+                    _("Layer '{layer}': {warning}, which is used instead.").format(
+                        layer=layer.label, warning=warning
+                    ),
                     DebugLevel.WARNING,
                 )
         phases = [_ALL_JOBS]
@@ -452,8 +463,10 @@ class ExportGCode(inkex.OutputExtension):
         if self._overscan_unavailable:
             debug_output(
                 settings,
-                "Overscan is off because the acceleration is unknown: enter the "
-                "lowest of $120 and $121 in Settings, Machine tab.",
+                _(
+                    "Overscan is off because the acceleration is unknown: enter the "
+                    "lowest of $120 and $121 in Settings, Machine tab."
+                ),
                 DebugLevel.WARNING,
             )
         bounds = self._generator.bounds
@@ -462,11 +475,18 @@ class ExportGCode(inkex.OutputExtension):
         elif bounds.exceeds(settings.work_width, settings.work_height):
             debug_output(
                 settings,
-                f"The head leaves the work area: X {bounds.x_min:.2f} to "
-                f"{bounds.x_max:.2f} mm, Y {bounds.y_min:.2f} to "
-                f"{bounds.y_max:.2f} mm (overscan: up to "
-                f"{self._max_overscan:.2f} mm). Move the drawing or lower the "
-                "engraving speed.",
+                _(
+                    "The head leaves the work area: X {x_min:.2f} to {x_max:.2f} mm, "
+                    "Y {y_min:.2f} to {y_max:.2f} mm (overscan: up to "
+                    "{overscan:.2f} mm). Move the drawing or lower the engraving "
+                    "speed."
+                ).format(
+                    x_min=bounds.x_min,
+                    x_max=bounds.x_max,
+                    y_min=bounds.y_min,
+                    y_max=bounds.y_max,
+                    overscan=self._max_overscan,
+                ),
                 DebugLevel.WARNING,
             )
 
@@ -481,9 +501,14 @@ class ExportGCode(inkex.OutputExtension):
         if (0 < width < bounds.width) or (0 < height < bounds.height):
             debug_output(
                 self._settings,
-                f"The job needs {bounds.width:.2f} x {bounds.height:.2f} mm, "
-                f"more than the work area (overscan: up to "
-                f"{self._max_overscan:.2f} mm).",
+                _(
+                    "The job needs {width:.2f} x {height:.2f} mm, more than the work "
+                    "area (overscan: up to {overscan:.2f} mm)."
+                ).format(
+                    width=bounds.width,
+                    height=bounds.height,
+                    overscan=self._max_overscan,
+                ),
                 DebugLevel.WARNING,
             )
 
@@ -493,23 +518,36 @@ class ExportGCode(inkex.OutputExtension):
         if burnt.is_empty:
             debug_output(
                 self._settings,
-                "Nothing to engrave or cut: check that visible layers have an "
-                "active job.",
+                _(
+                    "Nothing to engrave or cut: check that visible layers have an "
+                    "active job."
+                ),
                 DebugLevel.WARNING,
             )
             return
-        approximate = "" if self._settings.acceleration > 0 else " at least"
-        debug_output(
-            self._settings,
-            f"Size: {burnt.width:.1f} x {burnt.height:.1f} mm "
-            f"(X {burnt.x_min:.1f} to {burnt.x_max:.1f}, "
-            f"Y {burnt.y_min:.1f} to {burnt.y_max:.1f})\n"
-            f"Head moves: X {head.x_min:.1f} to {head.x_max:.1f}, "
-            f"Y {head.y_min:.1f} to {head.y_max:.1f}\n"
-            f"Estimated time:{approximate} "
-            f"{format_duration(self._generator.duration)}",
-            DebugLevel.WARNING,
+        estimate = _("Estimated time: {duration}")
+        if self._settings.acceleration <= 0:
+            estimate = _("Estimated time: at least {duration}")
+        lines = (
+            _(
+                "Size: {width:.1f} x {height:.1f} mm (X {x_min:.1f} to {x_max:.1f}, "
+                "Y {y_min:.1f} to {y_max:.1f})"
+            ).format(
+                width=burnt.width,
+                height=burnt.height,
+                x_min=burnt.x_min,
+                x_max=burnt.x_max,
+                y_min=burnt.y_min,
+                y_max=burnt.y_max,
+            ),
+            _(
+                "Head moves: X {x_min:.1f} to {x_max:.1f}, Y {y_min:.1f} to {y_max:.1f}"
+            ).format(
+                x_min=head.x_min, x_max=head.x_max, y_min=head.y_min, y_max=head.y_max
+            ),
+            estimate.format(duration=format_duration(self._generator.duration)),
         )
+        debug_output(self._settings, "\n".join(lines), DebugLevel.WARNING)
 
     def _warn_ignored_clips(self, layer: Layer, elem: inkex.Layer) -> None:
         """Warn once per clip or mask that the active jobs will ignore.
@@ -527,9 +565,14 @@ class ExportGCode(inkex.OutputExtension):
         for owner, names in clipped.items():
             debug_output(
                 self._settings,
-                f"Layer '{layer.label}': the clip or mask set on "
-                f"'{get_object_name(owner)}' is ignored; engraved in full: "
-                f"{', '.join(names)}.",
+                _(
+                    "Layer '{layer}': the clip or mask set on '{object}' is ignored; "
+                    "engraved in full: {names}."
+                ).format(
+                    layer=layer.label,
+                    object=get_object_name(owner),
+                    names=", ".join(names),
+                ),
                 DebugLevel.WARNING,
             )
 
@@ -594,7 +637,9 @@ class ExportGCode(inkex.OutputExtension):
         saved = sum(s.length for s in segments) - sum(p.length for p in pieces)
         debug_output(
             self._settings,
-            f"Layer '{label}': {saved:.1f} mm of shared lines cut once",
+            _("Layer '{layer}': {length:.1f} mm of shared lines cut once").format(
+                layer=label, length=saved
+            ),
             DebugLevel.INFO,
         )
         return pieces, [
@@ -640,8 +685,10 @@ class ExportGCode(inkex.OutputExtension):
         if not ordered:
             debug_output(
                 self._settings,
-                f"Layer '{layer.label}': nothing to engrave for the fill job. "
-                "Shapes need a visible fill that is not white.",
+                _(
+                    "Layer '{layer}': nothing to engrave for the fill job. Shapes "
+                    "need a visible fill that is not white."
+                ).format(layer=layer.label),
                 DebugLevel.WARNING,
             )
         return ordered
@@ -671,8 +718,10 @@ class ExportGCode(inkex.OutputExtension):
         if not images:
             debug_output(
                 self._settings,
-                f"Layer '{layer.label}': no images for raster job. To engrave "
-                "shapes and texts, set 'Engrave' to the whole layer.",
+                _(
+                    "Layer '{layer}': no images for raster job. To engrave shapes "
+                    "and texts, set 'Engrave' to the whole layer."
+                ).format(layer=layer.label),
                 DebugLevel.WARNING,
             )
             return []
@@ -724,8 +773,9 @@ class ExportGCode(inkex.OutputExtension):
         """Tell the user that an image is left out."""
         debug_output(
             self._settings,
-            f"Image '{get_object_name(image)}' of layer '{label}' is not "
-            f"engraved: {reason}.",
+            _("Image '{image}' of layer '{layer}' is not engraved: {reason}.").format(
+                image=get_object_name(image), layer=label, reason=reason
+            ),
             DebugLevel.CRITICAL,
         )
 
@@ -902,8 +952,14 @@ class ExportGCode(inkex.OutputExtension):
 
         debug_output(
             self._settings,
-            f"Layer '{label}': travel reduced by {metrics.travel_savings:.1f}% "
-            f"({metrics.paths_reversed} paths reversed)",
+            _(
+                "Layer '{layer}': travel reduced by {savings:.1f}% (paths reversed: "
+                "{count})"
+            ).format(
+                layer=label,
+                savings=metrics.travel_savings,
+                count=metrics.paths_reversed,
+            ),
             DebugLevel.INFO,
         )
         return optimized
@@ -914,11 +970,18 @@ class ExportGCode(inkex.OutputExtension):
             return
         debug_output(
             self._settings,
-            f"=== Optimization Summary ===\n"
-            f"Travel reduced: {total_metrics.travel_savings:.1f}%\n"
-            f"Original: {total_metrics.original_travel_distance:.1f}mm\n"
-            f"Optimized: {total_metrics.optimized_travel_distance:.1f}mm\n"
-            f"Paths reversed: {total_metrics.paths_reversed}",
+            _(
+                "=== Optimization Summary ===\n"
+                "Travel reduced: {savings:.1f}%\n"
+                "Original: {before:.1f}mm\n"
+                "Optimized: {after:.1f}mm\n"
+                "Paths reversed: {count}"
+            ).format(
+                savings=total_metrics.travel_savings,
+                before=total_metrics.original_travel_distance,
+                after=total_metrics.optimized_travel_distance,
+                count=total_metrics.paths_reversed,
+            ),
             DebugLevel.INFO,
         )
 

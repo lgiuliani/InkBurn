@@ -10,11 +10,12 @@ import re
 from pathlib import Path
 from string import Formatter
 from types import ModuleType
-from typing import Set
+from typing import List, Set
 
 import inkex
 import pytest
 
+import export_layers
 import translation
 from models.calibration import KerfPlan, ScanOffsetPlan
 from models.grid import Axis, GridPlan
@@ -166,3 +167,46 @@ def test_patterns_are_drawn_in_english(monkeypatch: pytest.MonkeyPatch) -> None:
     assert b"Labels" in english and b"Fill" in english
     use_french(monkeypatch)
     assert drawing() == english
+
+
+def test_export_in_french(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The messages are translated; the G-code is the same, comments included."""
+    layers = "".join(
+        f'<g inkscape:groupmode="layer" id="{kind.value}" inkscape:label="Pièce"'
+        f" data-job-0='{Job.create_default(kind).to_json()}'>"
+        '<path d="M 10 10 h 10 v 10 h -10 Z"/></g>'
+        for kind in JobType
+    )
+    text = (
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape='
+        '"http://www.inkscape.org/namespaces/inkscape" width="50mm" height="50mm" '
+        f'viewBox="0 0 50 50">{layers}</svg>'
+    )
+    shown: List[str] = []
+    monkeypatch.setattr(
+        export_layers, "debug_output", lambda _s, message, *_: shown.append(message)
+    )
+    monkeypatch.setattr(export_layers, "compensate_cuts", lambda *_: {})
+
+    def export() -> str:
+        """Write the G-code, without its date."""
+        shown.clear()
+        exporter = export_layers.ExportGCode()
+        exporter._settings = MachineSettings(max_speed=700)
+        exporter.tempdir = str(tmp_path)
+        exporter.document = inkex.load_svg(text.encode())
+        monkeypatch.setattr(exporter, "preprocess", lambda: None)
+        exporter.write_gcode(tmp_path / "d.nc", "d")
+        lines = (tmp_path / "d.nc").read_text(encoding="utf-8").splitlines()
+        return "\n".join(line for line in lines if "Date" not in line)
+
+    english = export()
+    assert "Job: fill" in english and english.isascii()
+    assert any("Estimated time: at least" in message for message in shown)
+    count = len(shown)
+    use_french(monkeypatch)
+    assert export() == english
+    assert len(shown) == count
+    assert any("Durée estimée\u00a0: au moins" in message for message in shown)
+    assert any("aucune image" in message for message in shown)
+    assert not any("Layer" in message for message in shown)

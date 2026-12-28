@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:36+0100\n"
+"POT-Creation-Date: 2026-12-28 23:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -51,6 +51,21 @@ msgstr "(aucune machine)"
 #: config_core/library_ui.py
 msgid "+ Add"
 msgstr "+ Ajouter"
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"=== Optimization Summary ===\n"
+"Travel reduced: {savings:.1f}%\n"
+"Original: {before:.1f}mm\n"
+"Optimized: {after:.1f}mm\n"
+"Paths reversed: {count}"
+msgstr ""
+"=== Bilan de l’optimisation ===\n"
+"Déplacements réduits : {savings:.1f} %\n"
+"Avant : {before:.1f} mm\n"
+"Après : {after:.1f} mm\n"
+"Tracés inversés : {count}"
 
 #: config_core/job_help.py
 msgid "Above 1 lightens the mid-tones, below 1 darkens them."
@@ -316,6 +331,16 @@ msgstr ""
 msgid "Engraving (filled squares)"
 msgstr "Gravure (carrés remplis)"
 
+#: export_layers.py
+#, python-brace-format
+msgid "Estimated time: at least {duration}"
+msgstr "Durée estimée : au moins {duration}"
+
+#: export_layers.py
+#, python-brace-format
+msgid "Estimated time: {duration}"
+msgstr "Durée estimée : {duration}"
+
 #: config_core/job_help.py
 msgid ""
 "Every other line runs backwards, which is faster. Turn it off if the edges are not "
@@ -333,6 +358,10 @@ msgstr "Format attendu : vitesse:décalage. Reçu : « {entry} »"
 #, python-brace-format
 msgid "Expected two numbers, got '{entry}'"
 msgstr "Deux nombres attendus. Reçu : « {entry} »"
+
+#: export_layers.inx
+msgid "Export G-code"
+msgstr "Exporter le G-code"
 
 #: config_core/job_help.py
 msgid ""
@@ -359,6 +388,17 @@ msgid "For each speed, measure the gap between the ends of the forward and backw
 msgstr ""
 "Pour chaque vitesse, mesurer l’écart entre les bouts des lignes aller et des lignes "
 "retour."
+
+#: output_gcode.inx
+msgid "G-code GRBL"
+msgstr "G-code GRBL"
+
+#: export_layers.py
+#, python-brace-format
+msgid "G-code saved to {file}, but it could not be opened automatically: {reason}"
+msgstr ""
+"G-code enregistré dans {file}, mais il n’a pas pu être ouvert automatiquement : "
+"{reason}"
 
 #: models/job.py
 msgid "Gamma (above 1 = lighter)"
@@ -396,6 +436,13 @@ msgstr ""
 msgid "Hatch angle (°)"
 msgstr "Angle des hachures (°)"
 
+#: export_layers.py
+#, python-brace-format
+msgid "Head moves: X {x_min:.1f} to {x_max:.1f}, Y {y_min:.1f} to {y_max:.1f}"
+msgstr ""
+"Déplacements de la tête : X de {x_min:.1f} à {x_max:.1f}, Y de {y_min:.1f} à "
+"{y_max:.1f}"
+
 #: models/library.py
 msgid "Height (mm)"
 msgstr "Hauteur (mm)"
@@ -416,6 +463,11 @@ msgstr "Vitesse maximale (mm/min)"
 msgid "Horizontal"
 msgstr "Horizontale"
 
+#: export_layers.py
+#, python-brace-format
+msgid "Image '{image}' of layer '{layer}' is not engraved: {reason}."
+msgstr "L’image « {image} » du calque « {layer} » n’est pas gravée : {reason}."
+
 #: models/job.py
 msgid "Images only"
 msgstr "Images seulement"
@@ -431,6 +483,10 @@ msgstr ""
 #: config_core/ui.py config_global.py
 msgid "Info"
 msgstr "Informations"
+
+#: output_gcode.inx
+msgid "Ink/Burn : G-code GRBL (.nc)"
+msgstr "Ink/Burn : G-code GRBL (.nc)"
 
 #: config_core/ui.py
 msgid "Ink/Burn : Layer & Job Configuration"
@@ -448,6 +504,23 @@ msgstr "Ink/Burn : Paramètres"
 #, python-brace-format
 msgid "Ink/Burn : {title}"
 msgstr "Ink/Burn : {title}"
+
+#: export_prepare.py
+msgid "Inkscape failed while applying the kerf compensation. No G-code was written."
+msgstr "Inkscape a échoué en compensant le trait de coupe. Aucun G-code n’a été écrit."
+
+#: export_layers.py
+msgid ""
+"Inkscape failed while converting the document to paths. No G-code was written, "
+"because texts and clones would be missing."
+msgstr ""
+"Inkscape a échoué en convertissant le document en chemins. Aucun G-code n’a été "
+"écrit, car il manquerait des textes et des clones."
+
+#: export_prepare.py
+#, python-brace-format
+msgid "Inkscape failed while rendering layer '{layer}'. No G-code was written."
+msgstr "Inkscape a échoué pendant le rendu du calque « {layer} ». Aucun G-code n’a été écrit."
 
 #: models/job.py
 msgid "Invert"
@@ -490,6 +563,10 @@ msgstr "Puissance des repères (S)"
 msgid "Label speed (mm/min)"
 msgstr "Vitesse des repères (mm/min)"
 
+#: output_gcode.inx
+msgid "Laser G-code of the visible layers and their active jobs"
+msgstr "G-code laser des calques visibles et de leurs jobs actifs"
+
 #: config_core/material_test_ui.py config_core/ui.py models/library.py
 msgid "Laser mode"
 msgstr "Mode laser"
@@ -505,6 +582,57 @@ msgstr "Module laser : puissance optique (W, 0 = inconnue)"
 #: config_core/ui.py
 msgid "Layer"
 msgstr "Calque"
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"Layer '{layer}': no images for raster job. To engrave shapes and texts, set 'Engrave'"
+" to the whole layer."
+msgstr ""
+"Calque « {layer} » : aucune image pour le job Image. Pour graver les formes et les "
+"textes, régler « Contenu gravé » sur tout le calque."
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"Layer '{layer}': nothing to engrave for the fill job. Shapes need a visible fill that"
+" is not white."
+msgstr ""
+"Calque « {layer} » : rien à graver pour le job de remplissage. Les formes doivent "
+"avoir un fond visible qui ne soit pas blanc."
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"Layer '{layer}': the clip or mask set on '{object}' is ignored; engraved in full: "
+"{names}."
+msgstr ""
+"Calque « {layer} » : la découpe ou le masque appliqué à « {object} » est ignoré ; "
+"objets gravés en entier : {names}."
+
+#: export_prepare.py
+#, python-brace-format
+msgid "Layer '{layer}': too small for the kerf compensation, cut on the line: {names}."
+msgstr ""
+"Calque « {layer} » : trop petits pour compenser le trait de coupe, découpés sur la "
+"ligne : {names}."
+
+#: export_layers.py
+#, python-brace-format
+msgid "Layer '{layer}': travel reduced by {savings:.1f}% (paths reversed: {count})"
+msgstr ""
+"Calque « {layer} » : déplacements réduits de {savings:.1f} % (tracés inversés : "
+"{count})"
+
+#: export_layers.py
+#, python-brace-format
+msgid "Layer '{layer}': {length:.1f} mm of shared lines cut once"
+msgstr "Calque « {layer} » : {length:.1f} mm de lignes communes découpées une seule fois"
+
+#: export_layers.py
+#, python-brace-format
+msgid "Layer '{layer}': {warning}, which is used instead."
+msgstr "Calque « {layer} » : {warning}, qui est utilisée à la place."
 
 #: config_core/ui.py
 #, python-brace-format
@@ -671,6 +799,10 @@ msgstr ""
 msgid "Nothing to copy: {machine} already has these actions"
 msgstr "Rien à copier : {machine} a déjà ces actions"
 
+#: export_layers.py
+msgid "Nothing to engrave or cut: check that visible layers have an active job."
+msgstr "Rien à graver ni à découper : vérifier que les calques visibles ont un job actif."
+
 #: config_core/grid_ui.py
 msgid "Number"
 msgstr "Nombre"
@@ -711,6 +843,14 @@ msgstr ""
 msgid "Overscan"
 msgstr "Élan (overscan)"
 
+#: export_layers.py
+msgid ""
+"Overscan is off because the acceleration is unknown: enter the lowest of $120 and "
+"$121 in Settings, Machine tab."
+msgstr ""
+"Il n’y a pas d’élan (overscan), car l’accélération est inconnue : saisir la plus "
+"basse de $120 et $121 dans Paramètres, onglet Machine."
+
 #: config_core/ui.py
 msgid "Page, bottom-left corner"
 msgstr "Page, coin inférieur gauche"
@@ -722,6 +862,10 @@ msgstr "Page, centre"
 #: models/grid.py models/job.py
 msgid "Passes"
 msgstr "Passes"
+
+#: export_layers.py
+msgid "Please save the SVG document first: the G-code file is written next to it."
+msgstr "Enregistrer d’abord le document SVG : le fichier G-code est écrit à côté."
 
 #: config_core/ui.py
 msgid "Point of the page or of the drawing placed where the head is when the job starts."
@@ -923,6 +1067,15 @@ msgstr ""
 msgid "Show"
 msgstr "Afficher"
 
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"Size: {width:.1f} x {height:.1f} mm (X {x_min:.1f} to {x_max:.1f}, Y {y_min:.1f} to "
+"{y_max:.1f})"
+msgstr ""
+"Taille : {width:.1f} x {height:.1f} mm (X de {x_min:.1f} à {x_max:.1f}, Y de "
+"{y_min:.1f} à {y_max:.1f})"
+
 #: config_global.py
 msgid "Skip gaps longer than (mm, 0 = never)"
 msgstr "Sauter les vides de plus de (mm, 0 = jamais)"
@@ -1002,6 +1155,26 @@ msgid ""
 msgstr ""
 "L’accélération est inconnue dans Paramètres : sans élan, les bouts des lignes sont "
 "gravés trop lentement pour être mesurés."
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"The head leaves the work area: X {x_min:.2f} to {x_max:.2f} mm, Y {y_min:.2f} to "
+"{y_max:.2f} mm (overscan: up to {overscan:.2f} mm). Move the drawing or lower the "
+"engraving speed."
+msgstr ""
+"La tête sort de la zone de travail : X de {x_min:.2f} à {x_max:.2f} mm, Y de "
+"{y_min:.2f} à {y_max:.2f} mm (élan : jusqu’à {overscan:.2f} mm). Déplacer le dessin "
+"ou réduire la vitesse de gravure."
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"The job needs {width:.2f} x {height:.2f} mm, more than the work area (overscan: up to"
+" {overscan:.2f} mm)."
+msgstr ""
+"Le travail demande {width:.2f} x {height:.2f} mm, plus que la zone de travail (élan :"
+" jusqu’à {overscan:.2f} mm)."
 
 #: config_core/material_test_ui.py
 msgid "The lowest value is above the highest one."
@@ -1142,6 +1315,14 @@ msgstr "vitesse"
 msgid "horizontal"
 msgstr "horizontale"
 
+#: raster/source.py
+msgid "it has no file"
+msgstr "elle n’a pas de fichier"
+
+#: raster/source.py
+msgid "its format is unknown"
+msgstr "son format est inconnu"
+
 #: models/library.py
 msgid "no"
 msgstr "non"
@@ -1157,6 +1338,11 @@ msgstr "puissance min"
 #: config_global.py
 msgid "speed:gap; speed:gap"
 msgstr "vitesse:écart; vitesse:écart"
+
+#: raster/source.py
+#, python-brace-format
+msgid "the file {file} does not exist"
+msgstr "le fichier {file} n’existe pas"
 
 #: models/job.py
 msgid "vertical"
@@ -1189,6 +1375,20 @@ msgstr[1] "{count} jobs (actifs : {active})"
 msgid "{field}: '{text}' was refused, {reason}"
 msgstr "{field} : « {text} » est refusé, {reason}"
 
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"{file} cannot be written: {reason}. Close the program that uses it, or check the "
+"rights of the folder."
+msgstr ""
+"Impossible d’écrire {file} : {reason}. Fermer le programme qui l’utilise, ou vérifier"
+" les droits du dossier."
+
+#: raster/source.py
+#, python-brace-format
+msgid "{file} is not a file of this computer"
+msgstr "{file} n’est pas un fichier de cet ordinateur"
+
 #: config_core/library_ui.py
 #, python-brace-format
 msgid "{machine} is empty or already in the library"
@@ -1198,6 +1398,11 @@ msgstr "{machine} est vide ou déjà dans la bibliothèque"
 #, python-brace-format
 msgid "{machine}: {message}"
 msgstr "{machine} : {message}"
+
+#: export_prepare.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgstr "{names} et {count} autres"
 
 #: models/limits.py
 #, python-brace-format
