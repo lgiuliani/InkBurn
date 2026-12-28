@@ -11,6 +11,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 from typing import Dict, List, Optional
 
 from config_core.helpers import (
+    decimals,
     make_labeled_check,
     make_labeled_combo,
     make_labeled_spin,
@@ -463,9 +464,11 @@ class UIManager:
                     label, spec.min_v, spec.max_v, spec.step
                 )
                 val = self._get_job_value(job, name)
+                # GTK reads the text back, so hidden decimals would be lost.
+                widget.set_digits(
+                    0 if ptype is int else max(spec.digits, decimals(spec.step, val))
+                )
                 widget.set_value(float(val))
-                if ptype is int:
-                    widget.set_digits(0)
                 widget.connect("value-changed", lambda w, n=name, t=ptype: self._on_param_changed(w, n, t))
                 self._param_widgets[name] = widget
             box.set_tooltip_text(job_help(job.type, name))

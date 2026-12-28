@@ -39,6 +39,7 @@ class JobParamSpec:
     """Single configurable job field: UI metadata and optional ``params`` default.
 
     ``options`` lists the ``(value, label)`` choices of a text field.
+    ``digits`` is the number of decimals offered, when the step needs fewer.
     """
 
     name: str
@@ -50,6 +51,7 @@ class JobParamSpec:
     storage: StorageKind = "job"
     default: Any = None
     options: Tuple[Tuple[str, str], ...] = ()
+    digits: int = 0
 
 
 _OVERSCAN_SPEC = JobParamSpec(
@@ -119,6 +121,7 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 0.01,
                 "params",
                 0.5,
+                digits=3,
             ),
             JobParamSpec(
                 "alternate",

@@ -7,6 +7,20 @@ from gi.repository import Gtk
 from typing import List, Tuple
 
 
+def decimals(*values: float) -> int:
+    """Count the decimals needed to write every value in full.
+
+    Args:
+        values: Numbers to write.
+
+    Returns:
+        Number of decimals, four at most.
+    """
+    return max(
+        len(f"{value:.4f}".rstrip("0").partition(".")[2]) for value in values
+    )
+
+
 def make_labeled_spin(
     label_text: str, min_val: float, max_val: float, step: float
 ) -> Tuple[Gtk.Box, Gtk.SpinButton]:

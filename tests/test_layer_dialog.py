@@ -211,3 +211,29 @@ def test_document_is_written_only_when_saved(
     assert (
         root.get("data-inkburn-origin"), root.get("data-inkburn-cut-last")
     ) == expected
+
+
+@pytest.mark.parametrize("spacing", [0.125, 0.0625])
+def test_small_spacing_is_shown_and_kept(
+    dialog: ui.UIManager, spacing: float
+) -> None:
+    """GTK reads the text again when the field is left: it must be complete."""
+    index = list(JobType).index(JobType.FILL)
+    job = dialog.layers[0].jobs[index]
+    job.params["spacing"] = spacing
+    dialog._job_tv.get_selection().select_path(index)
+    field = dialog._param_widgets["spacing"]
+    assert field.get_text().replace(",", ".") == str(spacing)
+    field.set_text(field.get_text())
+    field.update()
+    assert job.params["spacing"] == pytest.approx(spacing)
+
+
+def test_a_third_decimal_can_be_typed(dialog: ui.UIManager) -> None:
+    """Even when the current value has fewer."""
+    index = list(JobType).index(JobType.FILL)
+    dialog._job_tv.get_selection().select_path(index)
+    field = dialog._param_widgets["spacing"]
+    field.set_text(field.get_text()[:2] + "125")
+    field.update()
+    assert dialog.layers[0].jobs[index].params["spacing"] == pytest.approx(0.125)
