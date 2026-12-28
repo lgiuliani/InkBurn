@@ -202,6 +202,19 @@ itself is never modified by the export. Sub-layers are processed as layers of th
 their shapes are never exported with the parent layer's jobs. Texts and clones are converted
 to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 
+**From the File menu**: *File > Save a Copy* and *File > Export* also offer the format
+`Ink/Burn : G-code GRBL (.nc)`. The G-code is the same, but you choose the name and the folder, the
+document does not have to be saved first, and the file is not opened afterwards. Your document
+stays an SVG.
+
+The *Export* window works on a copy of the document, which changes with its mode:
+
+- **Page** keeps the page, so the zero is the same as with the other commands. Objects entirely
+  outside the page are not exported
+- **Drawing** and **Selection** crop the page to the objects. A start point set on the page then
+  moves with it: the zero is the corner or the center of the cropped page. Ink/Burn does not
+  correct this. Check the position before starting, or use *Save a Copy*
+
 ### 4. Optional: Power / Speed Test Grid
 `Extensions > Ink/Burn > Power / Speed Test Grid`
 

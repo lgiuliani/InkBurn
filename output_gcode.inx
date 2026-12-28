@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>G-code GRBL</name>
+  <id>org.inkburn.output_gcode</id>
+  <output is_exported="true">
+    <extension>.nc</extension>
+    <mimetype>text/x-gcode</mimetype>
+    <filetypename>Ink/Burn : G-code GRBL (.nc)</filetypename>
+    <filetypetooltip>Laser G-code of the visible layers and their active jobs</filetypetooltip>
+    <dataloss>true</dataloss>
+    <savecopyonly>true</savecopyonly>
+  </output>
+  <script>
+    <command location="inx" interpreter="python">output_gcode.py</command>
+  </script>
+</inkscape-extension>

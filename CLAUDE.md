@@ -45,6 +45,7 @@ Entry points, each with its `.inx` file:
 | File | Role |
 | --- | --- |
 | `export_layers.py` | Export orchestration (`inkex.OutputExtension`) |
+| `output_gcode.py` | Same export from the File menu of Inkscape, sent to the standard output |
 | `config_layers.py` | Layer and job dialog |
 | `config_global.py` | Settings dialog: machine and preferences tabs |
 | `config_library.py` | Material library window |

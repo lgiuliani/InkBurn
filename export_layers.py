@@ -212,7 +212,30 @@ class ExportGCode(inkex.OutputExtension):
                 "Please save the SVG document first: the G-code file is "
                 "written next to it."
             )
+        output_path = Path(document_path).with_suffix(".nc")
+        self.write_gcode(output_path, Path(document_path).stem)
+        if self._settings.autolaunch:
+            try:
+                _open_file(output_path)
+            except OSError as exc:
+                debug_output(
+                    self._settings,
+                    f"G-code saved to {output_path}, but it could not be "
+                    f"opened automatically: {exc}",
+                    DebugLevel.WARNING,
+                )
 
+    def write_gcode(self, output_path: Path, document_name: str) -> None:
+        """Turn the document into a G-code file and report the result.
+
+        Args:
+            output_path: File to write, replaced only once it is complete.
+            document_name: Name written in the header.
+
+        Raises:
+            inkex.AbortExtension: If Inkscape cannot prepare the document or
+                the file cannot be written.
+        """
         # Read before Inkscape replaces the document by a prepared copy.
         self._settings = load_document_settings(
             self.document.getroot(), DocumentSettings.defaults(self._settings)
@@ -237,11 +260,10 @@ class ExportGCode(inkex.OutputExtension):
         )
         self._bitmaps = render_layers(visible, self.document, self.tempdir)
 
-        output_path = Path(document_path).with_suffix(".nc")
         total_metrics = OptimizationMetrics()
         with _replaced_when_complete(output_path) as out:
             self._generator = GCodeGenerator(self._settings, out, origin)
-            self._generator.add_header(document_name=Path(document_path).stem)
+            self._generator.add_header(document_name=document_name)
             self._export_layers(visible, total_metrics)
             self._generator.add_footer()
 
@@ -249,16 +271,6 @@ class ExportGCode(inkex.OutputExtension):
         self._report_job()
         logger.info("G-code written to %s", output_path)
         self._log_optimization_summary(total_metrics)
-        if self._settings.autolaunch:
-            try:
-                _open_file(output_path)
-            except OSError as exc:
-                debug_output(
-                    self._settings,
-                    f"G-code saved to {output_path}, but it could not be "
-                    f"opened automatically: {exc}",
-                    DebugLevel.WARNING,
-                )
 
     @property
     def _curve_precision(self) -> float:
