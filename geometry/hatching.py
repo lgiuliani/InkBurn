@@ -5,11 +5,12 @@ fill-type laser jobs to engrave the interior of shapes.
 """
 
 import math
-from typing import List, Optional, Tuple
+from dataclasses import dataclass
+from typing import List, Optional, Sequence, Tuple
 
 from inkex.transforms import Vector2d
 
-from models.path import PathSegment, PathType
+from models.path import PathSegment, PathType, distance
 
 
 def generate_hatch_lines(
@@ -118,6 +119,119 @@ def generate_hatch_lines_for_polygons(
             )
 
     return segments
+
+
+@dataclass(frozen=True, slots=True)
+class FilledShape:
+    """Contours of a filled shape, with the rule that tells its inside.
+
+    Attributes:
+        polygons: Contours in machine millimetres.
+        fill_rule: SVG fill rule, either ``evenodd`` or ``nonzero``.
+    """
+
+    polygons: List[List[Vector2d]]
+    fill_rule: str
+
+
+HatchRow = List[Tuple[int, PathSegment]]
+"""Visible parts of one line, with the index of the shape of each one."""
+
+
+def generate_shared_rows(
+    shapes: Sequence[FilledShape], angle: float, spacing: float
+) -> List[HatchRow]:
+    """Generate hatch lines that each cross all the shapes.
+
+    Where shapes overlap, only the last one is kept, as on the screen. The
+    lines are centered in the whole, so that a shape thinner than the spacing
+    can be missed.
+
+    Args:
+        shapes: Filled shapes in paint order.
+        angle: Hatch angle in degrees (0 = horizontal).
+        spacing: Distance between hatch lines in mm.
+
+    Returns:
+        Lines that meet a shape, from one side to the other. All of them, and
+        their parts, run in the same direction.
+    """
+    if not shapes or spacing <= 0:
+        return []
+    rad = math.radians(-angle)
+    cos_a, sin_a = math.cos(rad), math.sin(rad)
+    rotated = [
+        [[_rotate(pt, cos_a, sin_a) for pt in polygon] for polygon in shape.polygons]
+        for shape in shapes
+    ]
+    heights = [[y for polygon in shape for _, y in polygon] for shape in rotated]
+    ranges = [(min(ys), max(ys)) for ys in heights]
+    edges = [
+        [edge for polygon in shape for edge in _build_edges(polygon)]
+        for shape in rotated
+    ]
+    y_min = min(low for low, _ in ranges)
+    y_max = max(high for _, high in ranges)
+    count = max(1, round((y_max - y_min) / spacing))
+    first = (y_min + y_max - (count - 1) * spacing) / 2.0
+
+    rows: List[HatchRow] = []
+    for line_idx in range(count):
+        y = first + line_idx * spacing
+        spans = [
+            (x_start, x_end, index)
+            for index, (low, high) in enumerate(ranges)
+            if low <= y <= high
+            for x_start, x_end in _scanline_spans(
+                edges[index], y, shapes[index].fill_rule
+            )
+        ]
+        row = [
+            (
+                index,
+                PathSegment(
+                    points=[
+                        Vector2d(*_unrotate(x_start, y, cos_a, sin_a)),
+                        Vector2d(*_unrotate(x_end, y, cos_a, sin_a)),
+                    ],
+                    element_id="hatch",
+                    element_type="hatch",
+                ),
+            )
+            for x_start, x_end, index in _topmost_spans(spans)
+        ]
+        if row:
+            rows.append(row)
+    return rows
+
+
+def join_row(parts: List[PathSegment]) -> PathSegment:
+    """Join the parts of a line, with no power between them.
+
+    Args:
+        parts: Aligned segments in order, with their powers.
+
+    Returns:
+        One line with a power per point.
+    """
+    points: List[Vector2d] = []
+    powers: List[float] = []
+    for part in parts:
+        values = part.powers or [part.power or 0.0] * len(part.points)
+        if not points:
+            points.append(part.points[0])
+            powers.append(values[0])
+        elif distance(points[-1], part.points[0]) > 1e-9:
+            points.append(part.points[0])
+            powers.append(0.0)
+        points.extend(part.points[1:])
+        powers.extend(values[1:])
+    return PathSegment(
+        points=points,
+        element_id=parts[0].element_id,
+        element_type=parts[0].element_type,
+        powers=powers,
+    )
 
 
 # ------------------------------------------------------------------
@@ -262,3 +376,28 @@ def _scanline_spans_nonzero(
             span_start = None
 
     return spans
+
+
+def _topmost_spans(
+    spans: List[Tuple[float, float, int]],
+) -> List[Tuple[float, float, int]]:
+    """Keep the shape on top wherever spans overlap.
+
+    Args:
+        spans: Start, end and shape index; a higher index is above.
+
+    Returns:
+        Spans that do not overlap, in rising order.
+    """
+    edges = sorted({x for start, end, _ in spans for x in (start, end)})
+    result: List[Tuple[float, float, int]] = []
+    for start, end in zip(edges, edges[1:]):
+        above = [index for low, high, index in spans if low <= start and end <= high]
+        if not above:
+            continue
+        top = max(above)
+        if result and result[-1][1:] == (start, top):
+            result[-1] = (result[-1][0], end, top)
+        else:
+            result.append((start, end, top))
+    return result

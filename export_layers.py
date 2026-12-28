@@ -14,6 +14,7 @@ import logging
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from sys import platform
 from typing import Dict, FrozenSet, List, Optional, TextIO, Tuple
@@ -36,7 +37,12 @@ from export_prepare import (
 from gcode.estimator import format_duration
 from gcode.generator import GCodeGenerator
 from geometry.extractor import PathExtractor
-from geometry.hatching import generate_hatch_lines_for_polygons
+from geometry.hatching import (
+    FilledShape,
+    generate_hatch_lines_for_polygons,
+    generate_shared_rows,
+    join_row,
+)
 from geometry.nesting import find_containers, order_inner_first
 from geometry.optimizer import PathOptimizer
 from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
@@ -49,7 +55,7 @@ from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import Origin
-from models.path import OptimizationMetrics, PathSegment
+from models.path import OptimizationMetrics, PathSegment, distance
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_document_settings, load_layers
 from raster.processor import RasterProcessor
@@ -62,6 +68,7 @@ from svg_layers import (
     iter_visible_shapes,
 )
 from svg_style import (
+    Fill,
     apply_fill_power_to_hatch,
     fill_rule,
     has_visible_fill,
@@ -92,6 +99,24 @@ _PREPARE_ACTIONS = (
 """Inkscape actions run on a temporary copy before reading the shapes."""
 
 ShapeSegments = Tuple[inkex.ShapeElement, List[PathSegment]]
+
+
+@dataclass(frozen=True, slots=True)
+class _FillSource:
+    """Filled shape ready to be hatched.
+
+    Attributes:
+        shape: SVG element.
+        outline: Contours in machine millimetres.
+        fill: Color or gradient.
+        to_shape: Machine millimetres to the user space of the shape.
+    """
+
+    shape: inkex.ShapeElement
+    outline: FilledShape
+    fill: Fill
+    to_shape: Transform
+
 
 _ALL_JOBS = frozenset(JobType)
 _LINE_JOBS = frozenset({JobType.CUT, JobType.CONTOUR})
@@ -596,15 +621,21 @@ class ExportGCode(inkex.OutputExtension):
         ]
         angle = float(job.params.get("angle", 45.0))
         angles = [angle, angle + 90.0] if job.params.get("cross_hatch") else [angle]
+        alternate = bool(job.params.get("alternate", True))
         ordered: List[PathSegment] = []
         for sweep_angle in angles:
+            start = ordered[-1].end_point if ordered else self._generator.position
+            if job.params.get("sweep") == "layer":
+                rows = self._build_shared_rows(groups, job, sweep_angle)
+                ordered += self._order_rows(rows, start, alternate)
+                continue
             # Sorted apart, or the head would mix both directions.
             ordered += self._optimize_segments(
                 self._build_hatch_segments(groups, job, sweep_angle),
                 layer.label,
                 total_metrics,
-                can_reverse=bool(job.params.get("alternate", True)),
-                start=ordered[-1].end_point if ordered else None,
+                can_reverse=alternate,
+                start=start,
             )
         if not ordered:
             debug_output(
@@ -720,33 +751,111 @@ class ExportGCode(inkex.OutputExtension):
         """
         spacing = float(job.params.get("spacing", 0.5))
         alternate = bool(job.params.get("alternate", True))
-        sample_step = max(self._settings.resolution, min(spacing, 1.0))
 
         hatch_segments: List[PathSegment] = []
-        for shape, segments in groups:
-            polygons = [seg.points for seg in segments if len(seg.points) >= 3]
-            if not polygons:
-                continue
-
-            placement = self._machine_transform @ shape.composed_transform()
-            if abs(placement.a * placement.d - placement.b * placement.c) < 1e-12:
-                continue  # Flattened to a line: there is nothing to fill.
-            to_shape = -placement
-            fill = read_fill(shape, polygons_svg_bbox(polygons, to_shape))
+        for source in self._fill_sources(groups):
             hatches = generate_hatch_lines_for_polygons(
-                polygons,
+                source.outline.polygons,
                 angle=angle,
                 spacing=spacing,
                 alternate=alternate,
-                fill_rule=fill_rule(shape),
+                fill_rule=source.outline.fill_rule,
             )
             for hatch in hatches:
-                hatch.element_id = shape.get("id") or "hatch"
-                hatch.element_type = shape.tag_name or "hatch"
-                apply_fill_power_to_hatch(hatch, fill, job, to_shape, sample_step)
+                hatch.element_id = source.shape.get("id") or "hatch"
+                hatch.element_type = source.shape.tag_name or "hatch"
+                self._apply_power(hatch, source, job)
             # White leaves nothing to burn: do not follow it with the beam off.
             hatch_segments.extend(hatch for hatch in hatches if _burns(hatch))
         return hatch_segments
+
+    def _build_shared_rows(
+        self, groups: List[ShapeSegments], job: Job, angle: float
+    ) -> List[PathSegment]:
+        """Build lines that each cross all the filled shapes of a layer.
+
+        Args:
+            groups: Filled shapes with their contours, in paint order.
+            job: Fill job.
+            angle: Direction of the lines in degrees.
+
+        Returns:
+            Lines from one side of the drawing to the other, all in the same
+            direction, with the beam off between the shapes.
+        """
+        sources = self._fill_sources(groups)
+        rows = generate_shared_rows(
+            [source.outline for source in sources],
+            angle,
+            float(job.params.get("spacing", 0.5)),
+        )
+        lines: List[PathSegment] = []
+        for row in rows:
+            for index, part in row:
+                self._apply_power(part, sources[index], job)
+            # White is a blank like the others, but it hides what is below.
+            burnt = [part for _, part in row if _burns(part)]
+            if burnt:
+                lines.append(join_row(burnt))
+        return lines
+
+    def _order_rows(
+        self, rows: List[PathSegment], start: Vector2d, alternate: bool
+    ) -> List[PathSegment]:
+        """Follow the lines one after the other, from the nearest side.
+
+        Args:
+            rows: Lines from one side to the other, in the same direction.
+            start: Position of the head.
+            alternate: Whether every second line runs backwards.
+
+        Returns:
+            Lines in the order to burn them.
+        """
+        if not rows:
+            return []
+        if self._settings.path_optimization and distance(
+            start, rows[-1].start_point
+        ) < distance(start, rows[0].start_point):
+            rows = rows[::-1]
+        if not alternate:
+            return rows
+        return [row.reverse() if idx % 2 else row for idx, row in enumerate(rows)]
+
+    def _fill_sources(self, groups: List[ShapeSegments]) -> List[_FillSource]:
+        """Read the fill of each shape that has an inside.
+
+        Args:
+            groups: Filled shapes with their contours.
+
+        Returns:
+            Shapes in the same order.
+        """
+        sources: List[_FillSource] = []
+        for shape, segments in groups:
+            polygons = [seg.points for seg in segments if len(seg.points) >= 3]
+            placement = self._machine_transform @ shape.composed_transform()
+            if (
+                not polygons
+                or abs(placement.a * placement.d - placement.b * placement.c) < 1e-12
+            ):
+                continue  # Flattened to a line: there is nothing to fill.
+            to_shape = -placement
+            sources.append(
+                _FillSource(
+                    shape=shape,
+                    outline=FilledShape(polygons, fill_rule(shape)),
+                    fill=read_fill(shape, polygons_svg_bbox(polygons, to_shape)),
+                    to_shape=to_shape,
+                )
+            )
+        return sources
+
+    def _apply_power(self, hatch: PathSegment, source: _FillSource, job: Job) -> None:
+        """Give a line the power of the fill of its shape."""
+        spacing = float(job.params.get("spacing", 0.5))
+        step = max(self._settings.resolution, min(spacing, 1.0))
+        apply_fill_power_to_hatch(hatch, source.fill, job, source.to_shape, step)
 
     # ------------------------------------------------------------------
     # Optimization / reporting

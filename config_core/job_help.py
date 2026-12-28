@@ -23,6 +23,8 @@ _HELP = {
     "merge_lines": "Runs only once over lines drawn twice or common to two parts of "
     "this job.",
     "angle": "Direction of the lines. 0 is horizontal.",
+    "sweep": "At once, each line crosses all the shapes of the layer: faster for a "
+    "text or shapes side by side. Where shapes overlap, the top one is engraved.",
     "cross_hatch": "Engraves each pass a second time, with lines at 90° to the first "
     "ones. The material burns twice: lower the power or raise the speed.",
     "spacing": "Distance between two lines. Smaller is darker and slower.",

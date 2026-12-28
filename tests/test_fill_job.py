@@ -249,3 +249,170 @@ def test_old_jobs_have_no_cross_hatch() -> None:
     assert "45° " in job.get_summary()
     job.params["cross_hatch"] = True
     assert "45°+90° " in job.get_summary()
+
+
+# ----------------------------------------------------------------------
+# Whole layer at once
+# ----------------------------------------------------------------------
+
+
+def _rect(name: str, x: float, width: float, fill: str = "#000") -> str:
+    """Draw a rectangle 4 mm high, at Y 80 to 84 on the machine."""
+    return f'<path id="{name}" d="M {x} 16 h {width} v 4 h -{width} Z" fill="{fill}"/>'
+
+
+def _burnt_parts(moves: List[Move]) -> List[Tuple[float, float, float]]:
+    """List the burnt parts of the first row met: ends in X, and power."""
+    y = moves[0][0][1]
+    return sorted(
+        (min(a[0], b[0]), max(a[0], b[0]), power)
+        for a, b, power in moves
+        if power and a[1] == y
+    )
+
+
+def test_one_line_crosses_every_shape(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Short blanks are followed at S0, and each shape keeps its power."""
+    shapes = _rect("a", 10, 5) + _rect("b", 18, 4, "#808080") + _rect("c", 25, 5)
+    moves = _moves(tmp_path, monkeypatch, shapes, sweep="layer")
+    assert len(moves) == 4 * 5
+    first = moves[:5]
+    assert [round(a[0]) for a, *_ in first] == [10, 15, 18, 22, 25]
+    powers = [power for *_, power in first]
+    assert powers[0] == powers[4] == 600 and powers[1] == powers[3] == 0
+    assert 0 < powers[2] < 600
+    assert len({a[1] for a, *_ in moves}) == 4
+    directions = [moves[i][1][0] > moves[i][0][0] for i in range(0, 20, 5)]
+    assert directions == [True, False, True, False]
+
+
+def test_long_blanks_are_crossed_with_g0(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """They follow the setting of the machine."""
+    shapes = _rect("a", 10, 5) + _rect("b", 40, 5)
+    short = _moves(tmp_path, monkeypatch, shapes, sweep="layer")
+    assert {power for *_, power in short} == {600}
+    followed = _moves(
+        tmp_path, monkeypatch, shapes, MachineSettings(rapid_gap=0), sweep="layer"
+    )
+    assert sum(power == 0 for *_, power in followed) == 4
+
+
+def test_one_run_up_at_each_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Separate shapes need two each."""
+    shapes = _rect("a", 10, 5) + _rect("b", 18, 5)
+    settings = MachineSettings(acceleration=100)
+    moves = _moves(
+        tmp_path, monkeypatch, shapes, settings, sweep="layer", overscan=True
+    )
+    # Run-up, shape, blank, shape, run-out.
+    assert len(moves) == 4 * 5
+    apart = _moves(tmp_path, monkeypatch, shapes, settings, overscan=True)
+    assert len(apart) == 4 * 6
+
+
+@pytest.mark.parametrize(
+    ("shapes", "expected"),
+    [
+        (
+            _rect("low", 10, 20) + _rect("top", 15, 5, "#808080"),
+            [(10, 15, 600), (15, 20, 299), (20, 30, 600)],
+        ),
+        (
+            _rect("low", 15, 5, "#808080") + _rect("top", 10, 20),
+            [(10, 30, 600)],
+        ),
+        (
+            _rect("low", 10, 20) + _rect("top", 15, 5, "#fff"),
+            [(10, 15, 600), (20, 30, 600)],
+        ),
+        (
+            _rect("low", 10, 20) + _rect("top", 15, 5, "none"),
+            [(10, 30, 600)],
+        ),
+        (
+            _rect("low", 10, 10) + _rect("top", 15, 10),
+            [(10, 25, 600)],
+        ),
+    ],
+)
+def test_the_shape_on_top_wins(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    shapes: str,
+    expected: List[Tuple[float, float, float]],
+) -> None:
+    """Nothing burns twice, and white hides what is below."""
+    parts = _burnt_parts(_moves(tmp_path, monkeypatch, shapes, sweep="layer"))
+    assert [part[:2] for part in parts] == [part[:2] for part in expected]
+    assert [part[2] for part in parts] == pytest.approx(
+        [part[2] for part in expected], abs=2
+    )
+
+
+def test_gradients_are_kept_in_both_directions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The dark side stays on the right, whatever the direction of the line."""
+    shape = GRADIENT + SQUARE.replace("/>", ' fill="url(#g)"/>') + _rect("b", 40, 5)
+    moves = _moves(tmp_path, monkeypatch, shape, sweep="layer")
+    for row in {a[1] for a, *_ in moves}:
+        parts = sorted(
+            (min(a[0], b[0]), power)
+            for a, b, power in moves
+            if a[1] == row and max(a[0], b[0]) <= 30
+        )
+        powers = [power for _, power in parts]
+        assert len(powers) > 10 and powers == sorted(powers)
+
+
+def test_hole_and_angle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A single shape gives the same burnt length as the other mode."""
+    ring = (
+        '<path id="o" fill-rule="evenodd" d="M 10 10 H 40 V 40 H 10 Z '
+        'M 20 20 H 30 V 30 H 20 Z"/>'
+    )
+
+    def burnt(sweep: str) -> float:
+        """Total length burnt at 30 degrees, in both directions."""
+        moves = _moves(
+            tmp_path, monkeypatch, ring, angle=30, sweep=sweep, cross_hatch=True
+        )
+        return sum(math.dist(a, b) for a, b, power in moves if power)
+
+    assert burnt("layer") == pytest.approx(burnt("shape"), abs=0.5)
+    assert burnt("layer") == pytest.approx(2 * 800, rel=0.02)
+
+
+def test_rows_start_from_the_nearest_side_in_one_direction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rows follow each other, and all run the same way when asked."""
+    moves = _moves(
+        tmp_path, monkeypatch, SQUARE, sweep="layer", alternate=False, passes=2
+    )
+    heights = [a[1] for a, *_ in moves]
+    assert heights == [80.5 + i for i in range(10)] * 2
+    assert all(b[0] > a[0] for a, b, _ in moves)
+
+
+def test_shapes_stay_separate_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Old jobs have no key."""
+    assert Job.from_dict({"type": "fill"}).params["sweep"] == "shape"
+    shapes = _rect("a", 10, 5) + _rect("b", 18, 5)
+    default = _moves(tmp_path, monkeypatch, shapes)
+    assert default == _moves(tmp_path, monkeypatch, shapes, sweep="shape")
+    assert len(default) == 8 and all(power for *_, power in default)
+
+
+def test_nothing_to_sweep(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An empty or white layer gives no line."""
+    assert not _moves(tmp_path, monkeypatch, _rect("a", 10, 5, "#fff"), sweep="layer")
+    assert not _moves(tmp_path, monkeypatch, "", sweep="layer")

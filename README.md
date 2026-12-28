@@ -58,6 +58,24 @@ Set under the layers in *Configure Layer & Job*, and saved in the SVG:
 - **Cross-hatch**: each pass engraves all the shapes at the chosen angle, then all of them again at
   +90°, which hides the lines. The material burns twice, so lower the power or raise the speed.
   Off by default
+- **Sweep**: each shape separately (default), or the whole layer at once. In the second case each
+  line crosses all the shapes of the layer, with a single run-up at each end:
+  - every shape keeps its color or its gradient. The beam is off between them, and blanks longer
+    than *Skip gaps longer than* are crossed at full speed
+  - where shapes overlap, the one on top wins, as on the screen: a white shape hides the one below
+  - a shape thinner than the line spacing can fall between two lines and be missed
+
+  Choose the **whole layer** for texts and for many small shapes side by side, above all at high
+  speed. Keep **each shape separately** for a few shapes more than about 1 cm apart from left to
+  right, since every line would cross the blank. Estimated times with lines every 0.125 mm,
+  angle 0° and 1000 mm/s²:
+
+  | Drawing | Speed | Each shape | Whole layer |
+  | --- | --- | --- | --- |
+  | Word of 10 letters, 14 mm font | 3000 mm/min | 2 min 53 s | 2 min 00 s |
+  | Same word | 6000 mm/min | 4 min 13 s | 1 min 20 s |
+  | Two 10 mm squares, 5 mm apart | 3000 mm/min | 50 s | 50 s |
+  | Two 10 mm squares, 20 cm apart | 3000 mm/min | 57 s | 3 min 28 s |
 - Open paths with a fill are engraved as if they were closed, as Inkscape shows them. White shapes
   are skipped, unless power min is above 0
 - New jobs use M4 (dynamic power); saved jobs keep their mode
