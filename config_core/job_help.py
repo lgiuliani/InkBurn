@@ -52,8 +52,10 @@ _HELP = {
         "edges are not aligned."
     ),
     "overscan": N_(
-        "Runs past the ends of each line with the beam off, so that the speed "
-        "is steady. Needs $32=1 and a known acceleration."
+        "Runs past the ends of each line with the beam off, so that the speed is "
+        "steady. The head leaves the drawing by a few millimetres, more at high speed: "
+        "keep this room around the shapes, above all near the edges of the machine. "
+        "The export warns when a limit is passed. Needs $32=1 and a known acceleration."
     ),
     "source": N_(
         "Images only, or everything visible in the layer: texts, strokes, clips "

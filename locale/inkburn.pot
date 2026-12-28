@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:51+0100\n"
+"POT-Creation-Date: 2026-12-28 23:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -912,8 +912,10 @@ msgstr ""
 
 #: config_core/job_help.py
 msgid ""
-"Runs past the ends of each line with the beam off, so that the speed is steady. Needs"
-" $32=1 and a known acceleration."
+"Runs past the ends of each line with the beam off, so that the speed is steady. The "
+"head leaves the drawing by a few millimetres, more at high speed: keep this room "
+"around the shapes, above all near the edges of the machine. The export warns when a "
+"limit is passed. Needs $32=1 and a known acceleration."
 msgstr ""
 
 #: config_global.py
