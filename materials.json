@@ -16,7 +16,7 @@
         "laser_mode": true,
         "air_command": "M7",
         "scan_offsets": "",
-        "arcs": false,
+        "arcs": true,
         "start_gcode": "",
         "end_gcode": ""
       },
