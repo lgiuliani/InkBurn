@@ -19,6 +19,7 @@ from models.grid import Axis
 from models.job import JobType, LaserMode
 from models.library import EntryKey, Library, MachineId
 from models.machine import MachineSettings
+from translation_tools import use_french
 
 _SETTINGS = MachineSettings(manufacturer="Maker", model="A", acceleration=1000)
 
@@ -96,3 +97,20 @@ def test_reversed_speeds_are_refused() -> None:
     press(window.window, "Add to the drawing")
     assert window.plan is None
     assert "above the highest" in window._message.get_text()
+
+
+def test_windows_in_french(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Titles, notes and buttons are translated; the pattern is the same."""
+    english = KerfWindow(_SETTINGS, _library())
+    press(english.window, "Add to the drawing")
+    use_french(monkeypatch)
+    window = KerfWindow(_SETTINGS, _library())
+    assert window.window.get_title() == "Ink/Burn\u00a0: Test du trait de coupe (kerf)"
+    window._material.get_child().set_text("Cork")
+    assert "«\u00a0Découpe\u00a0»" in window._message.get_text()
+    window._material.get_child().set_text("")
+    press(window.window, "Ajouter au dessin")
+    assert window.plan.title() == english.plan.title()
+    settings = replace(_SETTINGS, scan_offsets=((3000.0, 0.1),))
+    offsets = ScanOffsetWindow(settings, _library())
+    assert "décalages aller-retour" in offsets._message.get_text()

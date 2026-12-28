@@ -22,6 +22,7 @@ from models.grid import (
 from models.job import JobType
 from models.library import Library
 from models.machine import MachineSettings
+from translation import _
 
 
 class GridWindow(MaterialTestWindow[GridPlan]):
@@ -34,7 +35,7 @@ class GridWindow(MaterialTestWindow[GridPlan]):
             settings: Machine in use.
             library: Material library.
         """
-        super().__init__("Power / Speed Test Grid", settings, library)
+        super().__init__(_("Power / Speed Test Grid"), settings, library)
         self._create_fields()
         self._assemble(
             (self._build_choices(), self._build_axes(), self._build_settings())
@@ -56,7 +57,7 @@ class GridWindow(MaterialTestWindow[GridPlan]):
         machine = self._settings
         self._job_type = Gtk.ComboBoxText()
         for job_type, label in GRID_JOB_TYPES:
-            self._job_type.append(job_type.value, label)
+            self._job_type.append(job_type.value, _(label))
         self._job_type.set_active(0)
 
         self._columns = AxisFields(default_axis("power_max", machine), machine)
@@ -74,16 +75,16 @@ class GridWindow(MaterialTestWindow[GridPlan]):
         """Build the choice of the material and of the test."""
         return form(
             self._material_row(),
-            ("Test", self._job_type),
+            (_("Test"), self._job_type),
         )
 
     def _build_axes(self) -> Gtk.Grid:
         """Build the table of the values to test."""
         grid = Gtk.Grid(row_spacing=6, column_spacing=12)
-        for column, title in enumerate(("Lowest", "Highest", "Number"), start=2):
+        for column, title in enumerate((_("Lowest"), _("Highest"), _("Number")), start=2):
             grid.attach(Gtk.Label(label=title), column, 0, 1, 1)
         for row, (title, axis) in enumerate(
-            (("Columns", self._columns), ("Rows", self._rows)), start=1
+            ((_("Columns"), self._columns), (_("Rows"), self._rows)), start=1
         ):
             axis.offer(grid_settings(self._chosen_type()))
             grid.attach(Gtk.Label(label=title, xalign=0), 0, row, 1, 1)
@@ -99,8 +100,8 @@ class GridWindow(MaterialTestWindow[GridPlan]):
         box = Gtk.Box(spacing=36, homogeneous=True)
         shared = form(*self._setting_rows())
         drawing = form(
-            ("Square size (mm)", self._cell),
-            ("Gap between squares (mm)", self._gap),
+            (_("Square size (mm)"), self._cell),
+            (_("Gap between squares (mm)"), self._gap),
             *self._label_rows(),
         )
         box.pack_start(shared, True, True, 0)

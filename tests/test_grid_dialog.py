@@ -92,7 +92,7 @@ def test_material_without_settings_keeps_the_values() -> None:
     """The user is told, and a new name is accepted."""
     window = _open()
     window._material.set_active(0)
-    assert "no fill settings" in window._message.get_text()
+    assert "no 'Fill' settings" in window._message.get_text()
     window._material.get_child().set_text("New wood")
     assert "New wood" in window._message.get_text()
     plan = _confirm(window)

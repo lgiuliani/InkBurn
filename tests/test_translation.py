@@ -6,18 +6,24 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import importlib.util
+import re
 from pathlib import Path
 from string import Formatter
 from types import ModuleType
 from typing import Set
 
+import inkex
 import pytest
 
 import translation
+from models.calibration import KerfPlan, ScanOffsetPlan
+from models.grid import Axis, GridPlan
 from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import MachineSettings, parse_scan_offsets
+from svg_calibration import draw_kerf_test, draw_scan_offset_test
+from svg_grid import draw_grid
 from translation_tools import LOCALE, use_french
 
 _ROOT = LOCALE.parent
@@ -137,3 +143,26 @@ def test_jobs_in_french(monkeypatch: pytest.MonkeyPatch) -> None:
     assert layer.get_summary() == "1 job (actif\u00a0: 1)"
     assert "vitesse 800" in job_warnings(layer.jobs, settings)[0]
     assert saved[:1] == [job.to_json() for job in layer.jobs]
+
+
+def test_patterns_are_drawn_in_english(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Texts and layer names added to the drawing do not follow the interface."""
+    job, label = Job.create_default(JobType.FILL), Job.create_default(JobType.CONTOUR)
+    speeds, powers = Axis("speed", 1000, 3000, 2), Axis("power_max", 100, 300, 2)
+
+    def drawing() -> bytes:
+        """Draw every pattern, and hide the random identifiers."""
+        svg = inkex.load_svg(
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="200mm" height="200mm"/>'
+        ).getroot()
+        draw_grid(svg, GridPlan("MDF", job, powers, speeds, 8, 3, label))
+        cut = Job.create_default(JobType.CUT)
+        draw_kerf_test(svg, KerfPlan("MDF", cut, 5, 5, 20, label))
+        draw_scan_offset_test(svg, ScanOffsetPlan("MDF", job, speeds, 5, 20, label))
+        uuid = rb"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+        return re.sub(uuid + rb'|\bid="[^"]*"', b"", svg.tostring())
+
+    english = drawing()
+    assert b"Labels" in english and b"Fill" in english
+    use_french(monkeypatch)
+    assert drawing() == english

@@ -14,6 +14,7 @@ from models.library import Library
 from models.machine import MachineSettings
 from persistence.materials import load_library
 from persistence.preferences import load_machine_settings
+from translation import _
 
 PlanT = TypeVar("PlanT")
 
@@ -56,5 +57,7 @@ class MaterialTest(inkex.EffectExtension, Generic[PlanT]):
         page_height = self.svg.to_dimensional(self.svg.viewport_height, "mm")
         if width > page_width or height > page_height:
             inkex.errormsg(
-                f"The test needs {width:.0f} x {height:.0f} mm and leaves the page."
+                _("The test needs {width} x {height} mm and leaves the page.").format(
+                    width=f"{width:.0f}", height=f"{height:.0f}"
+                )
             )

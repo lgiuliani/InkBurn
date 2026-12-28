@@ -29,7 +29,7 @@ TEMPLATE = LOCALE / "inkburn.pot"
 _IGNORED = ("tests", "tools", "examples")
 _KEYWORDS = {"_": None, "N_": None, "ngettext": (1, 2)}
 _INX = "{http://www.inkscape.org/namespace/inkscape/extension}"
-_INX_TEXTS = ("name", "filetypename", "filetypetooltip")
+_INX_TEXTS = ("name", "menu-tip", "filetypename", "filetypetooltip")
 
 Text = str | Tuple[str, ...]
 

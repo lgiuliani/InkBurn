@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension"
+    translationdomain="inkburn">
   <name>Kerf Test</name>
   <id>org.inkburn.kerf_pattern</id>
   <effect implements-custom-gui="true" show-stderr="true">
     <effects-menu>
       <submenu name="Ink/Burn" translatable="no">
-        <submenu name="Material tests" translatable="no"/>
+        <submenu name="Material tests"/>
       </submenu>
     </effects-menu>
   </effect>

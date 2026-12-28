@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:35+0100\n"
+"POT-Creation-Date: 2026-12-28 23:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,6 +18,11 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "  (hidden)"
+msgstr ""
+
+#: config_core/material_test_ui.py
+#, python-brace-format
+msgid "'{material}' has no '{type}' settings for {machine}: check the values above."
 msgstr ""
 
 #: config_core/ui.py
@@ -63,11 +68,15 @@ msgstr ""
 msgid "Add copies of the selected job, or of all the jobs of the layer, to other layers"
 msgstr ""
 
+#: config_core/material_test_ui.py
+msgid "Add to the drawing"
+msgstr ""
+
 #: config_core/copy_dialog.py
 msgid "Added after the jobs of these layers:"
 msgstr ""
 
-#: config_core/ui.py models/library.py
+#: config_core/material_test_ui.py config_core/ui.py models/library.py
 msgid "Air assist"
 msgstr ""
 
@@ -113,16 +122,21 @@ msgstr ""
 msgid "Black and white, no dots"
 msgstr ""
 
-#: config_core/copy_dialog.py config_core/library_ui.py config_core/ui.py config_global.py
+#: config_core/copy_dialog.py config_core/library_ui.py config_core/material_test_ui.py
+#: config_core/ui.py config_global.py
 msgid "Cancel"
 msgstr ""
 
-#: config_core/ui.py
+#: config_core/material_test_ui.py config_core/ui.py
 msgid "Choose a material, or type a new name"
 msgstr ""
 
 #: config_global.py
 msgid "Choose, or type a new name"
+msgstr ""
+
+#: config_core/grid_ui.py
+msgid "Columns"
 msgstr ""
 
 #: config_global.py
@@ -175,6 +189,10 @@ msgstr ""
 
 #: models/job.py
 msgid "Cut shared lines once"
+msgstr ""
+
+#: models/grid.py
+msgid "Cutting (outlined squares)"
 msgstr ""
 
 #: models/library.py
@@ -235,6 +253,16 @@ msgid ""
 "beam off. Needs $32=1."
 msgstr ""
 
+#: config_core/calibration_ui.py
+msgid ""
+"Empty the 'Scan offsets' of Settings, Machine tab, during this test: they are applied"
+" by the export and would hide the gap. Note them first."
+msgstr ""
+
+#: scan_offset_pattern.inx
+msgid "Empty the scan offsets of Settings during this test"
+msgstr ""
+
 #: config_global.py
 msgid "Enable path direction optimization"
 msgstr ""
@@ -267,6 +295,10 @@ msgstr ""
 
 #: config_core/job_help.py
 msgid "Engraves the light parts instead of the dark ones. Transparent areas stay white."
+msgstr ""
+
+#: models/grid.py
+msgid "Engraving (filled squares)"
 msgstr ""
 
 #: config_core/job_help.py
@@ -303,8 +335,16 @@ msgstr ""
 msgid "Fill"
 msgstr ""
 
+#: config_core/calibration_ui.py
+msgid "For each speed, measure the gap between the ends of the forward and backward lines."
+msgstr ""
+
 #: models/job.py
 msgid "Gamma (above 1 = lighter)"
+msgstr ""
+
+#: config_core/grid_ui.py
+msgid "Gap between squares (mm)"
 msgstr ""
 
 #: config_global.py
@@ -339,6 +379,14 @@ msgstr ""
 msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
 msgstr ""
 
+#: config_core/grid_ui.py
+msgid "Highest"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Highest speed (mm/min)"
+msgstr ""
+
 #: models/job.py
 msgid "Horizontal"
 msgstr ""
@@ -369,6 +417,11 @@ msgstr ""
 msgid "Ink/Burn : Settings"
 msgstr ""
 
+#: config_core/material_test_ui.py
+#, python-brace-format
+msgid "Ink/Burn : {title}"
+msgstr ""
+
 #: models/job.py
 msgid "Invert"
 msgstr ""
@@ -394,11 +447,23 @@ msgstr ""
 msgid "Kerf (mm, 0 = machine)"
 msgstr ""
 
+#: config_core/calibration_ui.py kerf_pattern.inx
+msgid "Kerf Test"
+msgstr ""
+
 #: models/job.py
 msgid "Kerf compensation"
 msgstr ""
 
-#: config_core/ui.py models/library.py
+#: config_core/material_test_ui.py
+msgid "Label power (S)"
+msgstr ""
+
+#: config_core/material_test_ui.py
+msgid "Label speed (mm/min)"
+msgstr ""
+
+#: config_core/material_test_ui.py config_core/ui.py models/library.py
 msgid "Laser mode"
 msgstr ""
 
@@ -423,7 +488,11 @@ msgstr ""
 msgid "Layers"
 msgstr ""
 
-#: models/job.py
+#: config_core/calibration_ui.py
+msgid "Line length (mm)"
+msgstr ""
+
+#: models/grid.py models/job.py
 msgid "Line spacing (mm)"
 msgstr ""
 
@@ -431,7 +500,19 @@ msgstr ""
 msgid "Lines per inch. 254 DPI is one line every 0.1 mm."
 msgstr ""
 
-#: config_core/ui.py
+#: config_core/calibration_ui.py
+msgid "Lines per speed"
+msgstr ""
+
+#: config_core/grid_ui.py
+msgid "Lowest"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Lowest speed (mm/min)"
+msgstr ""
+
+#: config_core/material_test_ui.py config_core/ui.py
 msgid "M3 (Constant Power)"
 msgstr ""
 
@@ -441,7 +522,7 @@ msgid ""
 "corners burn less."
 msgstr ""
 
-#: config_core/ui.py
+#: config_core/material_test_ui.py config_core/ui.py
 msgid "M4 (Dynamic Power)"
 msgstr ""
 
@@ -461,8 +542,17 @@ msgstr ""
 msgid "Mark shared lines once"
 msgstr ""
 
+#: models/grid.py
+msgid "Marking (outlined squares)"
+msgstr ""
+
 #: config_core/library_ui.py
 msgid "Material"
+msgstr ""
+
+#: config_core/material_test_ui.py
+#, python-brace-format
+msgid "Material ({machine})"
 msgstr ""
 
 #: config_library.inx
@@ -475,6 +565,10 @@ msgstr ""
 
 #: config_core/library_ui.py
 msgid "Material name"
+msgstr ""
+
+#: kerf_pattern.inx power_grid.inx scan_offset_pattern.inx
+msgid "Material tests"
 msgstr ""
 
 #: config_core/library_ui.py
@@ -542,6 +636,18 @@ msgstr ""
 msgid "Nothing to copy: {machine} already has these actions"
 msgstr ""
 
+#: config_core/grid_ui.py
+msgid "Number"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Number of speeds"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Number of strips"
+msgstr ""
+
 #: config_core/job_help.py
 msgid "Number of times the whole job is repeated."
 msgstr ""
@@ -576,7 +682,7 @@ msgstr ""
 msgid "Page, center"
 msgstr ""
 
-#: models/job.py
+#: models/grid.py models/job.py
 msgid "Passes"
 msgstr ""
 
@@ -586,6 +692,14 @@ msgstr ""
 
 #: models/job.py
 msgid "Power (S value)"
+msgstr ""
+
+#: models/grid.py
+msgid "Power (S)"
+msgstr ""
+
+#: config_core/grid_ui.py power_grid.inx
+msgid "Power / Speed Test Grid"
 msgstr ""
 
 #: models/job.py
@@ -614,6 +728,12 @@ msgstr ""
 
 #: config_global.py
 msgid "Preferences"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid ""
+"Push the strips to one side of the opening and measure the gap. The kerf is the gap "
+"divided by the number of strips plus one."
 msgstr ""
 
 #: models/job.py
@@ -655,6 +775,10 @@ msgstr ""
 msgid "Resolution (DPI)"
 msgstr ""
 
+#: config_core/grid_ui.py
+msgid "Rows"
+msgstr ""
+
 #: config_core/ui.py
 msgid ""
 "Runs all contour, fill and raster jobs before the cuts, so that parts do not move "
@@ -693,6 +817,10 @@ msgid ""
 "machine loads its values."
 msgstr ""
 
+#: config_core/calibration_ui.py scan_offset_pattern.inx
+msgid "Scan Offset Test"
+msgstr ""
+
 #: models/library.py
 msgid "Scan offsets"
 msgstr ""
@@ -723,6 +851,12 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: config_core/calibration_ui.py
+msgid ""
+"Settings contain scan offsets: empty them before exporting this test, or only the "
+"remaining gap is shown."
+msgstr ""
+
 #: config_global.py
 msgid ""
 "Shortens these moves further: open paths can run backwards and closed shapes start at"
@@ -741,12 +875,20 @@ msgstr ""
 msgid "Smoother curves and smaller files for cut and contour jobs."
 msgstr ""
 
+#: models/grid.py
+msgid "Speed (mm/min)"
+msgstr ""
+
 #: config_global.py
 msgid "Speed of moves with the beam off. Only used to estimate the duration."
 msgstr ""
 
 #: config_core/job_help.py
 msgid "Speed of the head while it burns. Slower burns deeper."
+msgstr ""
+
+#: config_core/grid_ui.py
+msgid "Square size (mm)"
 msgstr ""
 
 #: models/library.py
@@ -763,6 +905,14 @@ msgstr ""
 
 #: config_core/job_help.py
 msgid "Starts the air during this job, with the command chosen in Settings."
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Strip length (mm)"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid "Strip width (mm)"
 msgstr ""
 
 #: config_core/ui.py
@@ -785,8 +935,31 @@ msgstr ""
 msgid "Tabs per contour"
 msgstr ""
 
+#: config_core/grid_ui.py
+msgid "Test"
+msgstr ""
+
+#: config_core/calibration_ui.py
+msgid ""
+"The acceleration is unknown in Settings: without overscan, the ends of the lines are "
+"engraved too slowly to be measured."
+msgstr ""
+
+#: config_core/material_test_ui.py
+msgid "The lowest value is above the highest one."
+msgstr ""
+
 #: config_core/copy_dialog.py
 msgid "The selected job"
+msgstr ""
+
+#: pattern_command.py
+#, python-brace-format
+msgid "The test needs {width} x {height} mm and leaves the page."
+msgstr ""
+
+#: config_core/material_test_ui.py
+msgid "Title and labels"
 msgstr ""
 
 #: models/library.py

@@ -7,11 +7,12 @@ from typing import Dict, List, Optional, Tuple
 from models.job import Job, JobType
 from models.library import MATERIAL_SPECS, material_values, with_material_values
 from models.machine import MachineSettings
+from translation import N_
 
 GRID_JOB_TYPES: Tuple[Tuple[JobType, str], ...] = (
-    (JobType.FILL, "Engraving (filled squares)"),
-    (JobType.CUT, "Cutting (outlined squares)"),
-    (JobType.CONTOUR, "Marking (outlined squares)"),
+    (JobType.FILL, N_("Engraving (filled squares)")),
+    (JobType.CUT, N_("Cutting (outlined squares)")),
+    (JobType.CONTOUR, N_("Marking (outlined squares)")),
 )
 """Job types that a grid can test, with their description."""
 
@@ -66,14 +67,14 @@ GRID_SETTINGS: Dict[str, GridSetting] = {
     setting.name: setting
     for setting in (
         GridSetting(
-            "power_max", "Power (S)", 1, 65535, 10, 0, "S", True, "max_power"
+            "power_max", N_("Power (S)"), 1, 65535, 10, 0, "S", True, "max_power"
         ),
         GridSetting(
-            "speed", "Speed (mm/min)", 10, 50000, 100, 0, "F", False, "max_speed"
+            "speed", N_("Speed (mm/min)"), 10, 50000, 100, 0, "F", False, "max_speed"
         ),
-        GridSetting("passes", "Passes", 1, 100, 1, 0, "x", True),
+        GridSetting("passes", N_("Passes"), 1, 100, 1, 0, "x", True),
         GridSetting(
-            "spacing", "Line spacing (mm)", 0.01, 10, 0.01, 3, "", False, unit=" mm"
+            "spacing", N_("Line spacing (mm)"), 0.01, 10, 0.01, 3, "", False, unit=" mm"
         ),
     )
 }
@@ -217,6 +218,8 @@ class GridPlan:
 
 def describe_job(job: Job, varied: Collection[str] = ()) -> str:
     """Write the settings of a test on one line.
+
+    The text goes into the drawing, so it stays in English.
 
     Args:
         job: Job of the test.

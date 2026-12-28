@@ -8,9 +8,10 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 from models.grid import GRID_SETTINGS, Axis, GridSetting
-from models.job import Job, JobType, LaserMode
+from models.job import Job, JobType, LaserMode, job_type_label
 from models.library import EntryKey, Library, MachineId, Values, with_material_values
 from models.machine import MachineSettings
+from translation import _
 
 PlanT = TypeVar("PlanT")
 
@@ -87,7 +88,7 @@ class AxisFields:
         """Replace the settings that can be chosen, keeping the current one."""
         self.choice.remove_all()
         for setting in settings:
-            self.choice.append(setting.name, setting.label)
+            self.choice.append(setting.name, _(setting.label))
         self.choice.set_active_id(self.name)
 
     def show(self, axis: Axis) -> None:
@@ -111,7 +112,7 @@ class AxisFields:
         """
         lowest, highest = number(self.lowest), number(self.highest)
         if lowest > highest:
-            raise ValueError("The lowest value is above the highest one.")
+            raise ValueError(_("The lowest value is above the highest one."))
         return Axis(self.name, lowest, highest, int(number(self.steps)))
 
 
@@ -119,8 +120,8 @@ def mode_combo() -> Gtk.ComboBoxText:
     """Create the choice of the laser mode."""
     combo = Gtk.ComboBoxText()
     for mode, label in (
-        (LaserMode.M4, "M4 (Dynamic Power)"),
-        (LaserMode.M3, "M3 (Constant Power)"),
+        (LaserMode.M4, _("M4 (Dynamic Power)")),
+        (LaserMode.M3, _("M3 (Constant Power)")),
     ):
         combo.append(mode.value, label)
     combo.set_active(0)
@@ -159,7 +160,7 @@ class MaterialTestWindow(Generic[PlanT]):
         """Create the fields that every test has.
 
         Args:
-            title: Name of the test.
+            title: Translated name of the test.
             settings: Machine in use.
             library: Material library.
         """
@@ -167,17 +168,17 @@ class MaterialTestWindow(Generic[PlanT]):
         self._library = library
         self._machine = MachineId(settings.manufacturer, settings.model)
         self.plan: Optional[PlanT] = None
-        self.window = Gtk.Window(title=f"Ink/Burn : {title}")
+        self.window = Gtk.Window(title=_("Ink/Burn : {title}").format(title=title))
         self._material = Gtk.ComboBoxText.new_with_entry()
         self._material.get_child().set_placeholder_text(
-            "Choose a material, or type a new name"
+            _("Choose a material, or type a new name")
         )
         for name in library.materials(self._machine):
             self._material.append_text(name)
         self._fixed: Dict[str, Gtk.SpinButton] = {}
         self._mode = mode_combo()
-        self._air = Gtk.CheckButton(label="Air assist", active=True)
-        self._labels = Gtk.CheckButton(label="Title and labels", active=True)
+        self._air = Gtk.CheckButton(label=_("Air assist"), active=True)
+        self._labels = Gtk.CheckButton(label=_("Title and labels"), active=True)
         self._label_power = setting_spin(
             GRID_SETTINGS["power_max"], settings, _LABEL_POWER * settings.max_power
         )
@@ -219,28 +220,32 @@ class MaterialTestWindow(Generic[PlanT]):
     def _setting_rows(self) -> List[tuple[str, Gtk.Widget]]:
         """Labels and fields of the job settings."""
         return [
-            *((GRID_SETTINGS[name].label, field) for name, field in self._fixed.items()),
-            ("Laser mode", self._mode),
+            *(
+                (_(GRID_SETTINGS[name].label), field)
+                for name, field in self._fixed.items()
+            ),
+            (_("Laser mode"), self._mode),
             ("", self._air),
         ]
 
     def _material_row(self) -> tuple[str, Gtk.Widget]:
         """Label and field of the material."""
-        return f"Material ({self._machine.label})", self._material
+        title = _("Material ({machine})").format(machine=self._machine.label)
+        return title, self._material
 
     def _label_rows(self) -> List[tuple[str, Gtk.Widget]]:
         """Labels and fields of the text marked beside the pattern."""
         return [
             ("", self._labels),
-            ("Label power (S)", self._label_power),
-            ("Label speed (mm/min)", self._label_speed),
+            (_("Label power (S)"), self._label_power),
+            (_("Label speed (mm/min)"), self._label_speed),
         ]
 
     def _build_buttons(self) -> Gtk.Box:
         """Build the buttons at the bottom."""
         bar = Gtk.Box(spacing=8)
-        cancel = Gtk.Button(label="Cancel")
-        add = Gtk.Button(label="Add to the drawing")
+        cancel = Gtk.Button(label=_("Cancel"))
+        add = Gtk.Button(label=_("Add to the drawing"))
         cancel.connect("clicked", lambda _: self.window.destroy())
         add.connect("clicked", lambda _: self._confirm())
         bar.pack_end(cancel, False, False, 0)
@@ -290,8 +295,14 @@ class MaterialTestWindow(Generic[PlanT]):
         if not material or self._known(job_type):
             return []
         return [
-            f"'{material}' has no {job_type.value} settings for "
-            f"{self._machine.label}: check the values above."
+            _(
+                "'{material}' has no '{type}' settings for {machine}: check the "
+                "values above."
+            ).format(
+                material=material,
+                type=job_type_label(job_type),
+                machine=self._machine.label,
+            )
         ]
 
     def _refresh(self) -> None:
