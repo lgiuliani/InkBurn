@@ -416,7 +416,7 @@ def test_window_in_french(
         manager._job_tv.get_selection().select_path(3)
         manager._param_widgets["power_max"].set_value(50)
         manager._param_widgets["dither"].set_active(1)
-        manager._param_widgets["direction"].set_active(1)
+        manager._param_widgets["direction"].set_active_id("vertical")
         return [job.to_json() for job in manager.layers[0].jobs]
 
     jobs = [job.copy() for job in dialog.layers[0].jobs]
@@ -442,3 +442,24 @@ def test_window_in_french(
         dialog_tools.show(french.window)
         if area.height > 900 and area.width > 1500:
             assert dialog_tools.hidden_height(french.window) == 0
+
+
+def test_two_choices_are_radio_buttons(dialog: ui.UIManager) -> None:
+    """Both stay in view, start from the job and change it once."""
+    dialog.layers[0].jobs[2].params["sweep"] = "layer"
+    dialog._job_tv.get_selection().select_path(2)
+    sweep = dialog._param_widgets["sweep"]
+    assert isinstance(sweep, ui.ChoiceButtons)
+    assert sweep.get_active_id() == "layer"
+    changes: List[str] = []
+    sweep.connect("changed", lambda widget: changes.append(widget.get_active_id()))
+    sweep.get_children()[0].clicked()
+    assert changes == ["shape"]
+    assert dialog.layers[0].jobs[2].params["sweep"] == "shape"
+    modes = next(
+        w
+        for w in dialog_tools.walk(dialog._detail_grid)
+        if isinstance(w, ui.ChoiceButtons) and w is not sweep
+    )
+    modes.set_active_id("M3")
+    assert dialog.layers[0].jobs[2].laser_mode.value == "M3"

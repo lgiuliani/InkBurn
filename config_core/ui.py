@@ -12,9 +12,10 @@ from typing import Dict, List, Optional
 
 from config_core.copy_dialog import CopyDialog
 from config_core.helpers import (
+    ChoiceButtons,
     decimals,
     make_labeled_check,
-    make_labeled_combo,
+    make_labeled_choice,
     make_labeled_spin,
 )
 from config_core.job_help import job_help
@@ -501,13 +502,13 @@ class UIManager:
         )
         rows: List[Gtk.Box] = []
 
-        # Laser mode combo
-        box_lm, combo_lm = make_labeled_combo(_("Laser mode"), [
+        # Laser mode
+        box_lm, choice_lm = make_labeled_choice(_("Laser mode"), [
             ("M3", _("M3 (Constant Power)")),
             ("M4", _("M4 (Dynamic Power)")),
         ])
-        combo_lm.set_active_id(job.laser_mode.value)
-        combo_lm.connect("changed", self._on_laser_mode_changed)
+        choice_lm.set_active_id(job.laser_mode.value)
+        choice_lm.connect("changed", self._on_laser_mode_changed)
         box_lm.set_tooltip_text(job_help(job.type, "laser_mode"))
         rows.append(box_lm)
 
@@ -528,11 +529,11 @@ class UIManager:
                 widget.connect("toggled", lambda w, n=name: self._on_param_changed_bool(w, n))
                 self._param_widgets[name] = widget
             elif ptype is str:
-                box, widget = make_labeled_combo(
+                box, widget = make_labeled_choice(
                     label, [(value, _(text)) for value, text in spec.options]
                 )
                 widget.set_active_id(str(job.params.get(name, spec.default)))
-                widget.connect("changed", lambda w, n=name: self._on_param_changed_combo(w, n))
+                widget.connect("changed", lambda w, n=name: self._on_param_changed_choice(w, n))
                 self._param_widgets[name] = widget
             elif name in _POWERS:
                 box = self._build_power_field(spec, job)
@@ -748,12 +749,12 @@ class UIManager:
             return float(getattr(job, name))
         return float(job.params.get(name, 0))
 
-    def _on_laser_mode_changed(self, combo: Gtk.ComboBoxText) -> None:
-        """Handle laser mode combo change."""
+    def _on_laser_mode_changed(self, choice: ChoiceButtons) -> None:
+        """Handle laser mode change."""
         job = self._current_job()
         if job is None:
             return
-        val = combo.get_active_id()
+        val = choice.get_active_id()
         if val:
             job.laser_mode = LaserMode(val)
             self._refresh_job_row()
@@ -773,8 +774,8 @@ class UIManager:
             return
         self._update_job_field(name, widget.get_active())
 
-    def _on_param_changed_combo(self, widget: Gtk.ComboBoxText, name: str) -> None:
-        """Handle combo box change."""
+    def _on_param_changed_choice(self, widget: Gtk.ComboBoxText | ChoiceButtons, name: str) -> None:
+        """Handle a new choice."""
         job = self._current_job()
         if job is None:
             return

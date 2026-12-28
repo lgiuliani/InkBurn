@@ -7,6 +7,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
+from config_core.helpers import ChoiceButtons
 from models.grid import GRID_SETTINGS, Axis, GridSetting
 from models.job import Job, JobType, LaserMode, job_type_label
 from models.library import EntryKey, Library, MachineId, Values, with_material_values
@@ -116,16 +117,14 @@ class AxisFields:
         return Axis(self.name, lowest, highest, int(number(self.steps)))
 
 
-def mode_combo() -> Gtk.ComboBoxText:
-    """Create the choice of the laser mode."""
-    combo = Gtk.ComboBoxText()
-    for mode, label in (
-        (LaserMode.M4, _("M4 (Dynamic Power)")),
-        (LaserMode.M3, _("M3 (Constant Power)")),
-    ):
-        combo.append(mode.value, label)
-    combo.set_active(0)
-    return combo
+def mode_choice() -> ChoiceButtons:
+    """Create the choice of the laser mode, M4 at first."""
+    return ChoiceButtons(
+        [
+            (LaserMode.M4.value, _("M4 (Dynamic Power)")),
+            (LaserMode.M3.value, _("M3 (Constant Power)")),
+        ]
+    )
 
 
 def form(*rows: tuple[str, Gtk.Widget]) -> Gtk.Grid:
@@ -176,7 +175,7 @@ class MaterialTestWindow(Generic[PlanT]):
         for name in library.materials(self._machine):
             self._material.append_text(name)
         self._fixed: Dict[str, Gtk.SpinButton] = {}
-        self._mode = mode_combo()
+        self._mode = mode_choice()
         self._air = Gtk.CheckButton(label=_("Air assist"), active=True)
         self._labels = Gtk.CheckButton(label=_("Title and labels"), active=True)
         self._label_power = setting_spin(
