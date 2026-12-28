@@ -25,6 +25,7 @@ from persistence.svg_io import (
     save_layers,
 )
 from config_core.ui import UIManager
+from translation import _
 
 
 class LayerConfigDialog(inkex.EffectExtension):
@@ -36,7 +37,7 @@ class LayerConfigDialog(inkex.EffectExtension):
 
         layers, elements = load_layers(svg_root)
         if not layers:
-            inkex.errormsg("No layers found in document.")
+            inkex.errormsg(_("No layers found in document."))
             return
 
         settings = load_machine_settings()

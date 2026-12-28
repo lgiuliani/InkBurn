@@ -27,6 +27,7 @@ from models.job import Job, JobType
 from models.layer import Layer
 from models.library import Library, MachineId
 from models.machine import MachineSettings, Origin
+from translation_tools import use_french
 
 _MACHINE = MachineId("Maker", "A")
 
@@ -305,7 +306,7 @@ def test_copy_one_job_to_layers(
     assert len({id(job.params) for job in copies}) == 3
     assert (cork.material, empty.material) == ("Cork", "")
     assert len(source.jobs) == len(JobType)
-    assert "2 job(s)" in two_more._layer_store[1][2]
+    assert "2 jobs" in two_more._layer_store[1][2]
 
 
 def test_copy_every_job_to_a_checked_layer(
@@ -402,3 +403,42 @@ def test_power_above_the_limit_is_shown() -> None:
     assert manager._warning.get_text() == ""
     manager._param_widgets["power_min"].set_value(150)
     assert job.power_min == 1000
+
+
+def test_window_in_french(
+    dialog: ui.UIManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The window is translated, and gives the same jobs as in English."""
+
+    def edit(manager: ui.UIManager) -> List[str]:
+        """Change every kind of field, then list the jobs to save."""
+        manager._layer_tv.get_selection().select_path(0)
+        manager._job_tv.get_selection().select_path(3)
+        manager._param_widgets["power_max"].set_value(50)
+        manager._param_widgets["dither"].set_active(1)
+        manager._param_widgets["direction"].set_active(1)
+        return [job.to_json() for job in manager.layers[0].jobs]
+
+    jobs = [job.copy() for job in dialog.layers[0].jobs]
+    copies = [replace(job, params=dict(job.params)) for job in jobs]
+    dialog.layers[0].jobs = jobs
+    english = edit(dialog)
+    use_french(monkeypatch)
+    french = ui.UIManager(
+        [Layer("a", "Layer A", jobs=copies, material="Plywood")],
+        {},
+        dialog._settings,
+        dialog.document,
+    )
+    assert edit(french) == english
+    assert french.window.get_title().endswith("Configuration des calques et des jobs")
+    assert french._detail_frame.get_label() == "Paramètres du job\u00a0: Image"
+    assert french._param_widgets["dither"].get_active_text().startswith("Tramage")
+    dialog_tools.press(french.window, "+ Remplissage")
+    assert french.layers[0].jobs[-1].type is JobType.FILL
+    area = ui.Gdk.Display.get_default().get_monitor(0).get_workarea()
+    for position in range(len(JobType)):
+        french._job_tv.get_selection().select_path(position)
+        dialog_tools.show(french.window)
+        if area.height > 900 and area.width > 1500:
+            assert dialog_tools.hidden_height(french.window) == 0

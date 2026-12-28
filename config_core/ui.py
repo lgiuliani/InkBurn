@@ -19,19 +19,27 @@ from config_core.helpers import (
 )
 from config_core.job_help import job_help
 from models.document import DocumentSettings
-from models.job import JOB_PARAM_SPECS, Job, JobParamSpec, JobType, LaserMode
+from models.job import (
+    JOB_PARAM_SPECS,
+    Job,
+    JobParamSpec,
+    JobType,
+    LaserMode,
+    job_type_label,
+)
 from models.layer import Layer
 from models.limits import job_warnings
 from models.library import MachineId
 from models.machine import MachineSettings, Origin
 from persistence.materials import load_library, save_library
 from persistence.preferences import save_document_defaults
+from translation import N_, _
 
 _ORIGINS = (
-    (Origin.PAGE_CORNER, "Page, bottom-left corner"),
-    (Origin.PAGE_CENTER, "Page, center"),
-    (Origin.DRAWING_CORNER, "Drawing, bottom-left corner"),
-    (Origin.DRAWING_CENTER, "Drawing, center"),
+    (Origin.PAGE_CORNER, N_("Page, bottom-left corner")),
+    (Origin.PAGE_CENTER, N_("Page, center")),
+    (Origin.DRAWING_CORNER, N_("Drawing, bottom-left corner")),
+    (Origin.DRAWING_CENTER, N_("Drawing, center")),
 )
 
 _POWERS = ("power_max", "power_min")
@@ -82,7 +90,7 @@ class UIManager:
 
     def _build_window(self) -> None:
         """Build the main GTK window with layer and job panels."""
-        self.window = Gtk.Window(title="Ink/Burn : Layer & Job Configuration")
+        self.window = Gtk.Window(title=_("Ink/Burn : Layer & Job Configuration"))
         area = Gdk.Display.get_default().get_monitor(0).get_workarea()
         self.window.set_default_size(
             min(_WINDOW_SIZE[0], area.width - 40),
@@ -95,7 +103,7 @@ class UIManager:
         panes.set_position(360)
 
         # Left: layer list
-        left_frame = Gtk.Frame(label="Layers")
+        left_frame = Gtk.Frame(label=_("Layers"))
         left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4)
         self._layer_store = Gtk.ListStore(str, str, str, bool)
         self._layer_tv = Gtk.TreeView(model=self._layer_store)
@@ -116,7 +124,7 @@ class UIManager:
         )
 
         # Job list
-        job_frame = Gtk.Frame(label="Jobs")
+        job_frame = Gtk.Frame(label=_("Jobs"))
         job_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4)
         job_box.pack_start(self._build_material_bar(), False, False, 0)
         self._job_store = Gtk.ListStore(str, str, bool)
@@ -133,7 +141,7 @@ class UIManager:
         right_box.pack_start(job_frame, False, True, 0)
 
         # Job detail area
-        self._detail_frame = detail_frame = Gtk.Frame(label="Job Parameters")
+        self._detail_frame = detail_frame = Gtk.Frame(label=_("Job Parameters"))
         self._detail_grid = Gtk.Grid(
             column_spacing=32, row_spacing=6, margin=8
         )
@@ -145,8 +153,8 @@ class UIManager:
 
         # Bottom buttons
         bottom_bar = Gtk.Box(spacing=8, margin=4)
-        btn_save = Gtk.Button(label="Save & Close")
-        btn_close = Gtk.Button(label="Cancel")
+        btn_save = Gtk.Button(label=_("Save & Close"))
+        btn_close = Gtk.Button(label=_("Cancel"))
         btn_save.connect("clicked", self._on_save)
         btn_close.connect("clicked", self._on_close)
         self._warning = Gtk.Label(
@@ -173,36 +181,42 @@ class UIManager:
             Frame shown under the layers.
         """
         self._origin = Gtk.ComboBoxText(
-            tooltip_text="Point of the page or of the drawing placed where the head "
-            "is when the job starts."
+            tooltip_text=_(
+                "Point of the page or of the drawing placed where the head "
+                "is when the job starts."
+            )
         )
         for origin, text in _ORIGINS:
-            self._origin.append(origin.value, text)
+            self._origin.append(origin.value, _(text))
         self._origin.set_active_id(self.document.origin.value)
         self._cut_last = Gtk.CheckButton(
-            label="Engrave all layers before cutting",
+            label=_("Engrave all layers before cutting"),
             active=self.document.cut_last,
-            tooltip_text="Runs all contour, fill and raster jobs before the cuts, so "
-            "that parts do not move while they are engraved.",
+            tooltip_text=_(
+                "Runs all contour, fill and raster jobs before the cuts, so "
+                "that parts do not move while they are engraved."
+            ),
         )
         default = Gtk.Button(
-            label="Set as default",
+            label=_("Set as default"),
             halign=Gtk.Align.END,
-            tooltip_text="Use these two values for the drawings that have none. Saved "
-            "at once, even if you cancel afterwards.",
+            tooltip_text=_(
+                "Use these two values for the drawings that have none. Saved "
+                "at once, even if you cancel afterwards."
+            ),
         )
         self._origin.connect("changed", lambda _: self._read_document())
         self._cut_last.connect("toggled", lambda _: self._read_document())
         default.connect("clicked", lambda _: save_document_defaults(self.document))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4)
         for widget in (
-            Gtk.Label(label="Start point (where the head is)", xalign=0),
+            Gtk.Label(label=_("Start point (where the head is)"), xalign=0),
             self._origin,
             self._cut_last,
             default,
         ):
             box.pack_start(widget, False, False, 0)
-        frame = Gtk.Frame(label="Document")
+        frame = Gtk.Frame(label=_("Document"))
         frame.add(box)
         return frame
 
@@ -221,18 +235,20 @@ class UIManager:
         bar = Gtk.Box(spacing=36, margin_top=4)
         add_group = Gtk.Box(spacing=4)
         for job_type in JobType:
-            button = Gtk.Button(label=f"+ {job_type.value.capitalize()}")
+            button = Gtk.Button(label=f"+ {job_type_label(job_type)}")
             button.connect("clicked", lambda _w, t=job_type: self._add_job(t))
             add_group.pack_start(button, False, False, 0)
 
         copy_group = Gtk.Box(spacing=4)
         duplicate = Gtk.Button(
-            label="Duplicate", tooltip_text="Copy the selected job just below it"
+            label=_("Duplicate"), tooltip_text=_("Copy the selected job just below it")
         )
         self._copy_button = Gtk.Button(
-            label="Copy to layers…",
-            tooltip_text="Add copies of the selected job, or of all the jobs of the "
-            "layer, to other layers",
+            label=_("Copy to layers…"),
+            tooltip_text=_(
+                "Add copies of the selected job, or of all the jobs of the "
+                "layer, to other layers"
+            ),
         )
         duplicate.connect("clicked", lambda _: self._duplicate_job())
         self._copy_button.connect("clicked", lambda _: self._copy_to_layers())
@@ -240,13 +256,13 @@ class UIManager:
         copy_group.pack_start(self._copy_button, False, False, 0)
 
         move_group = Gtk.Box(spacing=4)
-        up, down = Gtk.Button(label="↑ Up"), Gtk.Button(label="↓ Down")
+        up, down = Gtk.Button(label=_("↑ Up")), Gtk.Button(label=_("↓ Down"))
         up.connect("clicked", lambda _: self._move_job(-1))
         down.connect("clicked", lambda _: self._move_job(1))
         move_group.pack_start(up, False, False, 0)
         move_group.pack_start(down, False, False, 0)
 
-        remove = Gtk.Button(label="— Remove")
+        remove = Gtk.Button(label=_("— Remove"))
         remove.connect("clicked", lambda _: self._remove_job())
         self._job_buttons = (duplicate, up, down, remove)
         for button in (*self._job_buttons, self._copy_button):
@@ -276,19 +292,19 @@ class UIManager:
     def _setup_layer_columns(self) -> None:
         """Set up columns for the layer treeview."""
         rend_name = Gtk.CellRendererText()
-        col_name = Gtk.TreeViewColumn("Layer", rend_name, text=1)
+        col_name = Gtk.TreeViewColumn(_("Layer"), rend_name, text=1)
         col_name.set_resizable(True)
         self._layer_tv.append_column(col_name)
 
         rend_summary = Gtk.CellRendererText()
-        col_summary = Gtk.TreeViewColumn("Info", rend_summary, text=2)
+        col_summary = Gtk.TreeViewColumn(_("Info"), rend_summary, text=2)
         self._layer_tv.append_column(col_summary)
 
     def _populate_layer_list(self) -> None:
         """Fill layer store from model data."""
         self._layer_store.clear()
         for layer in self.layers:
-            vis_marker = "" if layer.visible else "  (hidden)"
+            vis_marker = "" if layer.visible else _("  (hidden)")
             self._layer_store.append([
                 layer.layer_id,
                 layer.label + vis_marker,
@@ -305,15 +321,15 @@ class UIManager:
         rend_toggle = Gtk.CellRendererToggle()
         rend_toggle.set_property("activatable", True)
         rend_toggle.connect("toggled", self._on_job_toggle_active)
-        col_active = Gtk.TreeViewColumn("On", rend_toggle, active=2)
+        col_active = Gtk.TreeViewColumn(_("On"), rend_toggle, active=2)
         self._job_tv.append_column(col_active)
 
         rend_type = Gtk.CellRendererText()
-        col_type = Gtk.TreeViewColumn("Type", rend_type, text=0)
+        col_type = Gtk.TreeViewColumn(_("Type"), rend_type, text=0)
         self._job_tv.append_column(col_type)
 
         rend_summary = Gtk.CellRendererText()
-        col_summary = Gtk.TreeViewColumn("Summary", rend_summary, text=1)
+        col_summary = Gtk.TreeViewColumn(_("Summary"), rend_summary, text=1)
         col_summary.set_expand(True)
         self._job_tv.append_column(col_summary)
 
@@ -329,7 +345,7 @@ class UIManager:
 
         for job in layer.jobs:
             self._job_store.append([
-                job.type.value.capitalize(),
+                job_type_label(job.type),
                 job.get_summary(),
                 job.active,
             ])
@@ -465,7 +481,7 @@ class UIManager:
         for child in self._detail_grid.get_children():
             self._detail_grid.remove(child)
         self._param_widgets.clear()
-        self._detail_frame.set_label("Job Parameters")
+        self._detail_frame.set_label(_("Job Parameters"))
         for button in self._job_buttons:
             button.set_sensitive(self._current_job() is not None)
         self._copy_button.set_sensitive(
@@ -480,13 +496,15 @@ class UIManager:
         if job is None:
             return
 
-        self._detail_frame.set_label(f"Job Parameters: {job.type.value.capitalize()}")
+        self._detail_frame.set_label(
+            _("Job Parameters: {type}").format(type=job_type_label(job.type))
+        )
         rows: List[Gtk.Box] = []
 
         # Laser mode combo
-        box_lm, combo_lm = make_labeled_combo("Laser mode", [
-            ("M3", "M3 (Constant Power)"),
-            ("M4", "M4 (Dynamic Power)"),
+        box_lm, combo_lm = make_labeled_combo(_("Laser mode"), [
+            ("M3", _("M3 (Constant Power)")),
+            ("M4", _("M4 (Dynamic Power)")),
         ])
         combo_lm.set_active_id(job.laser_mode.value)
         combo_lm.connect("changed", self._on_laser_mode_changed)
@@ -494,7 +512,7 @@ class UIManager:
         rows.append(box_lm)
 
         # Air assist checkbox
-        box_air, chk_air = make_labeled_check("Air assist")
+        box_air, chk_air = make_labeled_check(_("Air assist"))
         chk_air.set_active(job.air_assist)
         chk_air.connect("toggled", lambda w: self._update_job_field("air_assist", w.get_active()))
         box_air.set_tooltip_text(job_help(job.type, "air_assist"))
@@ -502,7 +520,7 @@ class UIManager:
 
         # Type-specific parameters
         for spec in JOB_PARAM_SPECS[job.type]:
-            name, label, ptype = spec.name, spec.label, spec.value_type
+            name, label, ptype = spec.name, _(spec.label), spec.value_type
             if ptype is bool:
                 box, widget = make_labeled_check(label)
                 val = job.params.get(name, False)
@@ -510,7 +528,9 @@ class UIManager:
                 widget.connect("toggled", lambda w, n=name: self._on_param_changed_bool(w, n))
                 self._param_widgets[name] = widget
             elif ptype is str:
-                box, widget = make_labeled_combo(label, list(spec.options))
+                box, widget = make_labeled_combo(
+                    label, [(value, _(text)) for value, text in spec.options]
+                )
                 widget.set_active_id(str(job.params.get(name, spec.default)))
                 widget.connect("changed", lambda w, n=name: self._on_param_changed_combo(w, n))
                 self._param_widgets[name] = widget
@@ -555,7 +575,7 @@ class UIManager:
         maximum = self._settings.max_power
         power = self._get_job_value(job, spec.name)
         percent = round(100.0 * power / maximum, 1)
-        title = spec.label.partition(" (")[0]
+        title = _(spec.label).partition(" (")[0]
         box, spin = make_labeled_spin(f"{title} (%)", 0, max(100.0, percent), 1)
         spin.set_digits(1)
         spin.set_value(percent)
@@ -585,30 +605,31 @@ class UIManager:
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         self._material_combo = Gtk.ComboBoxText.new_with_entry()
         entry = self._material_combo.get_child()
-        entry.set_placeholder_text("Choose a material, or type a new name")
+        entry.set_placeholder_text(_("Choose a material, or type a new name"))
         self._material_handler = self._material_combo.connect(
             "changed", self._on_material_changed
         )
         entry.connect("activate", lambda _: self._apply_material())
-        bar.pack_start(Gtk.Label(
-                label=f"Layer material ({self._machine.label})", xalign=0
-            ), False, False, 0)
+        title = _("Layer material ({machine})").format(machine=self._machine.label)
+        bar.pack_start(Gtk.Label(label=title, xalign=0), False, False, 0)
         bar.pack_start(self._material_combo, True, True, 0)
         for label, tooltip, action in (
-            ("Apply", "Reset the jobs to the material", self._apply_material),
-            ("Save", "Save the jobs and the comment as this material", self._save_material),
-            ("Delete", "Remove from the library", self._delete_material),
+            (_("Apply"), _("Reset the jobs to the material"), self._apply_material),
+            (_("Save"), _("Save the jobs and the comment as this material"), self._save_material),
+            (_("Delete"), _("Remove from the library"), self._delete_material),
         ):
             button = Gtk.Button(label=label, tooltip_text=tooltip)
             button.connect("clicked", lambda _w, run=action: run())
             bar.pack_start(button, False, False, 0)
         self._comment = Gtk.Entry(
-            placeholder_text="Supplier, result, precautions…",
-            tooltip_text="Note about this material, kept in the library. Press Save "
-            "to keep a change; it also saves the jobs.",
+            placeholder_text=_("Supplier, result, precautions…"),
+            tooltip_text=_(
+                "Note about this material, kept in the library. Press Save "
+                "to keep a change; it also saves the jobs."
+            ),
         )
         comment_bar = Gtk.Box(spacing=4)
-        comment_bar.pack_start(Gtk.Label(label="Comment"), False, False, 0)
+        comment_bar.pack_start(Gtk.Label(label=_("Comment")), False, False, 0)
         comment_bar.pack_start(self._comment, True, True, 0)
         self._material_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=4, sensitive=False
@@ -645,8 +666,9 @@ class UIManager:
             if layer.material not in known:
                 messages.insert(
                     0,
-                    f"'{layer.material}' has no settings saved for "
-                    f"{self._machine.label}",
+                    _("'{material}' has no settings saved for {machine}").format(
+                        material=layer.material, machine=self._machine.label
+                    ),
                 )
         text = "\n".join(messages)
         self._warning.set_tooltip_text(text or None)

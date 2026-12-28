@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:20+0100\n"
+"POT-Creation-Date: 2026-12-28 23:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -18,21 +18,79 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: config_core/ui.py
+msgid "  (hidden)"
+msgstr "  (masqué)"
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "'{material}' has no settings saved for {machine}"
+msgstr "« {material} » n’a aucun réglage enregistré pour {machine}"
+
+#: models/library.py
+msgid "(no machine)"
+msgstr "(aucune machine)"
+
+#: config_core/job_help.py
+msgid "Above 1 lightens the mid-tones, below 1 darkens them."
+msgstr "Au-dessus de 1, les tons moyens sont éclaircis ; en dessous, ils sont assombris."
+
 #: config_global.py
 msgid "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"
 msgstr "Accélération (mm/s², la plus basse de $120/$121, 0 = inconnue)"
+
+#: config_core/ui.py
+msgid "Add copies of the selected job, or of all the jobs of the layer, to other layers"
+msgstr "Ajoute à d’autres calques des copies du job sélectionné, ou de tous les jobs du calque"
+
+#: config_core/copy_dialog.py
+msgid "Added after the jobs of these layers:"
+msgstr "Ajouter après les jobs de ces calques :"
+
+#: config_core/ui.py
+msgid "Air assist"
+msgstr "Assistance d’air"
 
 #: config_global.py
 msgid "Air assist command"
 msgstr "Commande de l’assistance d’air"
 
+#: config_core/copy_dialog.py
+msgid "All the jobs of the layer"
+msgstr "Tous les jobs du calque"
+
+#: models/job.py
+msgid "Alternate direction"
+msgstr "Aller-retour"
+
+#: config_core/ui.py
+msgid "Apply"
+msgstr "Appliquer"
+
+#: config_core/job_help.py
+msgid ""
+"At once, each line crosses all the shapes of the layer: faster for a text or shapes "
+"side by side. Where shapes overlap, the top one is engraved."
+msgstr ""
+"Avec « Tout le calque ensemble », chaque ligne traverse toutes les formes du calque :"
+" plus rapide pour un texte ou des formes côte à côte. Si des formes se recouvrent, "
+"celle du dessus est gravée."
+
 #: config_global.py
 msgid "Auto-open file after export"
 msgstr "Ouvrir le fichier après l’export"
 
-#: config_global.py
+#: models/job.py
+msgid "Black and white, no dots"
+msgstr "Noir et blanc, sans points"
+
+#: config_core/copy_dialog.py config_core/ui.py config_global.py
 msgid "Cancel"
 msgstr "Annuler"
+
+#: config_core/ui.py
+msgid "Choose a material, or type a new name"
+msgstr "Choisir un matériau, ou saisir un nouveau nom"
 
 #: config_global.py
 msgid "Choose, or type a new name"
@@ -42,6 +100,34 @@ msgstr "Choisir, ou saisir un nouveau nom"
 msgid "Command that starts the air for jobs with air assist. M9 stops it."
 msgstr "Commande qui met l’air en marche pour les jobs avec assistance d’air. M9 l’arrête."
 
+#: config_core/ui.py
+msgid "Comment"
+msgstr "Commentaire"
+
+#: config_layers.inx
+msgid "Configure Layer & Job"
+msgstr "Configurer les calques et les jobs"
+
+#: models/job.py
+msgid "Contour"
+msgstr "Contour"
+
+#: config_core/copy_dialog.py
+msgid "Copy"
+msgstr "Copier"
+
+#: config_core/ui.py
+msgid "Copy the selected job just below it"
+msgstr "Copie le job sélectionné juste en dessous"
+
+#: config_core/copy_dialog.py
+msgid "Copy to layers"
+msgstr "Copier vers des calques"
+
+#: config_core/ui.py
+msgid "Copy to layers…"
+msgstr "Copier vers…"
+
 #: config_global.py
 msgid "Critical"
 msgstr "Critiques"
@@ -50,9 +136,65 @@ msgstr "Critiques"
 msgid "Critical shows the least, Info the most."
 msgstr "« Critiques » en montre le moins, « Informations » le plus."
 
+#: models/job.py
+msgid "Cross-hatch"
+msgstr "Hachures croisées"
+
+#: models/job.py
+msgid "Cut"
+msgstr "Découpe"
+
+#: models/job.py
+msgid "Cut shared lines once"
+msgstr "Découper une seule fois les lignes communes"
+
 #: config_global.py
 msgid "Default kerf: full width of the cut (mm)"
 msgstr "Trait de coupe (kerf) par défaut : largeur totale (mm)"
+
+#: config_core/ui.py
+msgid "Delete"
+msgstr "Supprimer"
+
+#: models/job.py
+msgid "Direction"
+msgstr "Direction"
+
+#: config_core/job_help.py
+msgid "Direction of the engraved lines."
+msgstr "Direction des lignes gravées."
+
+#: config_core/job_help.py
+msgid "Direction of the lines. 0 is horizontal."
+msgstr "Direction des lignes. 0 donne des lignes horizontales."
+
+#: config_core/job_help.py
+msgid "Distance between two lines. Smaller is darker and slower."
+msgstr "Distance entre deux lignes. Plus petite, la gravure est plus foncée et plus lente."
+
+#: models/job.py
+msgid "Dithering (dots at power max)"
+msgstr "Tramage (points à la puissance max)"
+
+#: config_core/ui.py
+msgid "Document"
+msgstr "Document"
+
+#: config_core/ui.py
+msgid "Drawing, bottom-left corner"
+msgstr "Dessin, coin inférieur gauche"
+
+#: config_core/ui.py
+msgid "Drawing, center"
+msgstr "Dessin, centre"
+
+#: config_core/ui.py
+msgid "Duplicate"
+msgstr "Dupliquer"
+
+#: models/job.py
+msgid "Each shape separately"
+msgstr "Chaque forme séparément"
 
 #: config_global.py
 msgid ""
@@ -74,6 +216,36 @@ msgstr "Optimiser l’ordre des tracés"
 msgid "End G-code (not checked)"
 msgstr "G-code de fin (non vérifié)"
 
+#: models/job.py
+msgid "Engrave"
+msgstr "Contenu gravé"
+
+#: config_core/ui.py
+msgid "Engrave all layers before cutting"
+msgstr "Graver tous les calques avant de découper"
+
+#: config_core/job_help.py
+msgid ""
+"Engraves each pass a second time, with lines at 90° to the first ones. The material "
+"burns twice: lower the power or raise the speed."
+msgstr ""
+"Grave chaque passe une seconde fois, avec des lignes à 90° des premières. La matière "
+"brûle deux fois : baisser la puissance ou augmenter la vitesse."
+
+#: config_core/job_help.py
+msgid "Engraves the light parts instead of the dark ones. Transparent areas stay white."
+msgstr ""
+"Grave les parties claires au lieu des foncées. Les zones transparentes restent "
+"blanches."
+
+#: config_core/job_help.py
+msgid ""
+"Every other line runs backwards, which is faster. Turn it off if the edges are not "
+"aligned."
+msgstr ""
+"Une ligne sur deux est parcourue en sens inverse, ce qui est plus rapide. À décocher "
+"si les bords ne sont pas alignés."
+
 #: models/machine.py
 #, python-brace-format
 msgid "Expected speed:offset, got '{entry}'"
@@ -84,9 +256,29 @@ msgstr "Format attendu : vitesse:décalage. Reçu : « {entry} »"
 msgid "Expected two numbers, got '{entry}'"
 msgstr "Deux nombres attendus. Reçu : « {entry} »"
 
+#: config_core/job_help.py
+msgid ""
+"Extra distance added to the kerf compensation. Positive makes parts larger and holes "
+"smaller."
+msgstr ""
+"Distance ajoutée à la compensation du trait de coupe. Une valeur positive agrandit "
+"les pièces et réduit les trous."
+
+#: models/job.py
+msgid "Feed rate (mm/min)"
+msgstr "Vitesse (mm/min)"
+
 #: models/machine.py
 msgid "Feed rates must be positive and all different"
 msgstr "Les vitesses doivent être positives et toutes différentes"
+
+#: models/job.py
+msgid "Fill"
+msgstr "Remplissage"
+
+#: models/job.py
+msgid "Gamma (above 1 = lighter)"
+msgstr "Gamma (plus de 1 = plus clair)"
 
 #: config_global.py
 msgid ""
@@ -100,21 +292,86 @@ msgstr ""
 msgid "Gradient step (mm)"
 msgstr "Pas des dégradés (mm)"
 
+#: models/job.py
+msgid "Grayscale (variable power)"
+msgstr "Niveaux de gris (puissance variable)"
+
+#: config_core/job_help.py
+msgid ""
+"Grayscale changes the power. Dithering draws grays with dots, for materials that do "
+"not render grays well."
+msgstr ""
+"Les niveaux de gris font varier la puissance. Le tramage dessine les gris avec des "
+"points, pour les matières qui les rendent mal."
+
+#: models/job.py
+msgid "Hatch angle (°)"
+msgstr "Angle des hachures (°)"
+
 #: config_global.py
 msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
 msgstr "Les vitesses supérieures y sont ramenées. Prendre la plus basse de $110 et $111."
 
-#: config_global.py
+#: models/job.py
+msgid "Horizontal"
+msgstr "Horizontale"
+
+#: models/job.py
+msgid "Images only"
+msgstr "Images seulement"
+
+#: config_core/job_help.py
+msgid ""
+"Images only, or everything visible in the layer: texts, strokes, clips and masks "
+"included."
+msgstr ""
+"Les images seulement, ou tout ce qui est visible dans le calque, y compris textes, "
+"contours, découpes et masques."
+
+#: config_core/ui.py config_global.py
 msgid "Info"
 msgstr "Informations"
+
+#: config_core/ui.py
+msgid "Ink/Burn : Layer & Job Configuration"
+msgstr "Ink/Burn : Configuration des calques et des jobs"
 
 #: config_global.py
 msgid "Ink/Burn : Settings"
 msgstr "Ink/Burn : Paramètres"
 
+#: models/job.py
+msgid "Invert"
+msgstr "Inverser"
+
+#: config_core/ui.py
+msgid "Job Parameters"
+msgstr "Paramètres du job"
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "Job Parameters: {type}"
+msgstr "Paramètres du job : {type}"
+
+#: config_core/ui.py
+msgid "Jobs"
+msgstr "Jobs"
+
 #: config_global.py
 msgid "Kept on this computer only, whatever the machine."
 msgstr "Conservées sur cet ordinateur seulement, quelle que soit la machine."
+
+#: models/job.py
+msgid "Kerf (mm, 0 = machine)"
+msgstr "Trait de coupe (mm, 0 = machine)"
+
+#: models/job.py
+msgid "Kerf compensation"
+msgstr "Compenser le trait de coupe"
+
+#: config_core/ui.py
+msgid "Laser mode"
+msgstr "Mode laser"
 
 #: config_global.py
 msgid "Laser mode ($32=1)"
@@ -124,6 +381,43 @@ msgstr "Mode laser ($32=1)"
 msgid "Laser module: optical power (W, 0 = unknown)"
 msgstr "Module laser : puissance optique (W, 0 = inconnue)"
 
+#: config_core/ui.py
+msgid "Layer"
+msgstr "Calque"
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "Layer material ({machine})"
+msgstr "Matériau du calque ({machine})"
+
+#: config_core/ui.py
+msgid "Layers"
+msgstr "Calques"
+
+#: models/job.py
+msgid "Line spacing (mm)"
+msgstr "Espacement des lignes (mm)"
+
+#: config_core/job_help.py
+msgid "Lines per inch. 254 DPI is one line every 0.1 mm."
+msgstr "Lignes par pouce. 254 DPI donne une ligne tous les 0,1 mm."
+
+#: config_core/ui.py
+msgid "M3 (Constant Power)"
+msgstr "M3 (puissance constante)"
+
+#: config_core/job_help.py
+msgid ""
+"M3 keeps the same power at any speed. M4 lowers it when the head slows down, so "
+"corners burn less."
+msgstr ""
+"M3 garde la même puissance à toutes les vitesses. M4 la réduit quand la tête "
+"ralentit, donc les angles brûlent moins."
+
+#: config_core/ui.py
+msgid "M4 (Dynamic Power)"
+msgstr "M4 (puissance dynamique)"
+
 #: config_global.py
 msgid "Machine"
 msgstr "Machine"
@@ -131,6 +425,10 @@ msgstr "Machine"
 #: config_global.py
 msgid "Manufacturer"
 msgstr "Fabricant"
+
+#: models/job.py
+msgid "Mark shared lines once"
+msgstr "Marquer une seule fois les lignes communes"
 
 #: config_global.py
 msgid "Max feed rate (mm/min)"
@@ -148,15 +446,51 @@ msgstr "Messages affichés"
 msgid "Model"
 msgstr "Modèle"
 
+#: config_core/job_help.py
+msgid ""
+"Moves the cut by half the kerf, so that parts and holes have the drawn size. Open "
+"paths stay on the line."
+msgstr ""
+"Décale la découpe de la moitié du trait de coupe, pour que les pièces et les trous "
+"aient la taille dessinée. Les tracés ouverts restent sur la ligne."
+
 #: config_global.py
 msgid "Must match $32 on the machine. When on, GRBL turns the beam off during rapid moves."
 msgstr ""
 "Doit correspondre à $32 sur la machine. S’il est actif, GRBL éteint le faisceau "
 "pendant les déplacements rapides."
 
+#: models/layer.py
+msgid "No jobs"
+msgstr "Aucun job"
+
+#: config_layers.py
+msgid "No layers found in document."
+msgstr "Le document n’a aucun calque."
+
 #: config_global.py
 msgid "None"
 msgstr "Aucune"
+
+#: config_core/ui.py
+msgid ""
+"Note about this material, kept in the library. Press Save to keep a change; it also "
+"saves the jobs."
+msgstr ""
+"Note sur ce matériau, gardée dans la bibliothèque. Cliquer sur Enregistrer pour "
+"conserver un changement ; les jobs sont enregistrés aussi."
+
+#: config_core/job_help.py
+msgid "Number of times the whole job is repeated."
+msgstr "Nombre de fois où le job entier est répété."
+
+#: models/job.py
+msgid "Offset (mm)"
+msgstr "Décalage du contour (mm)"
+
+#: config_core/ui.py
+msgid "On"
+msgstr "Actif"
 
 #: config_global.py
 msgid "Opens the G-code with the program associated with .nc files."
@@ -170,9 +504,61 @@ msgstr ""
 "Puissance optique, et non électrique. Sert seulement à comparer les machines en watts"
 " dans la bibliothèque de matériaux."
 
+#: models/job.py
+msgid "Overscan"
+msgstr "Élan (overscan)"
+
+#: config_core/ui.py
+msgid "Page, bottom-left corner"
+msgstr "Page, coin inférieur gauche"
+
+#: config_core/ui.py
+msgid "Page, center"
+msgstr "Page, centre"
+
+#: models/job.py
+msgid "Passes"
+msgstr "Passes"
+
+#: config_core/ui.py
+msgid "Point of the page or of the drawing placed where the head is when the job starts."
+msgstr "Point de la page ou du dessin placé à l’endroit où se trouve la tête au départ."
+
+#: models/job.py
+msgid "Power (S value)"
+msgstr "Puissance (valeur S)"
+
+#: models/job.py
+msgid "Power max (S value)"
+msgstr "Puissance max (valeur S)"
+
+#: models/job.py
+msgid "Power min (S value)"
+msgstr "Puissance min (valeur S)"
+
+#: config_core/job_help.py
+msgid "Power of black. Values above the machine limit are reduced."
+msgstr "Puissance du noir. Les valeurs au-dessus de la limite de la machine sont réduites."
+
+#: config_core/job_help.py
+msgid "Power of the beam. Values above the machine limit are reduced."
+msgstr "Puissance du faisceau. Les valeurs au-dessus de la limite de la machine sont réduites."
+
+#: config_core/job_help.py
+msgid "Power of the lightest colours. Grays are shared between min and max."
+msgstr "Puissance des couleurs les plus claires. Les gris se répartissent entre min et max."
+
+#: config_core/job_help.py
+msgid "Power of white. Keep 0 to leave white areas untouched."
+msgstr "Puissance du blanc. Garder 0 pour ne pas toucher aux zones blanches."
+
 #: config_global.py
 msgid "Preferences"
 msgstr "Préférences"
+
+#: models/job.py
+msgid "Raster"
+msgstr "Image"
 
 #: config_global.py
 msgid ""
@@ -184,6 +570,14 @@ msgstr ""
 "leurs bords, par exemple 3000:0.05; 6000:0.1. Vider ce champ pendant le test du "
 "décalage aller-retour, qui mesure ces écarts."
 
+#: config_core/ui.py
+msgid "Remove from the library"
+msgstr "Retire le matériau de la bibliothèque"
+
+#: models/job.py
+msgid "Rendering"
+msgstr "Rendu"
+
 #: config_global.py
 msgid "Reorders the shapes to shorten the moves between them."
 msgstr "Change l’ordre des formes pour raccourcir les déplacements entre elles."
@@ -192,17 +586,55 @@ msgstr "Change l’ordre des formes pour raccourcir les déplacements entre elle
 msgid "Reset Defaults"
 msgstr "Valeurs par défaut"
 
+#: config_core/ui.py
+msgid "Reset the jobs to the material"
+msgstr "Remet les jobs aux réglages du matériau"
+
 #: config_global.py
 msgid "Resets both tabs. Press Save to keep it."
 msgstr "Réinitialise les deux onglets. Cliquer sur Enregistrer pour conserver le résultat."
+
+#: models/job.py
+msgid "Resolution (DPI)"
+msgstr "Résolution (DPI)"
+
+#: config_core/ui.py
+msgid ""
+"Runs all contour, fill and raster jobs before the cuts, so that parts do not move "
+"while they are engraved."
+msgstr ""
+"Exécute tous les jobs de contour, de remplissage et d’image avant les découpes, pour "
+"que les pièces ne bougent pas pendant leur gravure."
+
+#: config_core/job_help.py
+msgid "Runs only once over lines drawn twice or common to two parts of this job."
+msgstr ""
+"Ne passe qu’une fois sur les lignes dessinées en double ou communes à deux pièces de "
+"ce job."
+
+#: config_core/job_help.py
+msgid ""
+"Runs past the ends of each line with the beam off, so that the speed is steady. Needs"
+" $32=1 and a known acceleration."
+msgstr ""
+"Dépasse les bouts de chaque ligne, faisceau éteint, pour que la vitesse soit "
+"constante. Nécessite $32=1 et une accélération connue."
 
 #: config_global.py
 msgid "S value of full power ($30). Higher powers are reduced to it."
 msgstr "Valeur S de la pleine puissance ($30). Les puissances supérieures y sont ramenées."
 
-#: config_global.py
+#: config_core/ui.py config_global.py
 msgid "Save"
 msgstr "Enregistrer"
+
+#: config_core/ui.py
+msgid "Save & Close"
+msgstr "Enregistrer et fermer"
+
+#: config_core/ui.py
+msgid "Save the jobs and the comment as this material"
+msgstr "Enregistre les jobs et le commentaire dans ce matériau"
 
 #: config_global.py
 msgid ""
@@ -215,6 +647,10 @@ msgstr ""
 #: config_global.py
 msgid "Scan offsets (mm/min:mm; …)"
 msgstr "Décalages aller-retour (mm/min:mm; …)"
+
+#: config_core/ui.py
+msgid "Set as default"
+msgstr "Définir par défaut"
 
 #: config_global.py
 msgid ""
@@ -248,13 +684,71 @@ msgstr "Courbes plus lisses et fichiers plus petits pour les jobs de découpe et
 msgid "Speed of moves with the beam off. Only used to estimate the duration."
 msgstr "Vitesse des déplacements faisceau éteint. Sert seulement à estimer la durée."
 
+#: config_core/job_help.py
+msgid "Speed of the head while it burns. Slower burns deeper."
+msgstr "Vitesse de la tête pendant qu’elle brûle. Plus lent, elle brûle plus profond."
+
 #: config_global.py
 msgid "Start G-code (not checked)"
 msgstr "G-code de début (non vérifié)"
 
+#: config_core/ui.py
+msgid "Start point (where the head is)"
+msgstr "Point de départ (où est la tête)"
+
+#: config_core/job_help.py
+msgid "Starts the air during this job, with the command chosen in Settings."
+msgstr "Met l’air en marche pendant ce job, avec la commande choisie dans Paramètres."
+
+#: config_core/ui.py
+msgid "Summary"
+msgstr "Résumé"
+
+#: config_core/ui.py
+msgid "Supplier, result, precautions…"
+msgstr "Fournisseur, résultat, précautions…"
+
+#: models/job.py
+msgid "Sweep"
+msgstr "Balayage"
+
+#: models/job.py
+msgid "Tab width (mm)"
+msgstr "Largeur d’attache (mm)"
+
+#: models/job.py
+msgid "Tabs per contour"
+msgstr "Attaches par contour"
+
+#: config_core/copy_dialog.py
+msgid "The selected job"
+msgstr "Le job sélectionné"
+
 #: config_global.py
 msgid "Travel speed (mm/min, $110)"
 msgstr "Vitesse de déplacement (mm/min, $110)"
+
+#: config_core/ui.py
+msgid "Type"
+msgstr "Type"
+
+#: config_core/job_help.py
+msgid "Uncut bridges that keep each part in the sheet. Small contours get fewer, or none."
+msgstr ""
+"Ponts non découpés qui retiennent chaque pièce dans la plaque. Les petits contours en"
+" ont moins, ou aucun."
+
+#: config_core/ui.py
+msgid ""
+"Use these two values for the drawings that have none. Saved at once, even if you "
+"cancel afterwards."
+msgstr ""
+"Utilise ces deux valeurs pour les dessins qui n’en ont pas. Enregistré tout de suite,"
+" même en annulant ensuite."
+
+#: models/job.py
+msgid "Vertical"
+msgstr "Verticale"
 
 #: config_global.py
 msgid "Warning"
@@ -267,6 +761,24 @@ msgstr "Avertit quand la tête sortirait de la zone de travail en X."
 #: config_global.py
 msgid "Warns when the head would leave the work area along Y."
 msgstr "Avertit quand la tête sortirait de la zone de travail en Y."
+
+#: models/job.py
+msgid "Whole layer at once"
+msgstr "Tout le calque ensemble"
+
+#: models/job.py
+msgid "Whole layer, as displayed"
+msgstr "Tout le calque, comme affiché"
+
+#: config_core/job_help.py
+msgid "Width left in the material, kerf included."
+msgstr "Largeur laissée dans la matière, trait de coupe compris."
+
+#: config_core/job_help.py
+msgid "Width of material burnt by the beam. 0 uses the default kerf of Settings, Machine tab."
+msgstr ""
+"Largeur de matière brûlée par le faisceau. 0 utilise la valeur par défaut de "
+"Paramètres, onglet Machine."
 
 #: config_global.py
 msgid "Width of material burnt by the beam. Used by cut jobs that have no kerf of their own."
@@ -296,7 +808,65 @@ msgstr ""
 msgid "Your own lines, run before the first job. They are not checked."
 msgstr "Lignes personnelles, exécutées avant le premier job. Elles ne sont pas vérifiées."
 
+#: models/job.py
+#, python-brace-format
+msgid "[{mark}] {type}: {details}"
+msgstr "[{mark}] {type} : {details}"
+
+#: models/limits.py
+msgid "feed rate"
+msgstr "vitesse"
+
+#: models/job.py
+msgid "horizontal"
+msgstr "horizontale"
+
+#: models/limits.py
+msgid "power"
+msgstr "puissance"
+
+#: models/limits.py
+msgid "power min"
+msgstr "puissance min"
+
 #: config_global.py
 msgid "speed:gap; speed:gap"
 msgstr "vitesse:écart; vitesse:écart"
+
+#: models/job.py
+msgid "vertical"
+msgstr "verticale"
+
+#: models/job.py
+msgid "whole layer"
+msgstr "tout le calque"
+
+#: models/layer.py
+#, python-brace-format
+msgid "{count} job, {active} active"
+msgid_plural "{count} jobs, {active} active"
+msgstr[0] "{count} job (actif : {active})"
+msgstr[1] "{count} jobs (actifs : {active})"
+
+#: models/limits.py
+#, python-brace-format
+msgid "{setting} {value} is above the machine limit {limit}"
+msgstr "{setting} {value} au-dessus de la limite de la machine ({limit})"
+
+#: models/limits.py
+#, python-brace-format
+msgid "{type}: {message}"
+msgstr "{type} : {message}"
+
+#: config_core/ui.py
+msgid "— Remove"
+msgstr "— Supprimer"
+
+#: config_core/ui.py
+msgid "↑ Up"
+msgstr "↑ Monter"
+
+#: config_core/ui.py
+msgid "↓ Down"
+msgstr "↓ Descendre"
 

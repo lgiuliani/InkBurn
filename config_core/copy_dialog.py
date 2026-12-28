@@ -7,6 +7,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
+from translation import _
+
 _CHECKED = 0
 _NAME = 1
 
@@ -26,16 +28,16 @@ class CopyDialog:
             names: Layers that can receive the copies.
         """
         self.dialog = Gtk.Dialog(
-            title="Copy to layers", transient_for=parent, modal=True
+            title=_("Copy to layers"), transient_for=parent, modal=True
         )
         self.dialog.set_default_size(360, 420)
-        self.dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        self._copy = self.dialog.add_button("Copy", Gtk.ResponseType.OK)
+        self.dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        self._copy = self.dialog.add_button(_("Copy"), Gtk.ResponseType.OK)
         self._copy.set_sensitive(False)
 
-        self._one = Gtk.RadioButton(label="The selected job")
+        self._one = Gtk.RadioButton(label=_("The selected job"))
         self._all = Gtk.RadioButton(
-            label="All the jobs of the layer", group=self._one
+            label=_("All the jobs of the layer"), group=self._one
         )
         self._layers = Gtk.ListStore(bool, str)
         for name in names:
@@ -57,7 +59,7 @@ class CopyDialog:
         for widget in (
             self._one,
             self._all,
-            Gtk.Label(label="Added after the jobs of these layers:", xalign=0),
+            Gtk.Label(label=_("Added after the jobs of these layers:"), xalign=0),
         ):
             box.pack_start(widget, False, False, 0)
         box.pack_start(scroll, True, True, 0)

@@ -11,6 +11,8 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Dict, Literal, Tuple, Type
 
+from translation import N_, _
+
 StorageKind = Literal["job", "params"]
 
 
@@ -27,6 +29,26 @@ class JobType(str, Enum):
     RASTER = "raster"
 
 
+_TYPE_LABELS = {
+    JobType.CUT: N_("Cut"),
+    JobType.CONTOUR: N_("Contour"),
+    JobType.FILL: N_("Fill"),
+    JobType.RASTER: N_("Raster"),
+}
+
+
+def job_type_label(job_type: JobType) -> str:
+    """Name of a job type for the user.
+
+    Args:
+        job_type: Type of a job.
+
+    Returns:
+        Translated name. Never compare it: use the type itself.
+    """
+    return _(_TYPE_LABELS[job_type])
+
+
 class LaserMode(str, Enum):
     """GRBL laser enable command."""
 
@@ -40,6 +62,7 @@ class JobParamSpec:
 
     ``options`` lists the ``(value, label)`` choices of a text field.
     ``digits`` is the number of decimals offered, when the step needs fewer.
+    Labels are in English: translate them when they are shown.
     """
 
     name: str
@@ -55,12 +78,12 @@ class JobParamSpec:
 
 
 _OVERSCAN_SPEC = JobParamSpec(
-    "overscan", "Overscan", bool, 0, 1, 1, "params", True
+    "overscan", N_("Overscan"), bool, 0, 1, 1, "params", True
 )
 
 
 _MERGE_LINES_SPEC = JobParamSpec(
-    "merge_lines", "Cut shared lines once", bool, 0, 1, 1, "params", False
+    "merge_lines", N_("Cut shared lines once"), bool, 0, 1, 1, "params", False
 )
 
 
@@ -68,16 +91,16 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
     """Authoritative job parameter list per type (order = UI order)."""
     return {
         JobType.CUT: (
-            JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
-            JobParamSpec("power_max", "Power max (S value)", float, 0, 10000, 10),
-            JobParamSpec("passes", "Passes", int, 1, 100, 1),
-            JobParamSpec("offset", "Offset (mm)", float, -10, 10, 0.01),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
+            JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
+            JobParamSpec("offset", N_("Offset (mm)"), float, -10, 10, 0.01),
             JobParamSpec(
-                "kerf", "Kerf compensation", bool, 0, 1, 1, "params", True
+                "kerf", N_("Kerf compensation"), bool, 0, 1, 1, "params", True
             ),
             JobParamSpec(
                 "kerf_width",
-                "Kerf (mm, 0 = machine)",
+                N_("Kerf (mm, 0 = machine)"),
                 float,
                 0,
                 5,
@@ -85,26 +108,26 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 "params",
                 0.0,
             ),
-            JobParamSpec("tabs", "Tabs per contour", int, 0, 50, 1, "params", 0),
+            JobParamSpec("tabs", N_("Tabs per contour"), int, 0, 50, 1, "params", 0),
             JobParamSpec(
-                "tab_width", "Tab width (mm)", float, 0.1, 20, 0.1, "params", 0.5
+                "tab_width", N_("Tab width (mm)"), float, 0.1, 20, 0.1, "params", 0.5
             ),
             _MERGE_LINES_SPEC,
         ),
         JobType.CONTOUR: (
-            JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
-            JobParamSpec("power_max", "Power (S value)", float, 0, 10000, 10),
-            JobParamSpec("passes", "Passes", int, 1, 100, 1),
-            replace(_MERGE_LINES_SPEC, label="Mark shared lines once"),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
+            JobParamSpec("power_max", N_("Power (S value)"), float, 0, 10000, 10),
+            JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
+            replace(_MERGE_LINES_SPEC, label=N_("Mark shared lines once")),
         ),
         JobType.FILL: (
-            JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
-            JobParamSpec("power_max", "Power max (S value)", float, 0, 10000, 10),
-            JobParamSpec("power_min", "Power min (S value)", float, 0, 10000, 10),
-            JobParamSpec("passes", "Passes", int, 1, 100, 1),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
+            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 10000, 10),
+            JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
             JobParamSpec(
                 "angle",
-                "Hatch angle (°)",
+                N_("Hatch angle (°)"),
                 float,
                 0,
                 360,
@@ -114,7 +137,7 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             ),
             JobParamSpec(
                 "spacing",
-                "Line spacing (mm)",
+                N_("Line spacing (mm)"),
                 float,
                 0.01,
                 10.0,
@@ -124,11 +147,11 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 digits=3,
             ),
             JobParamSpec(
-                "cross_hatch", "Cross-hatch", bool, 0, 1, 1, "params", False
+                "cross_hatch", N_("Cross-hatch"), bool, 0, 1, 1, "params", False
             ),
             JobParamSpec(
                 "sweep",
-                "Sweep",
+                N_("Sweep"),
                 str,
                 0,
                 0,
@@ -136,13 +159,13 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 "params",
                 "shape",
                 (
-                    ("shape", "Each shape separately"),
-                    ("layer", "Whole layer at once"),
+                    ("shape", N_("Each shape separately")),
+                    ("layer", N_("Whole layer at once")),
                 ),
             ),
             JobParamSpec(
                 "alternate",
-                "Alternate direction",
+                N_("Alternate direction"),
                 bool,
                 0,
                 1,
@@ -153,23 +176,23 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             _OVERSCAN_SPEC,
         ),
         JobType.RASTER: (
-            JobParamSpec("speed", "Feed rate (mm/min)", float, 10, 10000, 10),
-            JobParamSpec("power_max", "Power max (S value)", float, 0, 10000, 10),
-            JobParamSpec("power_min", "Power min (S value)", float, 0, 10000, 10),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
+            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 10000, 10),
             JobParamSpec(
                 "source",
-                "Engrave",
+                N_("Engrave"),
                 str,
                 0,
                 0,
                 0,
                 "params",
                 "images",
-                (("images", "Images only"), ("layer", "Whole layer, as displayed")),
+                (("images", N_("Images only")), ("layer", N_("Whole layer, as displayed"))),
             ),
             JobParamSpec(
                 "dpi",
-                "Resolution (DPI)",
+                N_("Resolution (DPI)"),
                 int,
                 50,
                 1200,
@@ -179,18 +202,18 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             ),
             JobParamSpec(
                 "direction",
-                "Direction",
+                N_("Direction"),
                 str,
                 0,
                 0,
                 0,
                 "params",
                 "horizontal",
-                (("horizontal", "Horizontal"), ("vertical", "Vertical")),
+                (("horizontal", N_("Horizontal")), ("vertical", N_("Vertical"))),
             ),
             JobParamSpec(
                 "dither",
-                "Rendering",
+                N_("Rendering"),
                 str,
                 0,
                 0,
@@ -198,13 +221,13 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
                 "params",
                 "none",
                 (
-                    ("none", "Grayscale (variable power)"),
-                    ("floyd", "Dithering (dots at power max)"),
-                    ("threshold", "Black and white, no dots"),
+                    ("none", N_("Grayscale (variable power)")),
+                    ("floyd", N_("Dithering (dots at power max)")),
+                    ("threshold", N_("Black and white, no dots")),
                 ),
             ),
-            JobParamSpec("invert", "Invert", bool, 0, 1, 1, "params", False),
-            JobParamSpec("gamma", "Gamma (above 1 = lighter)", float, 0.1, 5, 0.1, "params", 1.0),
+            JobParamSpec("invert", N_("Invert"), bool, 0, 1, 1, "params", False),
+            JobParamSpec("gamma", N_("Gamma (above 1 = lighter)"), float, 0.1, 5, 0.1, "params", 1.0),
             _OVERSCAN_SPEC,
         ),
     }
@@ -338,29 +361,30 @@ class Job:
 
     def get_summary(self) -> str:
         """Return a short human-readable summary of the job."""
+        return _("[{mark}] {type}: {details}").format(
+            mark="✓" if self.active else "✗",
+            type=job_type_label(self.type),
+            details=self._details(),
+        )
+
+    def _details(self) -> str:
+        """List the main settings of the job."""
         mode = self.laser_mode.value
-        active = "✓" if self.active else "✗"
         if self.type in (JobType.CUT, JobType.CONTOUR):
-            return (
-                f"[{active}] {self.type.value.capitalize()}: S{self.power_max:.0f} "
-                f"F{self.speed:.0f} {self.passes}× {mode}"
-            )
-        if self.type == JobType.FILL:
-            fb = _default_params_for_type(JobType.FILL)
-            angle = self.params.get("angle", fb["angle"])
-            spacing = self.params.get("spacing", fb["spacing"])
-            sweep = " whole layer" if self.params.get("sweep") == "layer" else ""
-            crossed = "+90°" if self.params.get("cross_hatch") else ""
-            return (
-                f"[{active}] Fill: S{self.power_min:.0f}-{self.power_max:.0f} "
-                f"{spacing}mm {angle:.0f}°{crossed} {mode}{sweep}"
-            )
-        if self.type == JobType.RASTER:
-            fb = _default_params_for_type(JobType.RASTER)
-            dpi = self.params.get("dpi", fb["dpi"])
-            direction = self.params.get("direction", fb["direction"])
-            return (
-                f"[{active}] Raster: {dpi}DPI "
-                f"S{self.power_min:.0f}-{self.power_max:.0f} {direction} {mode}"
-            )
-        return f"[{active}] Unknown job type"
+            return f"S{self.power_max:.0f} F{self.speed:.0f} {self.passes}× {mode}"
+        params = {**_default_params_for_type(self.type), **self.params}
+        powers = f"S{self.power_min:.0f}-{self.power_max:.0f}"
+        if self.type is JobType.FILL:
+            crossed = "+90°" if params["cross_hatch"] else ""
+            words = [
+                powers,
+                f"{params['spacing']}mm",
+                f"{params['angle']:.0f}°{crossed}",
+                mode,
+            ]
+            if params["sweep"] == "layer":
+                words.append(_("whole layer"))
+            return " ".join(words)
+        vertical = params["direction"] == "vertical"
+        direction = _("vertical") if vertical else _("horizontal")
+        return f"{params['dpi']}DPI {powers} {direction} {mode}"

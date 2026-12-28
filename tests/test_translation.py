@@ -14,7 +14,10 @@ from typing import Set
 import pytest
 
 import translation
-from models.machine import parse_scan_offsets
+from models.job import Job, JobType
+from models.layer import Layer
+from models.limits import job_warnings
+from models.machine import MachineSettings, parse_scan_offsets
 from translation_tools import LOCALE, use_french
 
 _ROOT = LOCALE.parent
@@ -113,3 +116,24 @@ def test_french_is_complete() -> None:
         and not (message.id in catalog and tool._is_done(catalog[message.id].string))
     ]
     assert not missing
+
+
+def test_jobs_in_french(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Summaries and warnings are translated, what is saved is not."""
+    layer = Layer("a", "A", jobs=[Job.create_default(kind) for kind in JobType])
+    settings = MachineSettings(max_speed=700)
+    saved = [job.to_json() for job in layer.jobs]
+    assert layer.jobs[0].get_summary() == "[✓] Cut: S600 F800 1× M3"
+    assert layer.jobs[3].get_summary() == "[✓] Raster: 300DPI S0-600 horizontal M4"
+    assert layer.get_summary() == "4 jobs, 4 active"
+    assert job_warnings(layer.jobs[:1], settings) == [
+        "Cut: feed rate 800 is above the machine limit 700"
+    ]
+    use_french(monkeypatch)
+    assert layer.jobs[0].get_summary() == "[✓] Découpe\u00a0: S600 F800 1× M3"
+    assert "Image" in layer.jobs[3].get_summary()
+    assert layer.get_summary() == "4 jobs (actifs\u00a0: 4)"
+    layer.jobs = layer.jobs[:1]
+    assert layer.get_summary() == "1 job (actif\u00a0: 1)"
+    assert "vitesse 800" in job_warnings(layer.jobs, settings)[0]
+    assert saved[:1] == [job.to_json() for job in layer.jobs]

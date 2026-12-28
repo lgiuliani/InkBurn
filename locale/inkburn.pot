@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:20+0100\n"
+"POT-Creation-Date: 2026-12-28 23:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,20 +16,75 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: config_core/ui.py
+msgid "  (hidden)"
+msgstr ""
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "'{material}' has no settings saved for {machine}"
+msgstr ""
+
+#: models/library.py
+msgid "(no machine)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Above 1 lightens the mid-tones, below 1 darkens them."
+msgstr ""
+
 #: config_global.py
 msgid "Acceleration (mm/s², lowest of $120/$121, 0 = unknown)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Add copies of the selected job, or of all the jobs of the layer, to other layers"
+msgstr ""
+
+#: config_core/copy_dialog.py
+msgid "Added after the jobs of these layers:"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Air assist"
 msgstr ""
 
 #: config_global.py
 msgid "Air assist command"
 msgstr ""
 
+#: config_core/copy_dialog.py
+msgid "All the jobs of the layer"
+msgstr ""
+
+#: models/job.py
+msgid "Alternate direction"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Apply"
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"At once, each line crosses all the shapes of the layer: faster for a text or shapes "
+"side by side. Where shapes overlap, the top one is engraved."
+msgstr ""
+
 #: config_global.py
 msgid "Auto-open file after export"
 msgstr ""
 
-#: config_global.py
+#: models/job.py
+msgid "Black and white, no dots"
+msgstr ""
+
+#: config_core/copy_dialog.py config_core/ui.py config_global.py
 msgid "Cancel"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Choose a material, or type a new name"
 msgstr ""
 
 #: config_global.py
@@ -40,6 +95,34 @@ msgstr ""
 msgid "Command that starts the air for jobs with air assist. M9 stops it."
 msgstr ""
 
+#: config_core/ui.py
+msgid "Comment"
+msgstr ""
+
+#: config_layers.inx
+msgid "Configure Layer & Job"
+msgstr ""
+
+#: models/job.py
+msgid "Contour"
+msgstr ""
+
+#: config_core/copy_dialog.py
+msgid "Copy"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Copy the selected job just below it"
+msgstr ""
+
+#: config_core/copy_dialog.py
+msgid "Copy to layers"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Copy to layers…"
+msgstr ""
+
 #: config_global.py
 msgid "Critical"
 msgstr ""
@@ -48,8 +131,64 @@ msgstr ""
 msgid "Critical shows the least, Info the most."
 msgstr ""
 
+#: models/job.py
+msgid "Cross-hatch"
+msgstr ""
+
+#: models/job.py
+msgid "Cut"
+msgstr ""
+
+#: models/job.py
+msgid "Cut shared lines once"
+msgstr ""
+
 #: config_global.py
 msgid "Default kerf: full width of the cut (mm)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Delete"
+msgstr ""
+
+#: models/job.py
+msgid "Direction"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Direction of the engraved lines."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Direction of the lines. 0 is horizontal."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Distance between two lines. Smaller is darker and slower."
+msgstr ""
+
+#: models/job.py
+msgid "Dithering (dots at power max)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Document"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Drawing, bottom-left corner"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Drawing, center"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Duplicate"
+msgstr ""
+
+#: models/job.py
+msgid "Each shape separately"
 msgstr ""
 
 #: config_global.py
@@ -70,6 +209,30 @@ msgstr ""
 msgid "End G-code (not checked)"
 msgstr ""
 
+#: models/job.py
+msgid "Engrave"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Engrave all layers before cutting"
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"Engraves each pass a second time, with lines at 90° to the first ones. The material "
+"burns twice: lower the power or raise the speed."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Engraves the light parts instead of the dark ones. Transparent areas stay white."
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"Every other line runs backwards, which is faster. Turn it off if the edges are not "
+"aligned."
+msgstr ""
+
 #: models/machine.py
 #, python-brace-format
 msgid "Expected speed:offset, got '{entry}'"
@@ -80,8 +243,26 @@ msgstr ""
 msgid "Expected two numbers, got '{entry}'"
 msgstr ""
 
+#: config_core/job_help.py
+msgid ""
+"Extra distance added to the kerf compensation. Positive makes parts larger and holes "
+"smaller."
+msgstr ""
+
+#: models/job.py
+msgid "Feed rate (mm/min)"
+msgstr ""
+
 #: models/machine.py
 msgid "Feed rates must be positive and all different"
+msgstr ""
+
+#: models/job.py
+msgid "Fill"
+msgstr ""
+
+#: models/job.py
+msgid "Gamma (above 1 = lighter)"
 msgstr ""
 
 #: config_global.py
@@ -94,20 +275,81 @@ msgstr ""
 msgid "Gradient step (mm)"
 msgstr ""
 
+#: models/job.py
+msgid "Grayscale (variable power)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"Grayscale changes the power. Dithering draws grays with dots, for materials that do "
+"not render grays well."
+msgstr ""
+
+#: models/job.py
+msgid "Hatch angle (°)"
+msgstr ""
+
 #: config_global.py
 msgid "Higher speeds are reduced to it. Use the lowest of $110 and $111."
 msgstr ""
 
-#: config_global.py
+#: models/job.py
+msgid "Horizontal"
+msgstr ""
+
+#: models/job.py
+msgid "Images only"
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"Images only, or everything visible in the layer: texts, strokes, clips and masks "
+"included."
+msgstr ""
+
+#: config_core/ui.py config_global.py
 msgid "Info"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Ink/Burn : Layer & Job Configuration"
 msgstr ""
 
 #: config_global.py
 msgid "Ink/Burn : Settings"
 msgstr ""
 
+#: models/job.py
+msgid "Invert"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Job Parameters"
+msgstr ""
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "Job Parameters: {type}"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Jobs"
+msgstr ""
+
 #: config_global.py
 msgid "Kept on this computer only, whatever the machine."
+msgstr ""
+
+#: models/job.py
+msgid "Kerf (mm, 0 = machine)"
+msgstr ""
+
+#: models/job.py
+msgid "Kerf compensation"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Laser mode"
 msgstr ""
 
 #: config_global.py
@@ -118,12 +360,51 @@ msgstr ""
 msgid "Laser module: optical power (W, 0 = unknown)"
 msgstr ""
 
+#: config_core/ui.py
+msgid "Layer"
+msgstr ""
+
+#: config_core/ui.py
+#, python-brace-format
+msgid "Layer material ({machine})"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Layers"
+msgstr ""
+
+#: models/job.py
+msgid "Line spacing (mm)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Lines per inch. 254 DPI is one line every 0.1 mm."
+msgstr ""
+
+#: config_core/ui.py
+msgid "M3 (Constant Power)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"M3 keeps the same power at any speed. M4 lowers it when the head slows down, so "
+"corners burn less."
+msgstr ""
+
+#: config_core/ui.py
+msgid "M4 (Dynamic Power)"
+msgstr ""
+
 #: config_global.py
 msgid "Machine"
 msgstr ""
 
 #: config_global.py
 msgid "Manufacturer"
+msgstr ""
+
+#: models/job.py
+msgid "Mark shared lines once"
 msgstr ""
 
 #: config_global.py
@@ -142,12 +423,44 @@ msgstr ""
 msgid "Model"
 msgstr ""
 
+#: config_core/job_help.py
+msgid ""
+"Moves the cut by half the kerf, so that parts and holes have the drawn size. Open "
+"paths stay on the line."
+msgstr ""
+
 #: config_global.py
 msgid "Must match $32 on the machine. When on, GRBL turns the beam off during rapid moves."
 msgstr ""
 
+#: models/layer.py
+msgid "No jobs"
+msgstr ""
+
+#: config_layers.py
+msgid "No layers found in document."
+msgstr ""
+
 #: config_global.py
 msgid "None"
+msgstr ""
+
+#: config_core/ui.py
+msgid ""
+"Note about this material, kept in the library. Press Save to keep a change; it also "
+"saves the jobs."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Number of times the whole job is repeated."
+msgstr ""
+
+#: models/job.py
+msgid "Offset (mm)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "On"
 msgstr ""
 
 #: config_global.py
@@ -160,8 +473,60 @@ msgid ""
 "material library."
 msgstr ""
 
+#: models/job.py
+msgid "Overscan"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Page, bottom-left corner"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Page, center"
+msgstr ""
+
+#: models/job.py
+msgid "Passes"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Point of the page or of the drawing placed where the head is when the job starts."
+msgstr ""
+
+#: models/job.py
+msgid "Power (S value)"
+msgstr ""
+
+#: models/job.py
+msgid "Power max (S value)"
+msgstr ""
+
+#: models/job.py
+msgid "Power min (S value)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Power of black. Values above the machine limit are reduced."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Power of the beam. Values above the machine limit are reduced."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Power of the lightest colours. Grays are shared between min and max."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Power of white. Keep 0 to leave white areas untouched."
+msgstr ""
+
 #: config_global.py
 msgid "Preferences"
+msgstr ""
+
+#: models/job.py
+msgid "Raster"
 msgstr ""
 
 #: config_global.py
@@ -169,6 +534,14 @@ msgid ""
 "Realigns lines engraved in opposite directions. For each speed, gap measured between "
 "their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the Scan Offset Test, which "
 "measures these gaps."
+msgstr ""
+
+#: config_core/ui.py
+msgid "Remove from the library"
+msgstr ""
+
+#: models/job.py
+msgid "Rendering"
 msgstr ""
 
 #: config_global.py
@@ -179,16 +552,48 @@ msgstr ""
 msgid "Reset Defaults"
 msgstr ""
 
+#: config_core/ui.py
+msgid "Reset the jobs to the material"
+msgstr ""
+
 #: config_global.py
 msgid "Resets both tabs. Press Save to keep it."
+msgstr ""
+
+#: models/job.py
+msgid "Resolution (DPI)"
+msgstr ""
+
+#: config_core/ui.py
+msgid ""
+"Runs all contour, fill and raster jobs before the cuts, so that parts do not move "
+"while they are engraved."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Runs only once over lines drawn twice or common to two parts of this job."
+msgstr ""
+
+#: config_core/job_help.py
+msgid ""
+"Runs past the ends of each line with the beam off, so that the speed is steady. Needs"
+" $32=1 and a known acceleration."
 msgstr ""
 
 #: config_global.py
 msgid "S value of full power ($30). Higher powers are reduced to it."
 msgstr ""
 
-#: config_global.py
+#: config_core/ui.py config_global.py
 msgid "Save"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Save & Close"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Save the jobs and the comment as this material"
 msgstr ""
 
 #: config_global.py
@@ -199,6 +604,10 @@ msgstr ""
 
 #: config_global.py
 msgid "Scan offsets (mm/min:mm; …)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Set as default"
 msgstr ""
 
 #: config_global.py
@@ -229,12 +638,66 @@ msgstr ""
 msgid "Speed of moves with the beam off. Only used to estimate the duration."
 msgstr ""
 
+#: config_core/job_help.py
+msgid "Speed of the head while it burns. Slower burns deeper."
+msgstr ""
+
 #: config_global.py
 msgid "Start G-code (not checked)"
 msgstr ""
 
+#: config_core/ui.py
+msgid "Start point (where the head is)"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Starts the air during this job, with the command chosen in Settings."
+msgstr ""
+
+#: config_core/ui.py
+msgid "Summary"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Supplier, result, precautions…"
+msgstr ""
+
+#: models/job.py
+msgid "Sweep"
+msgstr ""
+
+#: models/job.py
+msgid "Tab width (mm)"
+msgstr ""
+
+#: models/job.py
+msgid "Tabs per contour"
+msgstr ""
+
+#: config_core/copy_dialog.py
+msgid "The selected job"
+msgstr ""
+
 #: config_global.py
 msgid "Travel speed (mm/min, $110)"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Type"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Uncut bridges that keep each part in the sheet. Small contours get fewer, or none."
+msgstr ""
+
+#: config_core/ui.py
+msgid ""
+"Use these two values for the drawings that have none. Saved at once, even if you "
+"cancel afterwards."
+msgstr ""
+
+#: models/job.py
+msgid "Vertical"
 msgstr ""
 
 #: config_global.py
@@ -247,6 +710,22 @@ msgstr ""
 
 #: config_global.py
 msgid "Warns when the head would leave the work area along Y."
+msgstr ""
+
+#: models/job.py
+msgid "Whole layer at once"
+msgstr ""
+
+#: models/job.py
+msgid "Whole layer, as displayed"
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Width left in the material, kerf included."
+msgstr ""
+
+#: config_core/job_help.py
+msgid "Width of material burnt by the beam. 0 uses the default kerf of Settings, Machine tab."
 msgstr ""
 
 #: config_global.py
@@ -273,7 +752,65 @@ msgstr ""
 msgid "Your own lines, run before the first job. They are not checked."
 msgstr ""
 
+#: models/job.py
+#, python-brace-format
+msgid "[{mark}] {type}: {details}"
+msgstr ""
+
+#: models/limits.py
+msgid "feed rate"
+msgstr ""
+
+#: models/job.py
+msgid "horizontal"
+msgstr ""
+
+#: models/limits.py
+msgid "power"
+msgstr ""
+
+#: models/limits.py
+msgid "power min"
+msgstr ""
+
 #: config_global.py
 msgid "speed:gap; speed:gap"
+msgstr ""
+
+#: models/job.py
+msgid "vertical"
+msgstr ""
+
+#: models/job.py
+msgid "whole layer"
+msgstr ""
+
+#: models/layer.py
+#, python-brace-format
+msgid "{count} job, {active} active"
+msgid_plural "{count} jobs, {active} active"
+msgstr[0] ""
+msgstr[1] ""
+
+#: models/limits.py
+#, python-brace-format
+msgid "{setting} {value} is above the machine limit {limit}"
+msgstr ""
+
+#: models/limits.py
+#, python-brace-format
+msgid "{type}: {message}"
+msgstr ""
+
+#: config_core/ui.py
+msgid "— Remove"
+msgstr ""
+
+#: config_core/ui.py
+msgid "↑ Up"
+msgstr ""
+
+#: config_core/ui.py
+msgid "↓ Down"
 msgstr ""
 

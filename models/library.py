@@ -11,6 +11,7 @@ from models.machine import (
     format_scan_offsets,
     parse_scan_offsets,
 )
+from translation import _
 
 Values = Dict[str, Any]
 """JSON-ready values by field name."""
@@ -28,7 +29,7 @@ class MachineId(NamedTuple):
     @property
     def label(self) -> str:
         """Name shown to the user."""
-        return " ".join(filter(None, self)) or "(no machine)"
+        return " ".join(filter(None, self)) or _("(no machine)")
 
 
 class EntryKey(NamedTuple):

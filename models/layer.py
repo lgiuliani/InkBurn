@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List
 
 from models.job import Job, JobType
+from translation import _, ngettext
 
 MATERIAL_ATTRIBUTE = "data-material"
 
@@ -151,6 +152,9 @@ class Layer:
         """Return a short human-readable summary of the layer."""
         material = f"{self.material}\n" if self.material else ""
         if not self.jobs:
-            return f"{material}No jobs"
+            return material + _("No jobs")
         active = sum(1 for j in self.jobs if j.active)
-        return f"{material}{len(self.jobs)} job(s), {active} active"
+        count = len(self.jobs)
+        return material + ngettext(
+            "{count} job, {active} active", "{count} jobs, {active} active", count
+        ).format(count=count, active=active)
