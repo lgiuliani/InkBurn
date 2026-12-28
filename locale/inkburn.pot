@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:44+0100\n"
+"POT-Creation-Date: 2026-12-28 23:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1071,6 +1071,13 @@ msgstr ""
 msgid ""
 "The acceleration is unknown in Settings: without overscan, the ends of the lines are "
 "engraved too slowly to be measured."
+msgstr ""
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"The head goes up to {left:.2f} mm to the left of the start point and {below:.2f} mm "
+"below it: leave this room before starting."
 msgstr ""
 
 #: export_layers.py

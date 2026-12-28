@@ -24,7 +24,7 @@ from PIL import Image
 from inkex.command import ProgramRunError, inkscape, write_svg
 from inkex.transforms import BoundingBox, Transform, Vector2d
 
-from constants import ARC_CURVE_PRECISION, CURVE_PRECISION
+from constants import ARC_CURVE_PRECISION, CURVE_PRECISION, START_ROOM_TOLERANCE
 from debug_utils import debug_output
 from export_prepare import (
     JobKey,
@@ -472,6 +472,8 @@ class ExportGCode(inkex.OutputExtension):
         bounds = self._generator.bounds
         if settings.origin is not Origin.PAGE_CORNER:
             self._warn_oversize()
+            if settings.origin is Origin.DRAWING_CORNER:
+                self._warn_start_room()
         elif bounds.exceeds(settings.work_width, settings.work_height):
             debug_output(
                 settings,
@@ -511,6 +513,25 @@ class ExportGCode(inkex.OutputExtension):
                 ),
                 DebugLevel.WARNING,
             )
+
+    def _warn_start_room(self) -> None:
+        """Warn when the head goes behind the corner of the drawing it starts from.
+
+        The position of the head in the work area is unknown, so only the user
+        can check that the overscan, or the kerf, has enough room.
+        """
+        bounds = self._generator.bounds
+        left, below = max(0.0, -bounds.x_min), max(0.0, -bounds.y_min)
+        if max(left, below) < START_ROOM_TOLERANCE:
+            return
+        debug_output(
+            self._settings,
+            _(
+                "The head goes up to {left:.2f} mm to the left of the start point and "
+                "{below:.2f} mm below it: leave this room before starting."
+            ).format(left=left, below=below),
+            DebugLevel.WARNING,
+        )
 
     def _report_job(self) -> None:
         """Show the size of the job and its estimated duration."""

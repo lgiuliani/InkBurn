@@ -17,6 +17,7 @@ from export_layers import ExportGCode
 from gcode.estimator import TimeEstimator, format_duration
 from geometry.nesting import find_containers, order_inner_first
 from geometry.optimizer import PathOptimizer
+from models.job import Job, JobType
 from models.machine import DebugLevel, MachineSettings, Origin
 from models.path import PathSegment, PathType
 from persistence.preferences import load_machine_settings, save_machine_settings
@@ -237,6 +238,39 @@ def test_oversize_with_relative_origin(
         work_height=400,
     )
     assert any("more than the work area" in message for message in messages)
+
+
+@pytest.mark.parametrize(
+    ("origin", "angle", "overscan", "expected"),
+    [
+        (Origin.DRAWING_CORNER, 0, True, "1.25 mm to the left of the start point and 0.00"),
+        (Origin.DRAWING_CORNER, 90, True, "0.00 mm to the left of the start point and 1.25"),
+        (Origin.DRAWING_CORNER, 0, False, None),
+        (Origin.DRAWING_CENTER, 0, True, None),
+    ],
+)
+def test_room_needed_behind_the_start_point(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    origin: Origin,
+    angle: int,
+    overscan: bool,
+    expected: str | None,
+) -> None:
+    """The overscan can push the head against its stops, even at the drawing corner."""
+    job = Job.create_default(JobType.FILL)
+    job.speed = 3000
+    job.params.update({"angle": angle, "overscan": overscan})
+    svg = (
+        f"""{HEAD}<g inkscape:groupmode="layer" id="l" data-job-0='{job.to_json()}'>"""
+        '<rect id="r" x="20" y="20" width="10" height="10"/></g></svg>'
+    )
+    _, messages = _export(
+        tmp_path, monkeypatch, svg, origin=origin, acceleration=1000
+    )
+    warnings = [message for message in messages if "start point" in message]
+    assert len(warnings) == (expected is not None)
+    assert expected is None or expected in warnings[0]
 
 
 def test_empty_export_is_reported(

@@ -14,7 +14,9 @@
 Set under the layers in *Configure Layer & Job*, and saved in the SVG:
 - **Start point (where the head is)**: bottom-left corner (default) or center of the page, or of the drawing
   (objects that have an active job, without overscan). Place the head on that point before
-  starting. Except for the page corner, only the overall size is checked against the work area
+  starting. Except for the page corner, only the overall size is checked against the work area.
+  From the corner of the drawing, a message tells how far the head goes to the left of that
+  point and below it, because of the overscan or the kerf: leave this room
 - **Engrave all layers before cutting**: runs every contour, fill and raster job of the document, then
   the cuts, so that parts do not move while they are engraved. Off by default: jobs run
   layer by layer
