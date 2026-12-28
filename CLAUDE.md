@@ -138,6 +138,7 @@ file next to the SVG.
 - One commit per feature or fix, directly on `main`, once the tests pass.
 - Every bug fix comes with a test that fails without it.
 - When the output changes on purpose, update `examples/` and say why.
-- Update `README.md` when a user-visible option changes.
+- Update `README.md` when a user-visible option changes, and its screenshots in
+  `docs/images/` when a window changes. Installation steps are in `INSTALL.md`.
 - Any change to emitted G-code is followed by a low-power trial on the real
   machine. List what to try in the report given after the commit.

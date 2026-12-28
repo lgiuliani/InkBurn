@@ -35,24 +35,12 @@ warranty.
 - Try every new file on a scrap at low power, and look at it in your engraving software first.
 - Never burn PVC or vinyl: they release toxic and corrosive gas.
 
-## What you need
+## Install
 
-- **Inkscape 1.4** or later, on Windows, Linux or macOS. Everything Ink/Burn uses comes with it.
-- **A laser that runs GRBL 1.1.** Ink/Burn is developed with a Sculpfun S10.
-- **A program that sends G-code**, such as LaserGRBL.
+You need Inkscape 1.4 or later, a laser that runs GRBL 1.1 and a program that sends G-code. Copy the
+folder of Ink/Burn into the extensions folder of Inkscape, then restart it.
 
-## Installation
-
-1. Download this repository (*Code > Download ZIP*), and unzip it.
-2. Copy the whole folder into the extensions folder of Inkscape. Inkscape shows its place in
-   *Edit > Preferences > System*, on the line *User extensions*. It is usually:
-   - **Windows**: `%APPDATA%\inkscape\extensions\`
-   - **Linux**: `~/.config/inkscape/extensions/`
-   - **macOS**: `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/`
-3. Restart Inkscape. The commands are in *Extensions > Ink/Burn*.
-
-If a command says that `PIL` is missing, which can happen on some Linux distributions, install the
-Pillow package of your distribution (`python3-pil` on Debian and Ubuntu).
+**[INSTALL.md](INSTALL.md)** gives every step, and explains how to update without losing your settings.
 
 The menus and windows are in English or French, like Inkscape:
 
@@ -96,6 +84,8 @@ layers and hidden objects are never exported. A sublayer is a layer of its own, 
 
 ### Settings: describe your machine
 
+![Settings window, Machine tab, with the values of a Sculpfun S10](docs/images/settings.png)
+
 Every field has a tooltip that explains it. The *Machine* tab is saved under the **manufacturer** and
 the **model**: pick them again later to get the values back. The *Preferences* tab stays on
 the computer, whatever the machine.
@@ -136,6 +126,8 @@ GRBL only accepts `M7` when its firmware was built with `ENABLE_M7`.
 
 ### Configure Layer & Job: say what to do
 
+![Window with the layers on the left, the jobs of the layer on the right and the parameters of a fill job below](docs/images/configure-fill.png)
+
 Select a layer on the left, then add jobs with **+ Cut**, **+ Contour**, **+ Fill** or **+ Raster**.
 Hover a parameter to read what it does.
 
@@ -163,6 +155,8 @@ Everything is saved in the drawing itself, so the file can be exported again mon
 
 <details>
 <summary><b>Cut</b>: exact sizes, tabs, shared lines</summary>
+
+![Parameters of a cut job](docs/images/configure-cut.png)
 
 - **Kerf compensation**: the beam burns a thin width, the *kerf*. Ink/Burn moves the cut by half of
   it, so that parts and holes keep the size you drew. Open paths stay on the line, and so do
@@ -214,6 +208,8 @@ when a few shapes are more than about 1 cm apart from left to right. Estimated t
 <details>
 <summary><b>Raster</b>: photos and whole layers</summary>
 
+![Parameters of a raster job](docs/images/configure-raster.png)
+
 - **Engrave**: the images only, or the whole layer as you see it, with its texts, strokes, effects,
   clips and masks. Anything outside the page is left out.
 - **Rendering**: grayscale changes the power; dithering draws the grays with dots, for materials
@@ -248,9 +244,13 @@ You can also use *File > Save a Copy* or *File > Export*, with the format
 These commands add a test pattern to your drawing, in ordinary layers. Export it, then run it on a
 scrap. When a material is chosen, the test starts from its settings.
 
+![The three patterns: grid of squares, strips for the kerf, and blocks of lines for the scan offsets](docs/images/test-patterns.png)
+
 **Power / Speed Test Grid** engraves or cuts a table of squares, each with its own power and speed. The
 passes or the line spacing can vary too. Choose the best square, open *Configure Layer & Job*,
 select its layer and press *Save* next to the material.
+
+![Window of the power and speed grid](docs/images/test-grid-window.png)
 
 **Kerf Test** measures the width burnt by the beam:
 
@@ -270,6 +270,8 @@ select its layer and press *Save* next to the material.
 4. Engrave the test again: the ends must be aligned. If the gap is larger, change the signs.
 
 ### Material Library: compare and edit
+
+![Table of the materials with the settings of each job](docs/images/library.png)
 
 One table shows the settings of every material on every machine. Edit the cells in place; an empty
 cell means *unknown*. **Copy** gives a material to another machine with the same
@@ -333,10 +335,7 @@ Jobs are JSON texts in attributes of the layers, and the settings of the drawing
 `data-inkburn-origin` is `page_corner`, `page_center`, `drawing_corner` or `drawing_center`.
 
 The settings are in `inkburn.ini` and the materials in `materials.json`, both in the folder of the
-extension: **keep a copy of them before you replace the folder with a new version.**
-
-About 7 MB of compiled files are kept in `%LOCALAPPDATA%\InkBurn\cache` (`~/.cache/InkBurn` on Linux) to
-open the windows faster. This folder can be deleted at any time.
+extension. See [INSTALL.md](INSTALL.md#update) before you replace this folder.
 
 </details>
 
