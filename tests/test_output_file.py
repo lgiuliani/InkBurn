@@ -5,6 +5,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import gc
+import time
+import warnings
 from pathlib import Path
 
 import inkex
@@ -72,3 +75,34 @@ def test_locked_file_is_explained(
     monkeypatch.setattr(Path, "replace", refuse)
     with pytest.raises(inkex.AbortExtension, match=r"d\.nc cannot be written: in use"):
         exporter.save(None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has its own function")
+def test_file_is_opened_without_waiting_nor_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Inkscape shows every warning, even that of a program still running."""
+    name = "open" if sys.platform == "darwin" else "xdg-open"
+    opener = tmp_path / name
+    opener.write_text(f'#!/bin/sh\necho "$1" > "{tmp_path}/opened"\nexec sleep 1\n')
+    opener.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    start = time.monotonic()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        export_layers._open_file(tmp_path / "a b.nc")
+        gc.collect()
+    assert time.monotonic() - start < 0.9
+    assert not [w for w in caught if issubclass(w.category, ResourceWarning)]
+    os.wait()
+    assert (tmp_path / "opened").read_text().strip() == str(tmp_path / "a b.nc")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has its own function")
+def test_missing_opener_is_an_os_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The export turns it into a message."""
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(OSError):
+        export_layers._open_file(tmp_path / "a.nc")

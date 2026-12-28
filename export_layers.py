@@ -11,7 +11,7 @@ if __name__ == "__main__":
     use_compiled_cache()
 
 import logging
-import subprocess
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -125,7 +125,7 @@ _LINE_JOBS = frozenset({JobType.CUT, JobType.CONTOUR})
 
 
 def _open_file(filename: Path) -> None:
-    """Open a file with the system default application.
+    """Open a file with the system default application, without waiting for it.
 
     Args:
         filename: Path to the file to open.
@@ -136,7 +136,8 @@ def _open_file(filename: Path) -> None:
         startfile(filename)
     else:
         opener = "open" if platform == "darwin" else "xdg-open"
-        subprocess.Popen([opener, str(filename)])
+        # Popen would warn that the program is still running, and Inkscape shows it.
+        os.posix_spawnp(opener, [opener, str(filename)], os.environ)
 
 
 @contextmanager
