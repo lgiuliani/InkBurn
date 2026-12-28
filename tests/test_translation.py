@@ -19,7 +19,7 @@ import export_layers
 import translation
 from models.calibration import KerfPlan, ScanOffsetPlan
 from models.grid import Axis, GridPlan
-from models.job import Job, JobType
+from models.job import Job, JobType, job_type_label
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import MachineSettings, parse_scan_offsets
@@ -130,15 +130,15 @@ def test_jobs_in_french(monkeypatch: pytest.MonkeyPatch) -> None:
     layer = Layer("a", "A", jobs=[Job.create_default(kind) for kind in JobType])
     settings = MachineSettings(max_speed=700)
     saved = [job.to_json() for job in layer.jobs]
-    assert layer.jobs[0].get_summary() == "[✓] Cut: S600 F800 1× M3"
-    assert layer.jobs[3].get_summary() == "[✓] Raster: 300DPI S0-600 horizontal M4"
+    assert layer.jobs[0].get_summary() == "[✓] S600 F800 1× M3"
+    assert layer.jobs[3].get_summary() == "[✓] 300DPI S0-600 horizontal M4"
     assert layer.get_summary() == "4 jobs, 4 active"
     assert job_warnings(layer.jobs[:1], settings) == [
         "Cut: feed rate 800 is above the machine limit 700"
     ]
     use_french(monkeypatch)
-    assert layer.jobs[0].get_summary() == "[✓] Découpe\u00a0: S600 F800 1× M3"
-    assert "Image" in layer.jobs[3].get_summary()
+    assert job_type_label(JobType.RASTER) == "Image"
+    assert layer.jobs[3].get_summary() == "[✓] 300DPI S0-600 horizontale M4"
     assert layer.get_summary() == "4 jobs (actifs\u00a0: 4)"
     layer.jobs = layer.jobs[:1]
     assert layer.get_summary() == "1 job (actif\u00a0: 1)"

@@ -360,12 +360,8 @@ class Job:
         return cls(type=job_type, laser_mode=laser_mode, params=params)
 
     def get_summary(self) -> str:
-        """Return a short human-readable summary of the job."""
-        return _("[{mark}] {type}: {details}").format(
-            mark="✓" if self.active else "✗",
-            type=job_type_label(self.type),
-            details=self._details(),
-        )
+        """Return a short summary of the job, without its type."""
+        return f"[{'✓' if self.active else '✗'}] {self._details()}"
 
     def _details(self) -> str:
         """List the main settings of the job."""

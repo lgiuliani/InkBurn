@@ -91,4 +91,4 @@ def test_round_trip_and_summary() -> None:
     """The new type survives the SVG attributes."""
     job = Job.create_default(JobType.CONTOUR)
     assert Job.from_json(job.to_json()) == job
-    assert "Contour: S600 F800" in job.get_summary()
+    assert "S600 F800" in job.get_summary()
