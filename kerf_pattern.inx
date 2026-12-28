@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>Kerf Test</name>
+  <id>org.inkburn.kerf_pattern</id>
+  <effect implements-custom-gui="true" show-stderr="true">
+    <effects-menu>
+      <submenu name="Ink/Burn" translatable="no">
+        <submenu name="Material tests" translatable="no"/>
+      </submenu>
+    </effects-menu>
+  </effect>
+  <script>
+    <command location="inx" interpreter="python">kerf_pattern.py</command>
+  </script>
+</inkscape-extension>

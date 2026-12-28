@@ -41,7 +41,7 @@ def _open() -> GridWindow:
 def _confirm(window: GridWindow) -> GridPlan:
     """Press the button and return the grid."""
     show(window.window)
-    press(window.window, "Add Grid")
+    press(window.window, "Add to the drawing")
     assert window.plan is not None
     return window.plan
 
@@ -122,7 +122,7 @@ def test_reversed_range_is_refused() -> None:
     window = _open()
     window._columns.highest.set_value(100)
     show(window.window)
-    press(window.window, "Add Grid")
+    press(window.window, "Add to the drawing")
     assert window.plan is None
     assert "above" in window._message.get_text()
     press(window.window, "Cancel")

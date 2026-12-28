@@ -15,8 +15,8 @@ messages in English.
 - Out of scope: preview, simulation, machine control, firmwares other than
   GRBL 1.1, Z-axis laser control.
 - The user's SVG is never modified, except for job parameters and
-  document settings stored in `data-*` attributes and the layer added by the "Power / Speed Test Grid"
-  command.
+  document settings stored in `data-*` attributes and the layers added by the "Material
+  tests" commands.
 
 ## Commands
 
@@ -50,6 +50,8 @@ Entry points, each with its `.inx` file:
 | `config_global.py` | Settings dialog: machine and preferences tabs |
 | `config_library.py` | Material library window |
 | `power_grid.py` | Adds a power / speed test grid to the SVG |
+| `kerf_pattern.py` | Adds a kerf test to the SVG |
+| `scan_offset_pattern.py` | Adds a scan offset test to the SVG |
 
 Export flow: `preprocess()` converts objects to paths, `load_layers()` reads the
 jobs, `export_prepare.py` runs the kerf compensation and the layer rendering, each
@@ -63,6 +65,7 @@ file next to the SVG.
 | `models/document.py` | Start point and cut order, saved on `<svg>`; the INI file holds their defaults |
 | `models/library.py` | Material library: machine, material, then settings per job type |
 | `models/grid.py` | Test grid: values to try and job of each square |
+| `models/calibration.py` | Kerf and scan offset tests: jobs and texts |
 | `models/limits.py` | Job settings compared with the machine limits |
 | `models/path.py` | `PathSegment`, the unit passed from geometry to G-code |
 | `persistence/` | Reads and writes `data-job-X` attributes, the INI file and `materials.json` |
@@ -70,7 +73,8 @@ file next to the SVG.
 | `compiled_cache.py` | Compiled Python files kept between runs; first import of each entry point |
 | `svg_layers.py` | Layer listing, visibility, shape and image iteration |
 | `svg_style.py` | Fill, gradient and color to laser power |
-| `svg_grid.py` | Draws the test grid in the document |
+| `pattern_command.py` | Common part of the "Material tests" commands |
+| `svg_grid.py`, `svg_calibration.py` | Draw the test patterns in the document |
 | `geometry/units.py` | Document units to machine millimetres |
 | `geometry/` (others) | Extraction, hatching, path ordering, simplification |
 | `raster/processor.py` | Images to scan-line segments |

@@ -1,5 +1,6 @@
 """Test grid: one square per pair of values of two job settings."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
@@ -210,13 +211,30 @@ class GridPlan:
         Returns:
             Material, if any, then the settings shared by all the squares.
         """
-        values = material_values(self.job)
-        shared = [
+        axes = (self.columns.name, self.rows.name)
+        return [*filter(None, [self.material]), describe_job(self.job, axes)]
+
+
+def describe_job(job: Job, varied: Collection[str] = ()) -> str:
+    """Write the settings of a test on one line.
+
+    Args:
+        job: Job of the test.
+        varied: Settings that change within the test, left out.
+
+    Returns:
+        Text short enough to be engraved.
+    """
+    values = material_values(job)
+    words = [
+        job.type.value.capitalize(),
+        *(
             setting.full_text(values[setting.name])
-            for setting in grid_settings(self.job.type)
-            if setting.name not in (self.columns.name, self.rows.name)
-        ]
-        words = [self.job.type.value.capitalize(), *shared, self.job.laser_mode.value]
-        if self.job.air_assist:
-            words.append("air")
-        return [*filter(None, [self.material]), " ".join(words)]
+            for setting in grid_settings(job.type)
+            if setting.name not in varied
+        ),
+        job.laser_mode.value,
+    ]
+    if job.air_assist:
+        words.append("air")
+    return " ".join(words)

@@ -141,7 +141,8 @@ _TOOLTIPS = {
     "no kerf of their own.",
     "air_command": "Command that starts the air for jobs with air assist. M9 stops it.",
     "scan_offsets": "Realigns lines engraved in opposite directions. For each speed, "
-    "gap measured between their edges, e.g. 3000:0.05; 6000:0.1",
+    "gap measured between their edges, e.g. 3000:0.05; 6000:0.1. Empty it during the "
+    "Scan Offset Test, which measures these gaps.",
     "start_gcode": "Your own lines, run before the first job. They are not checked.",
     "end_gcode": "Your own lines, run after the return to the start point. They are "
     "not checked.",

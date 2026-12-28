@@ -222,8 +222,14 @@ The *Export* window works on a copy of the document, which changes with its mode
   moves with it: the zero is the corner or the center of the cropped page. Ink/Burn does not
   correct this. Check the position before starting, or use *Save a Copy*
 
-### 4. Optional: Power / Speed Test Grid
-`Extensions > Ink/Burn > Power / Speed Test Grid`
+### 4. Optional: Material Tests
+`Extensions > Ink/Burn > Material tests`
+
+Three commands add a test pattern to the document, in ordinary layers with their own jobs. They
+start from the settings of the material, and write beside the pattern what identifies it. Export
+the document, then run it on a scrap.
+
+#### Power / Speed Test Grid
 
 Adds a "Test grid" layer to the document: one square per power (columns) and speed (rows),
 each with its own job, plus a title and labels. Export it like any drawing, then keep the best values.
@@ -242,6 +248,34 @@ Values above the machine limits cannot be entered.
   offcut later. Uncheck it to draw the squares only
 - **Keep the result**: every square remembers the material. Open *Configure Layer & Job*, select
   the layer of the best square and press *Save* next to the material
+
+#### Kerf Test
+
+Cuts a rectangle into equal strips. Each line is cut once, exactly where it is drawn, and the
+outline comes last so that the strips do not move.
+
+1. Leave the strips in the opening and push them all to one side
+2. Measure the total gap on the other side with a caliper
+3. Kerf = gap / (number of strips + 1). The divisor is written above the pattern: a gap of
+   1.65 mm with 10 strips is a kerf of 1.65 / 11 = 0.15 mm
+4. Enter it in *Configure Layer & Job*, in **Kerf (mm)** of the cut job, and press *Save* beside
+   the material to keep it. For every material without its own value, use **Default kerf** in
+   *Settings*, *Machine* tab
+
+#### Scan Offset Test
+
+Engraves a block of spaced lines per speed, back and forth. The beam reacts with a delay, so the
+forward and backward lines do not end at the same place.
+
+1. In *Settings*, *Machine* tab, note the **Scan offsets** and **empty the field**: the export
+   applies them, and the test would only show the gap that remains. The **Acceleration** must be
+   known, otherwise the ends of the lines are engraved too slowly
+2. Export and engrave the test
+3. For each speed, measure the gap between the ends of the forward lines and those of the
+   backward lines, on one side of the block. A magnifier helps
+4. Enter the results in **Scan offsets**, for example `1000:0.02; 3500:0.06; 6000:0.1`
+5. Engrave the test again, this time with the table: the ends must be aligned. If the gap is
+   larger, change the sign of the values
 
 ### 5. Optional: Material Library
 `Extensions > Ink/Burn > Material Library`

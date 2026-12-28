@@ -15,7 +15,7 @@ import compiled_cache
 _ROOT = Path(__file__).parent.parent
 _COMMANDS = (
     "config_global", "config_layers", "config_library", "export_layers", "output_gcode",
-    "power_grid",
+    "power_grid", "kerf_pattern", "scan_offset_pattern",
 )
 
 

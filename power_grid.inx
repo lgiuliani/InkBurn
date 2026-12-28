@@ -4,7 +4,9 @@
   <id>org.inkburn.power_grid</id>
   <effect implements-custom-gui="true" show-stderr="true">
     <effects-menu>
-      <submenu name="Ink/Burn" translatable="no"/>
+      <submenu name="Ink/Burn" translatable="no">
+        <submenu name="Material tests" translatable="no"/>
+      </submenu>
     </effects-menu>
   </effect>
   <script>

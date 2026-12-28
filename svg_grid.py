@@ -14,13 +14,14 @@ from models.grid import GRID_SETTINGS, Axis, GridPlan
 from models.job import Job, JobType
 from models.layer import MATERIAL_ATTRIBUTE
 
-_MARGIN = 10.0
+MARGIN = 10.0
 """Distance from the page corner to the labels, in mm."""
 
 _LABEL_SPACE = 14.0
-_START = _MARGIN + _LABEL_SPACE
+_START = MARGIN + _LABEL_SPACE
 _FONT_SIZE = 3.0
-_LINE_HEIGHT = 4.5
+LINE_HEIGHT = 4.5
+"""Distance between two lines of a title, in mm."""
 
 
 def draw_grid(svg: inkex.SvgDocumentElement, plan: GridPlan) -> None:
@@ -32,12 +33,12 @@ def draw_grid(svg: inkex.SvgDocumentElement, plan: GridPlan) -> None:
     """
     grid = inkex.Layer.new("Test grid")
     grid.set("id", svg.get_unique_id("test-grid"))
-    grid.transform = _page_millimetres(svg)
+    grid.transform = page_millimetres(svg)
     svg.append(grid)
     # The topmost layer runs first: labels, then the lightest squares.
-    for column, column_value in _heaviest_first(plan.columns):
-        for row, row_value in _heaviest_first(plan.rows):
-            layer = _new_layer(
+    for column, column_value in heaviest_first(plan.columns):
+        for row, row_value in heaviest_first(plan.rows):
+            layer = new_layer(
                 svg,
                 f"{GRID_SETTINGS[plan.columns.name].full_text(column_value)} "
                 f"{GRID_SETTINGS[plan.rows.name].full_text(row_value)}",
@@ -48,7 +49,7 @@ def draw_grid(svg: inkex.SvgDocumentElement, plan: GridPlan) -> None:
             layer.append(_square(plan, column, row))
             grid.append(layer)
     if plan.label_job is not None:
-        labels = _new_layer(svg, "Labels", plan.label_job)
+        labels = new_layer(svg, "Labels", plan.label_job)
         labels.extend(_title(plan) + _axis_labels(plan))
         grid.append(labels)
 
@@ -69,7 +70,7 @@ def grid_size(plan: GridPlan) -> Tuple[float, float]:
     )
 
 
-def _heaviest_first(axis: Axis) -> List[Tuple[int, float]]:
+def heaviest_first(axis: Axis) -> List[Tuple[int, float]]:
     """List the values of an axis, those that burn the most first.
 
     Args:
@@ -82,14 +83,14 @@ def _heaviest_first(axis: Axis) -> List[Tuple[int, float]]:
     return values[::-1] if GRID_SETTINGS[axis.name].burns_more else values
 
 
-def _page_millimetres(svg: inkex.SvgDocumentElement) -> Transform:
+def page_millimetres(svg: inkex.SvgDocumentElement) -> Transform:
     """Transform from page millimetres (Y down) to document units."""
     height = svg.to_dimensional(svg.viewport_height, "mm")
     flip = Transform(((1.0, 0.0, 0.0), (0.0, -1.0, height)))
     return -(flip @ document_to_machine(svg))
 
 
-def _new_layer(svg: inkex.SvgDocumentElement, label: str, job: Job) -> inkex.Layer:
+def new_layer(svg: inkex.SvgDocumentElement, label: str, job: Job) -> inkex.Layer:
     """Create a layer that runs one job.
 
     Args:
@@ -142,7 +143,7 @@ def _axis_labels(plan: GridPlan) -> List[inkex.TextElement]:
     pitch = plan.cell + plan.gap
     columns, rows = GRID_SETTINGS[plan.columns.name], GRID_SETTINGS[plan.rows.name]
     return [
-        _text(
+        text_line(
             columns.text(value),
             _START + column * pitch + plan.cell / 2.0,
             _START - 2.0,
@@ -150,7 +151,7 @@ def _axis_labels(plan: GridPlan) -> List[inkex.TextElement]:
         )
         for column, value in enumerate(plan.columns.values())
     ] + [
-        _text(
+        text_line(
             rows.text(value),
             _START - 2.0,
             _START + row * pitch + (plan.cell + _FONT_SIZE * 0.7) / 2.0,
@@ -170,12 +171,12 @@ def _title(plan: GridPlan) -> List[inkex.TextElement]:
         One text element per line.
     """
     return [
-        _text(line, _MARGIN, _START - 2.0 - _LINE_HEIGHT * position, "start")
+        text_line(line, MARGIN, _START - 2.0 - LINE_HEIGHT * position, "start")
         for position, line in enumerate(reversed(plan.title()), start=1)
     ]
 
 
-def _text(text: str, x: float, y: float, anchor: str) -> inkex.TextElement:
+def text_line(text: str, x: float, y: float, anchor: str) -> inkex.TextElement:
     """Create a label.
 
     Args:
