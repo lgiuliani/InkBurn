@@ -175,6 +175,9 @@ arcs and the start and end G-code. They are in the *Machine* tab; the
 - **Add jobs** using the "+" button — choose cut, contour, fill, or raster
 - **Configure each job**: speed, power, passes, laser mode, type-specific params
 - **Reorder jobs** using ↑↓ buttons (jobs execute in order)
+- **Powers** are entered in percent of the *Max laser power* of the Settings, and the S value is
+  shown beside them. The SVG and the material library keep the S value: if you change the maximum
+  power, the same job shows another percentage. Above 100 %, the job exceeds the machine limit
 - **Duplicate** copies the selected job just below it
 - **Copy to layers…** adds copies of the selected job, or of all the jobs of the layer, after the
   jobs of the layers you check. Nothing is replaced, and these layers keep their own material:
@@ -263,9 +266,9 @@ Settings. The same action on the same material is grouped, so that machines can 
    - **Layer 2**: Image (for raster engraving)
 
 2. Open **Configure Layer & Job**:
-   - Layer 1: Add **Fill** job (1200mm/min, 500 power, 45° angle, 0.5mm spacing)
-              Add **Cut** job (800mm/min, 600 power, 1 pass)
-   - Layer 2: Add **Raster** job (800mm/min, 0-600 power, 300 DPI)
+   - Layer 1: Add **Fill** job (1200mm/min, 50 % power, 45° angle, 0.5mm spacing)
+              Add **Cut** job (800mm/min, 60 % power, 1 pass)
+   - Layer 2: Add **Raster** job (800mm/min, 0-60 % power, 300 DPI)
 
 3. **Export G-code** → `your_file.nc`
 

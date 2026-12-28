@@ -8,7 +8,7 @@ _HELP = {
     "air_assist": "Starts the air during this job, with the command chosen in "
     "Settings.",
     "speed": "Speed of the head while it burns. Slower burns deeper.",
-    "power_max": "S value of the beam. Values above the machine limit are reduced.",
+    "power_max": "Power of the beam. Values above the machine limit are reduced.",
     "power_min": "Power of the lightest colours. Grays are shared between min and max.",
     "passes": "Number of times the whole job is repeated.",
     "offset": "Extra distance added to the kerf compensation. Positive makes parts "

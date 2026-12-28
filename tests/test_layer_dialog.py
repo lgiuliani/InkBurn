@@ -338,3 +338,67 @@ def test_copy_needs_a_job_and_another_layer(
     del two_more.layers[1:]
     two_more._layer_tv.get_selection().select_path(0)
     assert not two_more._copy_button.get_sensitive()
+
+
+def _open_powers(power_max: float, maximum: int, power_min: float = 0.0) -> ui.UIManager:
+    """Open the dialog on a fill job of a machine with this maximum."""
+    layer = Layer("a", "Layer A")
+    job = layer.add_job(JobType.FILL)
+    job.power_max, job.power_min = power_max, power_min
+    manager = ui.UIManager(
+        [layer],
+        {},
+        MachineSettings(max_power=maximum),
+        DocumentSettings(Origin.PAGE_CORNER, False),
+    )
+    manager._layer_tv.get_selection().select_path(0)
+    return manager
+
+
+def _s_value(manager: ui.UIManager, name: str) -> str:
+    """Read the S value shown beside a power."""
+    return manager._param_widgets[name].get_parent().get_children()[-1].get_text()
+
+
+@pytest.mark.parametrize("maximum", [1000, 255, 65535])
+@pytest.mark.parametrize("power", [90.0, 333.0, 1.0, 90.4])
+def test_leaving_the_fields_changes_nothing(maximum: int, power: float) -> None:
+    """GTK reads the text again, which is rounded."""
+    manager = _open_powers(power, maximum, power_min=power / 3)
+    job = manager.layers[0].jobs[0]
+    before = job.to_json()
+    for widget in manager._param_widgets.values():
+        if isinstance(widget, ui.Gtk.SpinButton):
+            widget.set_text(widget.get_text())
+            widget.update()
+    assert job.to_json() == before
+
+
+def test_power_is_typed_in_percent() -> None:
+    """The job gets a whole S value, shown beside the field."""
+    manager = _open_powers(90, 255)
+    job = manager.layers[0].jobs[0]
+    field = manager._param_widgets["power_max"]
+    assert field.get_text().replace(",", ".") == "35.3"
+    assert _s_value(manager, "power_max") == "= S90"
+    field.set_text("50")
+    field.update()
+    assert job.power_max == 128
+    assert _s_value(manager, "power_max") == "= S128"
+    manager._param_widgets["power_min"].set_value(10)
+    assert job.power_min == 26
+    assert job.power_max == 128
+
+
+def test_power_above_the_limit_is_shown() -> None:
+    """It is not reduced silently, but no other one can be typed."""
+    manager = _open_powers(1200, 1000)
+    job = manager.layers[0].jobs[0]
+    assert manager._param_widgets["power_max"].get_value() == 120
+    assert job.power_max == 1200
+    assert "above the machine limit" in manager._warning.get_text()
+    manager._param_widgets["power_max"].set_value(80)
+    assert job.power_max == 800
+    assert manager._warning.get_text() == ""
+    manager._param_widgets["power_min"].set_value(150)
+    assert job.power_min == 1000

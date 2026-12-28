@@ -19,7 +19,7 @@ from config_core.helpers import (
 )
 from config_core.job_help import job_help
 from models.document import DocumentSettings
-from models.job import JOB_PARAM_SPECS, Job, JobType, LaserMode
+from models.job import JOB_PARAM_SPECS, Job, JobParamSpec, JobType, LaserMode
 from models.layer import Layer
 from models.limits import job_warnings
 from models.library import MachineId
@@ -33,6 +33,9 @@ _ORIGINS = (
     (Origin.DRAWING_CORNER, "Drawing, bottom-left corner"),
     (Origin.DRAWING_CENTER, "Drawing, center"),
 )
+
+_POWERS = ("power_max", "power_min")
+"""Fields shown in percent, but stored as S values."""
 
 _WINDOW_SIZE = (1440, 700)
 """Size in pixels that shows every parameter of every job type."""
@@ -511,6 +514,8 @@ class UIManager:
                 widget.set_active_id(str(job.params.get(name, spec.default)))
                 widget.connect("changed", lambda w, n=name: self._on_param_changed_combo(w, n))
                 self._param_widgets[name] = widget
+            elif name in _POWERS:
+                box = self._build_power_field(spec, job)
             else:
                 box, widget = make_labeled_spin(
                     label, spec.min_v, spec.max_v, spec.step
@@ -532,6 +537,40 @@ class UIManager:
             row.set_hexpand(True)
             self._detail_grid.attach(row, idx // height, idx % height, 1, 1)
         self._detail_grid.show_all()
+
+    def _build_power_field(self, spec: JobParamSpec, job: Job) -> Gtk.Box:
+        """Build a power in percent of the machine maximum, with its S value.
+
+        The job changes only when the user changes the field. GTK reads the
+        text back when the field is left, so the field starts from the rounded
+        percentage that it shows, not from the exact one.
+
+        Args:
+            spec: Power field of the job.
+            job: Job to edit.
+
+        Returns:
+            Row with the field.
+        """
+        maximum = self._settings.max_power
+        power = self._get_job_value(job, spec.name)
+        percent = round(100.0 * power / maximum, 1)
+        title = spec.label.partition(" (")[0]
+        box, spin = make_labeled_spin(f"{title} (%)", 0, max(100.0, percent), 1)
+        spin.set_digits(1)
+        spin.set_value(percent)
+        s_value = Gtk.Label(label=f"= S{power:g}", xalign=0, width_chars=8)
+        box.pack_start(s_value, False, False, 0)
+
+        def store(field: Gtk.SpinButton) -> None:
+            """Convert the new percentage, to a whole S value as in the G-code."""
+            value = float(round(field.get_value() * maximum / 100.0))
+            s_value.set_text(f"= S{value:g}")
+            self._update_job_field(spec.name, value)
+
+        spin.connect("value-changed", store)
+        self._param_widgets[spec.name] = spin
+        return box
 
     # ------------------------------------------------------------------
     # Material of the layer
