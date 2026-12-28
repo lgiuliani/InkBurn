@@ -360,11 +360,7 @@ class Job:
         return cls(type=job_type, laser_mode=laser_mode, params=params)
 
     def get_summary(self) -> str:
-        """Return a short summary of the job, without its type."""
-        return f"[{'✓' if self.active else '✗'}] {self._details()}"
-
-    def _details(self) -> str:
-        """List the main settings of the job."""
+        """List the main settings of the job, without its type and state."""
         mode = self.laser_mode.value
         if self.type in (JobType.CUT, JobType.CONTOUR):
             return f"S{self.power_max:.0f} F{self.speed:.0f} {self.passes}× {mode}"
