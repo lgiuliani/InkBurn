@@ -127,3 +127,44 @@ def test_reversed_range_is_refused() -> None:
     assert "above" in window._message.get_text()
     press(window.window, "Cancel")
     assert window.plan is None
+
+
+def test_other_axes_use_the_known_values() -> None:
+    """The settings that left the axes are shared by the squares."""
+    window = _open()
+    window._job_type.set_active_id("cut")
+    window._material.set_active(0)
+    window._columns.choice.set_active_id("passes")
+    assert window._fixed["power_max"].get_sensitive()
+    assert not window._fixed["passes"].get_sensitive()
+    plan = _confirm(window)
+    assert plan.columns == Axis("passes", 2, 6, 5)
+    assert plan.job.power_max == 1000
+
+
+def test_choosing_the_other_axis_exchanges_them() -> None:
+    """Both axes never vary the same setting."""
+    window = _open()
+    window._columns.choice.set_active_id("speed")
+    plan = _confirm(window)
+    assert (plan.columns.name, plan.rows.name) == ("speed", "power_max")
+    assert plan.columns.highest == 5000
+
+
+def test_spacing_leaves_the_axis_of_a_cut() -> None:
+    """A setting that the new test does not have is replaced."""
+    window = _open()
+    window._rows.choice.set_active_id("spacing")
+    assert window._rows.read() == Axis("spacing", 0.05, 0.25, 5)
+    window._job_type.set_active_id("cut")
+    plan = _confirm(window)
+    assert (plan.columns.name, plan.rows.name) == ("power_max", "speed")
+    assert plan.rows == Axis("speed", 1000, 5000, 5)
+
+
+def test_labels_can_be_left_out() -> None:
+    """Their settings are then greyed out."""
+    window = _open()
+    window._labels.set_active(False)
+    assert not window._label_power.get_sensitive()
+    assert _confirm(window).label_job is None

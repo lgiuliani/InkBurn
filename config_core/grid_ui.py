@@ -1,6 +1,6 @@
 """GTK window that prepares a power / speed test grid."""
 
-from typing import Optional
+from typing import List, Optional
 
 import gi
 
@@ -14,6 +14,7 @@ from models.grid import (
     GridPlan,
     GridSetting,
     default_axis,
+    grid_settings,
 )
 from models.job import Job, JobType, LaserMode
 from models.library import EntryKey, Library, MachineId, Values, with_material_values
@@ -63,7 +64,15 @@ def _number(spin: Gtk.SpinButton) -> float:
 
 
 class _AxisFields:
-    """Lowest value, highest value and number of values of one axis."""
+    """Setting of one axis, its lowest and highest values, and their number.
+
+    Attributes:
+        name: Setting shown.
+        choice: List of the settings.
+        lowest: Lowest value.
+        highest: Highest value.
+        steps: Number of values.
+    """
 
     def __init__(self, axis: Axis, machine: MachineSettings) -> None:
         """Create the fields.
@@ -72,14 +81,30 @@ class _AxisFields:
             axis: First values.
             machine: Machine in use.
         """
-        self._name = axis.name
+        self._machine = machine
+        self.name = axis.name
+        self.choice = Gtk.ComboBoxText()
         setting = GRID_SETTINGS[axis.name]
         self.lowest = _setting_spin(setting, machine, axis.lowest)
         self.highest = _setting_spin(setting, machine, axis.highest)
         self.steps = _spin(1, 20, 1, 0, axis.steps)
 
+    def offer(self, settings: List[GridSetting]) -> None:
+        """Replace the settings that can be chosen, keeping the current one."""
+        self.choice.remove_all()
+        for setting in settings:
+            self.choice.append(setting.name, setting.label)
+        self.choice.set_active_id(self.name)
+
     def show(self, axis: Axis) -> None:
-        """Show other values of the same setting."""
+        """Show other values, of the same setting or not."""
+        setting = GRID_SETTINGS[axis.name]
+        self.name = axis.name
+        self.choice.set_active_id(axis.name)
+        for spin in (self.lowest, self.highest):
+            spin.set_digits(setting.digits)
+            spin.set_increments(setting.step, 10 * setting.step)
+            spin.set_range(setting.minimum, setting.highest(self._machine))
         self.lowest.set_value(axis.lowest)
         self.highest.set_value(axis.highest)
         self.steps.set_value(axis.steps)
@@ -87,7 +112,7 @@ class _AxisFields:
     def read(self) -> Axis:
         """Read the fields."""
         return Axis(
-            self._name,
+            self.name,
             _number(self.lowest),
             _number(self.highest),
             int(_number(self.steps)),
@@ -129,6 +154,13 @@ class GridWindow:
         self.window.add(box)
         for combo in (self._material, self._job_type):
             combo.connect("changed", lambda _: self._load_material())
+        for axis, other in (
+            (self._columns, self._rows), (self._rows, self._columns)
+        ):
+            axis.choice.connect(
+                "changed", lambda _, a=axis, o=other: self._on_axis_changed(a, o)
+            )
+        self._labels.connect("toggled", lambda _: self._refresh())
         self._refresh()
 
     # ------------------------------------------------------------------
@@ -153,7 +185,12 @@ class GridWindow:
         self._rows = _AxisFields(default_axis("speed", machine), machine)
         self._fixed = {
             name: _setting_spin(GRID_SETTINGS[name], machine, value)
-            for name, value in (("passes", 1), ("spacing", 0.1))
+            for name, value in (
+                ("power_max", 0.5 * machine.max_power),
+                ("speed", 0.5 * machine.max_speed),
+                ("passes", 1),
+                ("spacing", 0.1),
+            )
         }
         self._mode = Gtk.ComboBoxText()
         for mode, label in (
@@ -165,6 +202,7 @@ class GridWindow:
         self._air = Gtk.CheckButton(label="Air assist", active=True)
         self._cell = _spin(1, 100, 1, 1, 8)
         self._gap = _spin(0, 100, 1, 1, 3)
+        self._labels = Gtk.CheckButton(label="Title and labels", active=True)
         self._label_power = _setting_spin(
             GRID_SETTINGS["power_max"], machine, _LABEL_POWER * machine.max_power
         )
@@ -182,24 +220,18 @@ class GridWindow:
     def _build_axes(self) -> Gtk.Grid:
         """Build the table of the values to test."""
         grid = Gtk.Grid(row_spacing=6, column_spacing=12)
-        for column, title in enumerate(("Lowest", "Highest", "Number"), start=1):
+        for column, title in enumerate(("Lowest", "Highest", "Number"), start=2):
             grid.attach(Gtk.Label(label=title), column, 0, 1, 1)
-        for row, (title, name, axis) in enumerate(
-            (
-                ("Columns", "power_max", self._columns),
-                ("Rows", "speed", self._rows),
-            ),
-            start=1,
+        for row, (title, axis) in enumerate(
+            (("Columns", self._columns), ("Rows", self._rows)), start=1
         ):
-            label = Gtk.Label(
-                label=f"{title}: {GRID_SETTINGS[name].label}", xalign=0
-            )
-            grid.attach(label, 0, row, 1, 1)
-            for column, spin in enumerate(
-                (axis.lowest, axis.highest, axis.steps), start=1
+            axis.offer(grid_settings(self._chosen_type()))
+            grid.attach(Gtk.Label(label=title, xalign=0), 0, row, 1, 1)
+            for column, widget in enumerate(
+                (axis.choice, axis.lowest, axis.highest, axis.steps), start=1
             ):
-                spin.set_hexpand(True)
-                grid.attach(spin, column, row, 1, 1)
+                widget.set_hexpand(True)
+                grid.attach(widget, column, row, 1, 1)
         return grid
 
     def _build_settings(self) -> Gtk.Box:
@@ -213,6 +245,7 @@ class GridWindow:
         drawing = _form(
             ("Square size (mm)", self._cell),
             ("Gap between squares (mm)", self._gap),
+            ("", self._labels),
             ("Label power (S)", self._label_power),
             ("Label speed (mm/min)", self._label_speed),
         )
@@ -248,15 +281,46 @@ class GridWindow:
         key = EntryKey(self._machine, self._material_name(), job_type)
         return self._library.entries.get(key, {})
 
+    def _default_axis(self, name: str) -> Axis:
+        """Values to try for a setting, around the known one if any."""
+        known = self._known(self._chosen_type())
+        return default_axis(name, self._settings, known.get(name))
+
+    def _on_axis_changed(self, axis: _AxisFields, other: _AxisFields) -> None:
+        """Show the values of the setting chosen for an axis.
+
+        A setting already used by the other axis is exchanged with it.
+        """
+        name, previous = axis.choice.get_active_id(), axis.name
+        if name is None or name == previous:
+            return
+        axis.show(self._default_axis(name))
+        if other.name == name:
+            other.show(self._default_axis(previous))
+        self._refresh()
+
+    def _offer_settings(self) -> None:
+        """Offer the settings of the test, and replace those it does not have."""
+        settings = grid_settings(self._chosen_type())
+        names = [setting.name for setting in settings]
+        for axis, other in (
+            (self._columns, self._rows), (self._rows, self._columns)
+        ):
+            if axis.name not in names:
+                free = next(name for name in names if name != other.name)
+                axis.show(self._default_axis(free))
+            axis.offer(settings)
+
     def _load_material(self) -> None:
         """Show the values known for the material and the test.
 
         Unknown ones do not change, so a new name can be typed freely.
         """
+        self._offer_settings()
         known = self._known(self._chosen_type())
-        for name, axis in (("power_max", self._columns), ("speed", self._rows)):
-            if name in known:
-                axis.show(default_axis(name, self._settings, known[name]))
+        for axis in (self._columns, self._rows):
+            if axis.name in known:
+                axis.show(self._default_axis(axis.name))
         for name, spin in self._fixed.items():
             if name in known:
                 spin.set_value(known[name])
@@ -274,7 +338,11 @@ class GridWindow:
     def _refresh(self) -> None:
         """Update the unused fields and the message."""
         job_type, material = self._chosen_type(), self._material_name()
-        self._fixed["spacing"].set_sensitive(job_type is JobType.FILL)
+        used = {setting.name for setting in grid_settings(job_type)}
+        for name, spin in self._fixed.items():
+            spin.set_sensitive(name in used - {self._columns.name, self._rows.name})
+        for spin in (self._label_power, self._label_speed):
+            spin.set_sensitive(self._labels.get_active())
         unknown = material and not self._known(job_type)
         self._message.set_text(
             f"'{material}' has no {job_type.value} settings for "
@@ -300,7 +368,7 @@ class GridWindow:
             rows=rows,
             cell=_number(self._cell),
             gap=_number(self._gap),
-            label_job=self._label_job(),
+            label_job=self._label_job() if self._labels.get_active() else None,
         )
         self.window.destroy()
 
@@ -324,7 +392,7 @@ class GridWindow:
         )
 
     def _label_job(self) -> Job:
-        """Build the job that marks the labels."""
+        """Build the job that marks the title and the labels."""
         job = with_material_values(
             Job.create_default(JobType.CONTOUR), self._known(JobType.CONTOUR)
         )

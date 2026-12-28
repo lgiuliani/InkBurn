@@ -20,6 +20,7 @@ _MARGIN = 10.0
 _LABEL_SPACE = 14.0
 _START = _MARGIN + _LABEL_SPACE
 _FONT_SIZE = 3.0
+_LINE_HEIGHT = 4.5
 
 
 def draw_grid(svg: inkex.SvgDocumentElement, plan: GridPlan) -> None:
@@ -38,17 +39,18 @@ def draw_grid(svg: inkex.SvgDocumentElement, plan: GridPlan) -> None:
         for row, row_value in _heaviest_first(plan.rows):
             layer = _new_layer(
                 svg,
-                f"{GRID_SETTINGS[plan.columns.name].text(column_value)} "
-                f"{GRID_SETTINGS[plan.rows.name].text(row_value)}",
+                f"{GRID_SETTINGS[plan.columns.name].full_text(column_value)} "
+                f"{GRID_SETTINGS[plan.rows.name].full_text(row_value)}",
                 plan.job_at(column_value, row_value),
             )
             if plan.material:
                 layer.set(MATERIAL_ATTRIBUTE, plan.material)
             layer.append(_square(plan, column, row))
             grid.append(layer)
-    labels = _new_layer(svg, "Labels", plan.label_job)
-    labels.extend(_axis_labels(plan))
-    grid.append(labels)
+    if plan.label_job is not None:
+        labels = _new_layer(svg, "Labels", plan.label_job)
+        labels.extend(_title(plan) + _axis_labels(plan))
+        grid.append(labels)
 
 
 def grid_size(plan: GridPlan) -> Tuple[float, float]:
@@ -155,6 +157,21 @@ def _axis_labels(plan: GridPlan) -> List[inkex.TextElement]:
             "end",
         )
         for row, value in enumerate(plan.rows.values())
+    ]
+
+
+def _title(plan: GridPlan) -> List[inkex.TextElement]:
+    """Write the title above the labels of the columns.
+
+    Args:
+        plan: Grid to draw.
+
+    Returns:
+        One text element per line.
+    """
+    return [
+        _text(line, _MARGIN, _START - 2.0 - _LINE_HEIGHT * position, "start")
+        for position, line in enumerate(reversed(plan.title()), start=1)
     ]
 
 

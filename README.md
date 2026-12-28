@@ -201,7 +201,7 @@ to paths in a temporary copy; if Inkscape fails to do so, no G-code is written.
 `Extensions > Ink/Burn > Power / Speed Test Grid`
 
 Adds a "Test grid" layer to the document: one square per power (columns) and speed (rows),
-each with its own job, plus labels. Export it like any drawing, then keep the best values.
+each with its own job, plus a title and labels. Export it like any drawing, then keep the best values.
 Values above the machine limits cannot be entered.
 
 - **Material**: pick one of the materials of the machine, then the test. The window starts from
@@ -210,6 +210,11 @@ Values above the machine limits cannot be entered.
   contour settings of the material. Everything can still be changed
 - A material without settings for the test leaves the values as they are, and a new name can be
   typed to test an unknown material
+- **Columns** and **Rows** can vary the power, the speed, the passes or, for engraving, the line
+  spacing. The settings that are not on an axis are shared by all the squares. The squares that
+  burn the least run first
+- **Title and labels**: the title gives the material and the shared settings, to read an
+  offcut later. Uncheck it to draw the squares only
 - **Keep the result**: every square remembers the material. Open *Configure Layer & Job*, select
   the layer of the best square and press *Save* next to the material
 

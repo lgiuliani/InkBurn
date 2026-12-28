@@ -11,7 +11,7 @@ import inkex
 import pytest
 
 from geometry.units import document_to_machine
-from models.grid import Axis, GridPlan, default_axis
+from models.grid import Axis, GridPlan, default_axis, grid_settings
 from models.job import Job, JobType
 from models.machine import MachineSettings
 from persistence.svg_io import load_layers
@@ -57,6 +57,9 @@ def test_axis_never_repeats_a_value() -> None:
         ("speed", 6000, (3600, 6000)),
         ("speed", None, (1000, 5000)),
         ("power_max", None, (200, 1000)),
+        ("passes", 1, (1, 3)),
+        ("passes", 10, (6, 14)),
+        ("spacing", 0.125, (0.075, 0.175)),
     ],
 )
 def test_default_range(
@@ -82,7 +85,7 @@ def test_grid_layers_and_jobs() -> None:
 
 def test_squares_keep_the_other_settings() -> None:
     """Air, passes and spacing are those of the plan, the angle is flat."""
-    job = replace(_PLAN.job, air_assist=False, passes=2)
+    job = replace(Job.create_default(JobType.FILL), air_assist=False, passes=2)
     job.params["spacing"] = 0.125
     square = replace(_PLAN, job=job).job_at(300, 2000)
     assert (square.air_assist, square.passes) == (False, 2)
@@ -114,3 +117,46 @@ def test_squares_have_the_requested_size_in_mm() -> None:
     assert (box.width, box.height) == pytest.approx((8, 8))
     assert (box.left, box.bottom) == pytest.approx((24, 176))
     assert grid_size(plan) == pytest.approx((box.right, 200 - box.top))
+
+
+def test_passes_are_whole_and_not_repeated() -> None:
+    """A short range has one step per pass."""
+    assert default_axis("passes", MachineSettings(), 1).values() == [1, 2, 3]
+
+
+def test_spacing_is_only_for_engraving() -> None:
+    """The other types have no lines to space."""
+    names = {t: [s.name for s in grid_settings(t)] for t in (JobType.FILL, JobType.CUT)}
+    assert names[JobType.FILL] == ["power_max", "speed", "passes", "spacing"]
+    assert names[JobType.CUT] == ["power_max", "speed", "passes"]
+
+
+def test_other_axes() -> None:
+    """Fewer passes and wider lines burn less, so they run first."""
+    plan = replace(
+        _PLAN, columns=Axis("spacing", 0.1, 0.2, 2), rows=Axis("passes", 1, 2, 2)
+    )
+    layers = [layer for layer in load_layers(_draw(plan))[0] if layer.jobs][1:]
+    assert [layer.label for layer in layers] == [
+        "0.2 mm x1", "0.2 mm x2", "0.1 mm x1", "0.1 mm x2",
+    ]
+    jobs = [layer.jobs[0] for layer in layers]
+    assert [job.params["spacing"] for job in jobs] == [0.2, 0.2, 0.1, 0.1]
+    assert [job.passes for job in jobs] == [1, 2, 1, 2]
+
+
+def test_title_tells_the_shared_settings() -> None:
+    """The settings of the axes are not repeated."""
+    plan = replace(_PLAN, material="MDF 3 mm")
+    assert plan.title() == ["MDF 3 mm", "Fill x1 0.5 mm M4 air"]
+    texts = [text.text for text in _draw(plan).xpath("//svg:text")]
+    assert texts[:2] == ["Fill x1 0.5 mm M4 air", "MDF 3 mm"]
+    job = replace(Job.create_default(JobType.CUT), air_assist=False)
+    assert replace(_PLAN, job=job).title() == ["Cut x1 M3"]
+
+
+def test_labels_are_optional() -> None:
+    """Without labels, only the squares are drawn."""
+    svg = _draw(replace(_PLAN, label_job=None))
+    assert not svg.xpath("//svg:text")
+    assert len([layer for layer in load_layers(svg)[0] if layer.jobs]) == 6

@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Tuple
 
 from models.job import Job, JobType
-from models.library import with_material_values
+from models.library import MATERIAL_SPECS, material_values, with_material_values
 from models.machine import MachineSettings
 
 GRID_JOB_TYPES: Tuple[Tuple[JobType, str], ...] = (
@@ -35,6 +35,7 @@ class GridSetting:
         symbol: Text written before the value on the material.
         burns_more: Whether a higher value burns more.
         limit: Machine setting that bounds the value, empty if none.
+        unit: Text written after the value where there is enough room.
     """
 
     name: str
@@ -46,14 +47,19 @@ class GridSetting:
     symbol: str
     burns_more: bool
     limit: str = ""
+    unit: str = ""
 
     def highest(self, machine: MachineSettings) -> float:
         """Highest value that a machine accepts."""
         return float(getattr(machine, self.limit)) if self.limit else self.maximum
 
     def text(self, value: float) -> str:
-        """Write a value the way it is engraved."""
+        """Write a value in the little room above a column."""
         return f"{self.symbol}{value:g}"
+
+    def full_text(self, value: float) -> str:
+        """Write a value with its unit."""
+        return self.text(value) + self.unit
 
 
 GRID_SETTINGS: Dict[str, GridSetting] = {
@@ -66,9 +72,24 @@ GRID_SETTINGS: Dict[str, GridSetting] = {
             "speed", "Speed (mm/min)", 10, 50000, 100, 0, "F", False, "max_speed"
         ),
         GridSetting("passes", "Passes", 1, 100, 1, 0, "x", True),
-        GridSetting("spacing", "Line spacing (mm)", 0.01, 10, 0.01, 3, "", False),
+        GridSetting(
+            "spacing", "Line spacing (mm)", 0.01, 10, 0.01, 3, "", False, unit=" mm"
+        ),
     )
 }
+
+
+def grid_settings(job_type: JobType) -> List[GridSetting]:
+    """List the settings that a grid can vary for a job type.
+
+    Args:
+        job_type: Job type to test.
+
+    Returns:
+        Settings used by this type.
+    """
+    names = {spec.name for spec in MATERIAL_SPECS[job_type]}
+    return [setting for setting in GRID_SETTINGS.values() if setting.name in names]
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,7 +175,7 @@ class GridPlan:
         rows: Setting that varies along Y.
         cell: Size of a square in mm.
         gap: Distance between two squares in mm.
-        label_job: Job that marks the labels.
+        label_job: Job that marks the title and the labels, None for no text.
     """
 
     material: str
@@ -163,7 +184,7 @@ class GridPlan:
     rows: Axis
     cell: float
     gap: float
-    label_job: Job
+    label_job: Optional[Job]
 
     def job_at(self, column: float, row: float) -> Job:
         """Build the job of one square.
@@ -183,3 +204,20 @@ class GridPlan:
         elif job.type is JobType.CUT:
             job.params["kerf"] = False
         return replace(job, id=str(uuid.uuid4()))
+
+    def title(self) -> List[str]:
+        """Describe what the rows and the columns do not tell.
+
+        Returns:
+            Material, if any, then the settings shared by all the squares.
+        """
+        values = material_values(self.job)
+        shared = [
+            setting.full_text(values[setting.name])
+            for setting in grid_settings(self.job.type)
+            if setting.name not in (self.columns.name, self.rows.name)
+        ]
+        words = [self.job.type.value.capitalize(), *shared, self.job.laser_mode.value]
+        if self.job.air_assist:
+            words.append("air")
+        return [*filter(None, [self.material]), " ".join(words)]
