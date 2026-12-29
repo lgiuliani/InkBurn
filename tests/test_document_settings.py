@@ -64,7 +64,7 @@ def _export(
     )
     exporter.save(None)
     gcode = (tmp_path / "drawing.nc").read_text(encoding="utf-8")
-    return re.sub(r"id=\S+", "", gcode).splitlines(), messages
+    return re.sub(r"; Date: .*|id=\S+", "", gcode).splitlines(), messages
 
 
 def _jobs(gcode: list[str]) -> list[str]:
