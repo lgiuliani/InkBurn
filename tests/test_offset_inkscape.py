@@ -87,6 +87,10 @@ def _star(tips: int, step: int, inner: float = 10.0) -> str:
     ))
 
 
+_ROUNDED = (
+    "M 1 0 H 3 A 1 1 0 0 1 4 1 V 3 A 1 1 0 0 1 3 4 H 1 A 1 1 0 0 1 0 3 V 1 "
+    "A 1 1 0 0 1 1 0 Z"
+)
 _FILLET = "M 10 10 H 19.95 A 0.05 0.05 0 0 1 20 10.05 V 20 H 10 Z"
 _GROOVE = "M 0 0 H 20 V 10 H 10.05 A 0.05 0.05 0 0 1 9.95 10 H 0 Z"
 _WAVE = "M 0 0 C 10 -8 20 8 30 0 C 34 10 30 20 20 15 C 10 10 5 25 0 15 Z"
@@ -107,6 +111,7 @@ _CASES = {
     "curves shrink": Case(_WAVE, -_KERF),
     # Small radii.
     "tiny hole": Case(_circle(0.12), -_KERF),
+    "tiny disc": Case(_circle(0.05), _KERF),
     "corner rounder than the kerf grows": Case(_FILLET, _KERF),
     "corner rounder than the kerf shrinks": Case(_FILLET, -_KERF),
     "groove rounder than the kerf": Case(_GROOVE, _KERF),
@@ -132,9 +137,14 @@ _CASES = {
     "slot narrower than the kerf": Case("M 0 0 H 30 V 0.1 H 0 Z", -_KERF, 0),
     "neck splits the hole": Case(_DUMBBELL, -_KERF, 2),
     "closed mouth leaves a pocket": Case(_KEYHOLE, _KERF, 2),
-    # Shapes that vanish.
+    # Shapes that vanish. Round ones left a wrong contour behind.
+    "hole smaller than the kerf": Case(_circle(0.08), -_KERF, 0),
+    "disc smaller than the offset": Case(_circle(2.4), -3, 0),
+    "disc just smaller than the offset": Case(_circle(2.9), -3, 0),
     "disc just larger than the offset": Case(_circle(3.1), -3),
     "square smaller than the offset": Case("M 0 0 H 4 V 4 H 0 Z", -3, 0),
+    "rounded square smaller than the offset": Case(_ROUNDED, -3, 0),
+    "small disc, large growth": Case(_circle(1), 3),
 }
 
 

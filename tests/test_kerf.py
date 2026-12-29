@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import inkex
 import pytest
-from inkex.command import ProgramRunError
+from inkex.command import ProgramRunError, inkscape, is_inkscape_available
 
 import export_layers
 import export_prepare
@@ -215,3 +215,24 @@ def test_kerf_of_the_material(
     job = f'{{"type":"cut","params":{{"kerf_width":{own}}}}}'
     ranges, _ = _export(tmp_path, monkeypatch, OUTLINE, job, kerf_width=0.2)
     assert ranges["outline"][0][0] == pytest.approx(left)
+
+
+@pytest.mark.skipif(not is_inkscape_available(), reason="needs Inkscape")
+def test_export_with_the_real_inkscape(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Outline, hole and island each move the right way, in one piece."""
+    content = COMPOUND + (
+        '<path id="island" d="M 25 65 H 35 V 75 H 25 Z"/>'
+        '<path id="disc" d="M 98 50 A 23 23 0 1 1 52 50 A 23 23 0 1 1 98 50 Z"/>'
+        '<path id="tiny" d="M 75.04 50 A 0.04 0.04 0 1 1 74.96 50 '
+        'A 0.04 0.04 0 1 1 75.04 50 Z"/>'
+    )
+    ranges, messages = _export(
+        tmp_path, monkeypatch, content, run=inkscape, kerf_width=0.1
+    )
+    assert ranges["ring"] == [(9.95, 50.05)]
+    assert ranges["island"] == [(24.95, 35.05)]
+    assert ranges["disc"] == [(51.95, 98.05)]
+    assert ranges["tiny"] == [(74.96, 75.04)]
+    assert any("tiny" in m and "too small" in m for m in messages)

@@ -10,8 +10,12 @@ from pathlib import Path as FilePath
 from typing import List, Optional
 
 import inkex
+import numpy as np
 from inkex.command import inkscape, write_svg
 from inkex.transforms import Transform
+from numpy.typing import NDArray
+
+from geometry.extractor import flatten_path
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +24,12 @@ _DOCUMENT = b'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"
 _UNITS_PER_MM = 100.0
 """Working scale. At 1 unit per mm, Inkscape loses traced contours whose
 edges are a fraction of a micrometre long."""
+
+_REMNANT_TOLERANCE = 0.005
+"""Error in mm accepted on the distance of a contour, below the output resolution."""
+
+_BATCH = 100
+"""Points measured at a time."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,7 +94,73 @@ def offset_paths(
     with svg_file.open("rb") as stream:
         result = inkex.load_svg(stream).getroot()
     logger.info("Offset %d contours", len(requests))
-    return [_read(result, f"f{idx}") for idx in range(len(requests))]
+    return [
+        _drop_remnants(_read(result, f"f{idx}"), request)
+        for idx, request in enumerate(requests)
+    ]
+
+
+def _drop_remnants(
+    path: Optional[inkex.Path], request: OffsetRequest
+) -> Optional[inkex.Path]:
+    """Remove the contours left by a stroke wider than a round shape.
+
+    The inner side of such a stroke turns over, which leaves a hole in it. A
+    disc smaller than the offset then keeps a small contour instead of
+    vanishing.
+
+    Args:
+        path: Result of the path operations, if any.
+        request: Contour and offset it comes from.
+
+    Returns:
+        Contours that are really at the offset, or ``None`` without any.
+    """
+    if path is None:
+        return None
+    lines = [
+        np.array([(point.x, point.y) for point in segment.points])
+        for segment in flatten_path(request.path, "", "path", _REMNANT_TOLERANCE / 5)
+    ]
+    starts = np.concatenate([line[:-1] for line in lines])
+    steps = np.concatenate([np.diff(line, axis=0) for line in lines])
+    contours = path.break_apart()
+    kept = [
+        contour
+        for contour in contours
+        if _reaches(contour, starts, steps, abs(request.distance))
+    ]
+    if len(kept) == len(contours):
+        return path
+    return inkex.Path([step for contour in kept for step in contour]) if kept else None
+
+
+def _reaches(
+    contour: inkex.Path,
+    starts: NDArray[np.float64],
+    steps: NDArray[np.float64],
+    distance: float,
+) -> bool:
+    """Tell whether a contour gets as far as the offset from the drawn line.
+
+    Args:
+        contour: One contour of the result.
+        starts: First point of each edge of the drawn line.
+        steps: Vector of each of these edges.
+        distance: Offset in mm, without its sign.
+
+    Returns:
+        False when all its points are nearer than the offset.
+    """
+    points = np.array([(point.x, point.y) for point in contour.end_points])
+    lengths = np.maximum((steps**2).sum(axis=1), np.finfo(float).tiny)
+    for first in range(0, len(points), _BATCH):
+        gaps = points[first : first + _BATCH, None] - starts
+        places = np.clip((gaps * steps).sum(axis=2) / lengths, 0.0, 1.0)
+        away = np.linalg.norm(gaps - places[..., None] * steps, axis=2).min(axis=1)
+        if away.max() >= distance - _REMNANT_TOLERANCE:
+            return True
+    return False
 
 
 def _without_arcs(path: inkex.Path) -> inkex.Path:
