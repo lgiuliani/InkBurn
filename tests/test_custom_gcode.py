@@ -1,11 +1,13 @@
 """Tests for the user's start and end G-code."""
 
 import os
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import pytest
 from inkex.transforms import Vector2d
 
 from gcode.generator import GCodeGenerator
@@ -31,10 +33,47 @@ def test_nothing_changes_without_custom_gcode() -> None:
 
 
 def test_start_gcode_cannot_leave_a_mode_active() -> None:
-    """Units, distances and laser are set again, and no word is skipped."""
+    """Every mode and the laser are set again, and no word is skipped."""
     blocks = _program(start_gcode="G91\n\n  M3 S50 \nG0 X5")
-    assert blocks[:8] == ["G21", "G90", "G91", "M3 S50", "G0 X5", "G21", "G90", "M5"]
-    assert blocks[8:12] == ["M7", "G0X0Y0", "M3S0", "G1X5F800S600"]
+    assert blocks[:5] == ["G21", "G90", "G91", "M3 S50", "G0 X5"]
+    assert blocks[5:11] == ["G17", "G21", "G90", "G94", "G54", "M5"]
+    assert blocks[11:15] == ["M7", "G0X0Y0", "M3S0", "G1X5F800S600"]
+
+
+_MODE_GROUPS = (
+    ("G17", "G18", "G19"),
+    ("G20", "G21"),
+    ("G90", "G91"),
+    ("G93", "G94"),
+    ("G54", "G55", "G56", "G57", "G58", "G59"),
+)
+
+
+def _modes_at_first_move(blocks: list[str]) -> set[str]:
+    """Modes active in GRBL when the first move of the job starts."""
+    active = {group: "" for group in _MODE_GROUPS}
+    for block in blocks[: blocks.index("G0X0Y0")]:
+        for word in re.findall(r"G[\d.]+", block):
+            for group in _MODE_GROUPS:
+                if word in group:
+                    active[group] = word
+    return set(active.values())
+
+
+@pytest.mark.parametrize(
+    "start_gcode",
+    ["G18", "G19", "G20", "G91", "G93", "G55", "G59", "G19 G20 G91 G93 G56\nG4 P1"],
+)
+def test_start_gcode_cannot_change_how_the_job_is_read(start_gcode: str) -> None:
+    """Plane, units, distances, feed rate and coordinate system are restored."""
+    blocks = _program(start_gcode=start_gcode)
+    assert _modes_at_first_move(blocks) == {"G17", "G21", "G90", "G94", "G54"}
+
+
+def test_work_zero_is_not_changed() -> None:
+    """LaserGRBL sets the zero with G92, which must survive."""
+    blocks = _program(start_gcode="G4 P1")
+    assert not [b for b in blocks if b.startswith(("G92", "G10"))]
 
 
 def test_end_gcode_runs_at_zero_with_the_laser_off_after_it() -> None:

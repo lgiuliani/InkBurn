@@ -115,6 +115,8 @@ The most useful fields:
   the correction goes the wrong way.
 - **Start G-code** and **End G-code**: your own lines, run before the first job and after the return
   to the start point. They are not checked, nor counted in the size and duration.
+  After the start lines, Ink/Burn goes back to `G17`, `G21`, `G90`, `G94` and `G54`, so another
+  coordinate system chosen there (`G55` to `G59`) is not used by the jobs.
 - **Travel speed**: the `$110` value, only used to estimate the duration.
 - **Laser module: optical power**: only used to compare lasers in watts in the material library.
 - **Gradient step**: shortest distance between two power changes in a gradient.

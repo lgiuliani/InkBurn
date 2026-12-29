@@ -72,6 +72,13 @@ def format_number(value: float, precision: int = COORD_PRECISION) -> str:
     return "0" if text == "-0" else text
 
 
+_JOB_MODES = ("G17", "G21", "G90", "G94", "G54")
+"""XY plane for the arcs, mm, absolute, mm/min, first work coordinate system.
+
+``M2`` leaves GRBL in these modes too, except for the units.
+"""
+
+
 class GCodeGenerator:
     """Generates optimized GRBL 1.1 G-code with modal state tracking.
 
@@ -149,6 +156,10 @@ class GCodeGenerator:
     def add_header(self, document_name: str = "") -> None:
         """Add the program header (metadata comments, mm, absolute).
 
+        The user's own lines may change any mode, so all those the jobs rely
+        on are set again after them. An offset set with G92 is kept, because
+        LaserGRBL uses it for the zero.
+
         Args:
             document_name: Name of the source SVG document.
         """
@@ -159,9 +170,8 @@ class GCodeGenerator:
         self._emit("G21")
         self._emit("G90")
         if self._add_custom_gcode("Start", self.settings.start_gcode):
-            # The user's lines may have changed any mode.
-            self._emit("G21")
-            self._emit("G90")
+            for mode in _JOB_MODES:
+                self._emit(mode)
             self._emit("M5")
 
     def _add_custom_gcode(self, name: str, text: str) -> bool:
