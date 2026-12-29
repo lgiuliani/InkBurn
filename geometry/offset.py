@@ -57,7 +57,7 @@ def offset_paths(
     actions = [f"select-by-id:{strokes}", "object-stroke-to-path", "select-clear"]
     enlarge = Transform(scale=_UNITS_PER_MM)
     for idx, request in enumerate(requests):
-        path = request.path.transform(enlarge)
+        path = _without_arcs(request.path).transform(enlarge)
         width = 2.0 * abs(request.distance) * _UNITS_PER_MM
         root.append(_shape(f"f{idx}", path, "fill:#000;stroke:none"))
         root.append(
@@ -85,6 +85,27 @@ def offset_paths(
         result = inkex.load_svg(stream).getroot()
     logger.info("Offset %d contours", len(requests))
     return [_read(result, f"f{idx}") for idx in range(len(requests))]
+
+
+def _without_arcs(path: inkex.Path) -> inkex.Path:
+    """Replace the elliptical arcs of a path by Bézier curves.
+
+    Inkscape 1.4.4 outlines a large arc with an error that can reach the kerf:
+    a disc of 80 mm then comes out in dozens of pieces.
+
+    Args:
+        path: Any path.
+
+    Returns:
+        Path of the same shape, without arcs.
+    """
+    result = inkex.Path()
+    for step in path.to_absolute().proxy_iterator():
+        if step.letter == "A":
+            result.extend(step.to_curves())
+        else:
+            result.append(step.command)
+    return result
 
 
 def _shape(name: str, path: inkex.Path, style: str) -> inkex.PathElement:
