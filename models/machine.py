@@ -4,6 +4,7 @@ Machine settings are persisted in an INI file and act as defaults and
 upper bounds for per-job values.
 """
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 from typing import Tuple
@@ -51,8 +52,8 @@ def parse_scan_offsets(text: str) -> ScanOffsets:
         Table sorted by feed rate (empty for blank text).
 
     Raises:
-        ValueError: If an entry is malformed, a feed rate is not positive or
-            the same feed rate is given twice.
+        ValueError: If an entry is malformed or not finite (``nan``, ``inf``),
+            a feed rate is not positive or the same feed rate is given twice.
     """
     table = []
     for entry in map(str.strip, filter(str.strip, text.replace(",", ".").split(";"))):
@@ -62,7 +63,10 @@ def parse_scan_offsets(text: str) -> ScanOffsets:
                 _("Expected speed:offset, got '{entry}'").format(entry=entry)
             )
         try:
-            table.append((float(speed), float(offset)))
+            pair = (float(speed), float(offset))
+            if not all(map(math.isfinite, pair)):
+                raise ValueError("not finite")
+            table.append(pair)
         except ValueError as exc:
             raise ValueError(
                 _("Expected two numbers, got '{entry}'").format(entry=entry)

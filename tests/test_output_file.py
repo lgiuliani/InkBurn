@@ -63,6 +63,20 @@ def test_error_keeps_the_previous_file(
     assert [path.name for path in tmp_path.iterdir()] == ["d.nc"]
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_scan_offset_that_is_not_finite_stops_the_export(
+    exporter: ExportGCode, tmp_path: Path, value: float
+) -> None:
+    """No program with ``Xnan`` replaces the previous file."""
+    exporter._settings = MachineSettings(scan_offsets=((3000.0, value),))
+    exporter.document = inkex.load_svg(
+        SVG.replace(b'"contour"', b'"fill"').replace(b"<path", b'<path style="fill:#000"')
+    )
+    with pytest.raises(ValueError, match="finite"):
+        exporter.save(None)
+    assert (tmp_path / "d.nc").read_text(encoding="utf-8") == "previous"
+
+
 def test_locked_file_is_explained(
     exporter: ExportGCode, monkeypatch: pytest.MonkeyPatch
 ) -> None:

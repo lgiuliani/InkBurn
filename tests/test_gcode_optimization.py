@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import pytest
 from inkex.transforms import Vector2d
 
 from gcode.generator import GCodeGenerator, format_number
@@ -41,6 +42,18 @@ class TestNumberFormatting:
     def test_negative_zero(self) -> None:
         """Values rounding to zero never print as ``-0``."""
         assert format_number(-0.001) == "0"
+
+    @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+    def test_values_that_are_not_finite_are_never_written(self, value: float) -> None:
+        """No coordinate can be ``Xnan`` or ``Yinf``."""
+        with pytest.raises(ValueError):
+            format_number(value)
+        for point in (Vector2d(value, 0), Vector2d(0, value)):
+            for is_cutting in (False, True):
+                generator = GCodeGenerator()
+                with pytest.raises(ValueError):
+                    generator.move_to(point, is_cutting, speed=100, power=10)
+                assert generator.get_gcode() == ""
 
     def test_move_never_emits_negative_zero(self) -> None:
         """A tiny negative coordinate is written as 0."""

@@ -209,11 +209,29 @@ def test_scan_offset_table_text() -> None:
     assert parse_scan_offsets(" ") == ()
 
 
-@pytest.mark.parametrize("text", ["3000", "a:1", "0:1", "3000:1;3000:2"])
+@pytest.mark.parametrize("text", [
+    "3000", "a:1", "0:1", "3000:1;3000:2",
+    "3000:nan", "3000:inf", "3000:-inf", "3000:1e999", "nan:0.1", "inf:0.1",
+    "1000:0.1; 3000:NaN",
+])
 def test_bad_scan_offset_table(text: str) -> None:
     """Malformed tables are refused."""
     with pytest.raises(ValueError):
         parse_scan_offsets(text)
+
+
+_NOT_FINITE = [float("nan"), float("inf"), float("-inf")]
+
+
+@pytest.mark.parametrize("value", _NOT_FINITE)
+def test_scan_corrections_refuse_values_that_are_not_finite(value: float) -> None:
+    """Settings built without the parser cannot shift a line to nowhere."""
+    for table in (((3000.0, value),), ((value, 0.1),), ((1000.0, 0.1), (9000.0, value))):
+        with pytest.raises(ValueError):
+            scan_offset(table, 500.0)
+    for overscan, offset in ((0.0, value), (value, 0.0)):
+        with pytest.raises(ValueError):
+            adjust_scan_line(_line(0, 10), 100, overscan, offset)
 
 
 def test_settings_round_trip_and_old_file(tmp_path: Path) -> None:

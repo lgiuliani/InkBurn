@@ -8,6 +8,7 @@ Fast scan lines (raster rows and fill hatches) need two corrections:
   backward lines in opposite directions.
 """
 
+import math
 from collections.abc import Sequence
 from typing import List
 
@@ -44,7 +45,12 @@ def scan_offset(table: Sequence[tuple[float, float]], speed: float) -> float:
 
     Returns:
         Gap in mm (0 when the table is empty).
+
+    Raises:
+        ValueError: If the table holds a value that is not finite.
     """
+    if not all(math.isfinite(value) for entry in table for value in entry):
+        raise ValueError(f"Scan offsets must be finite: {table}")
     speeds, offsets = zip((0.0, 0.0), *table)
     return float(np.interp(speed, speeds, offsets))
 
@@ -67,7 +73,12 @@ def adjust_scan_line(
     Returns:
         New segment with per-point powers, or *segment* itself when there is
         nothing to change.
+
+    Raises:
+        ValueError: If *overscan* or *offset* is not finite.
     """
+    if not (math.isfinite(overscan) and math.isfinite(offset)):
+        raise ValueError(f"Overscan and offset must be finite: {overscan}, {offset}")
     length = distance(segment.start_point, segment.end_point)
     if length == 0 or (overscan == 0 and offset == 0):
         return segment

@@ -8,6 +8,7 @@ switched on once per job instead of once per shape.
 """
 
 import io
+import math
 import unicodedata
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence, TextIO
@@ -65,7 +66,12 @@ def format_number(value: float, precision: int = COORD_PRECISION) -> str:
 
     Returns:
         Compact textual representation.
+
+    Raises:
+        ValueError: If the value is not finite: GRBL cannot read ``Xnan``.
     """
+    if not math.isfinite(value):
+        raise ValueError(f"Not a G-code number: {value}")
     text = f"{value:.{precision}f}"
     if "." in text:
         text = text.rstrip("0").rstrip(".")
