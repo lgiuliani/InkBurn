@@ -1,5 +1,6 @@
 """Tests for the lines shared by several contours."""
 
+import math
 import os
 import random
 import sys
@@ -13,7 +14,7 @@ from inkex.transforms import Vector2d
 
 import export_layers
 from export_layers import ExportGCode
-from geometry.shared import drop_duplicates, merge_shared_lines
+from geometry.shared import SHARED_TOLERANCE, drop_duplicates, merge_shared_lines
 from geometry.tabs import add_tabs
 from models.job import Job
 from models.machine import MachineSettings
@@ -147,3 +148,159 @@ def test_export(
 def test_saved_jobs_keep_every_line() -> None:
     """The option is off for older jobs."""
     assert Job.from_dict({"type": "cut"}).params["merge_lines"] is False
+
+
+# ----------------------------------------------------------------------
+# Around the tolerance
+# ----------------------------------------------------------------------
+
+Corners = list[tuple[float, float]]
+
+_LINE: Corners = [(0, 0), (10, 0)]
+_SQUARE: Corners = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
+_PLACES = [(0.0, 0.0, 0.0)] + [
+    (angle, 13.7 * angle, -7.3 * angle) for angle in (0.3, 1.1, 2.0, 2.9, 4.2, 5.7)
+]
+"""Turn in radians and shift in mm: rounding and grid cells differ."""
+
+
+def _path(
+    corners: Corners, place: tuple[float, float, float] = _PLACES[0], step: float = 0.0
+) -> PathSegment:
+    """Contour turned, then moved, and split in moves of about *step* mm."""
+    points = [corners[0]]
+    for (x1, y1), (x2, y2) in zip(corners, corners[1:]):
+        count = max(1, round(math.dist((x1, y1), (x2, y2)) / step)) if step else 1
+        points += [
+            (x1 + (x2 - x1) * k / count, y1 + (y2 - y1) * k / count)
+            for k in range(1, count + 1)
+        ]
+    angle, dx, dy = place
+    cos, sin = math.cos(angle), math.sin(angle)
+    turned = [Vector2d(cos * x - sin * y + dx, sin * x + cos * y + dy) for x, y in points]
+    is_closed = corners[0] == corners[-1]
+    if is_closed:
+        turned[-1] = turned[0]
+    return PathSegment(turned, "a", "path", PathType.CLOSED if is_closed else PathType.OPEN)
+
+
+def _farthest(pieces: list[PathSegment], drawn: list[PathSegment]) -> float:
+    """Longest distance from the drawing to a cut line."""
+    cuts = [
+        (a, b)
+        for s in pieces
+        for a, b, power in zip(
+            s.points, s.points[1:], (s.powers or [1] * len(s.points))[1:]
+        )
+        if power
+    ]
+
+    def gap(point: Vector2d) -> float:
+        """Distance from a point to the nearest cut."""
+        best = math.inf
+        for a, b in cuts:
+            step = b - a
+            size = step.x**2 + step.y**2
+            along = ((point.x - a.x) * step.x + (point.y - a.y) * step.y) / (size or 1)
+            best = min(best, distance(point, a + step * min(1.0, max(0.0, along))))
+        return best
+
+    return max(
+        gap(a + (b - a) * (k / 40))
+        for s in drawn
+        for a, b in zip(s.points, s.points[1:])
+        for k in range(41)
+    )
+
+
+@pytest.mark.parametrize("place", _PLACES)
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("is_reversed", [False, True])
+@pytest.mark.parametrize(
+    ("gap", "length"), [(0, 10), (0.0199, 10), (0.02, 10), (0.0201, 20), (0.03, 20)]
+)
+def test_tolerance_is_the_same_everywhere(
+    place: tuple[float, float, float],
+    side: int,
+    is_reversed: bool,
+    gap: float,
+    length: float,
+) -> None:
+    """Place, direction and order do not change the decision."""
+    other = [(x, side * gap) for x, _y in _LINE]
+    lines = [_path(_LINE, place), _path(other[::-1] if is_reversed else other, place)]
+    for pair in (lines, lines[::-1]):
+        assert _burnt(_merge(*pair)) == pytest.approx(length)
+
+
+@pytest.mark.parametrize("place", _PLACES)
+@pytest.mark.parametrize("is_reversed", [False, True])
+@pytest.mark.parametrize(("gap", "length"), [(0, 14), (0.02, 14), (0.0201, 20)])
+def test_lines_that_overlap_in_part(
+    place: tuple[float, float, float], is_reversed: bool, gap: float, length: float
+) -> None:
+    """Only the 6 mm in common are removed, in one piece."""
+    other: Corners = [(4, gap), (14, gap)]
+    lines = [_path(_LINE, place), _path(other[::-1] if is_reversed else other, place)]
+    for pair in (lines, lines[::-1]):
+        pieces = _merge(*pair)
+        assert _burnt(pieces) == pytest.approx(length)
+        assert len(pieces) == 2
+
+
+@pytest.mark.parametrize("place", _PLACES[:3])
+@pytest.mark.parametrize("steps", [(0, 0.015), (0.015, 0), (0.015, 0.015), (0.005, 0.03)])
+def test_very_short_moves_are_shared_too(
+    place: tuple[float, float, float], steps: tuple[float, float]
+) -> None:
+    """A finely drawn line is not burnt twice."""
+    lines = [_path([(0, 0), (2, 0)], place, step) for step in steps]
+    assert _burnt(_merge(*lines)) == pytest.approx(2, abs=0.03)
+    square: Corners = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
+    squares = [_path(square, place, step) for step in steps]
+    assert drop_duplicates(squares) == [0]
+
+
+def test_tabs_drawn_with_short_moves_survive() -> None:
+    """The neighbour does not cut through them."""
+    fine = add_tabs(_path(_SQUARE, step=0.015), 4, 2.0, 500)
+    assert _burnt(_merge(_path(_SQUARE), fine)) == pytest.approx(32, abs=0.1)
+
+
+def test_errors_do_not_add_up() -> None:
+    """Each line is compared with real cuts, not with removed ones."""
+    lines = [_path([(0, 0.018 * i), (10 + i, 0.018 * i)]) for i in range(6)]
+    assert _farthest(_merge(*lines), lines) <= SHARED_TOLERANCE + 1e-6
+
+
+@pytest.mark.parametrize("size", [0.003, 0.006, 0.012, 0.018, 0.03, 0.06])
+def test_dots_are_cut_once(size: float) -> None:
+    """They neither vanish nor burn twice."""
+    dot = [(0, 0), (size, 0), (size, size), (0, size), (0, 0)]
+    alone = _path(dot)
+    assert _merge(alone) == [alone]
+    assert drop_duplicates([alone, _path(dot)]) == [0]
+    assert len(_merge(alone, _path(dot))) == 1
+
+
+def test_touching_details_do_not_split_a_contour() -> None:
+    """A tiny step back within the tolerance does not lift the beam."""
+    shape = _path([(0, 0), (5, 0), (4.985, 0.001), (10, 0), (10, 10), (0, 10), (0, 0)])
+    (piece,) = _merge(shape)
+    assert piece.path_type is PathType.CLOSED
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_nothing_drawn_is_lost(seed: int) -> None:
+    """Random sheets of parts, with gaps around the tolerance."""
+    pick = random.Random(seed)
+    place, step = pick.choice(_PLACES), pick.choice([0, 0.3])
+    parts = []
+    for _ in range(4):
+        x = pick.choice([0, 2, 4]) + pick.choice([0, 0.008, 0.019, 0.02, 0.03])
+        y = pick.choice([0, 2]) + pick.choice([0, 0.01, 0.02, 0.025])
+        w, h = pick.uniform(0.5, 4), pick.uniform(0.5, 4)
+        box = [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
+        parts.append(_path(box[:: pick.choice([1, -1])], place, step))
+    # A removed end may also stop short of the tolerance along the line.
+    assert _farthest(_merge(*parts), parts) <= math.sqrt(2) * SHARED_TOLERANCE + 1e-6
