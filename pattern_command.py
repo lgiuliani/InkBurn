@@ -14,6 +14,7 @@ from models.library import Library
 from models.machine import MachineSettings
 from persistence.materials import load_library
 from persistence.preferences import load_machine_settings
+from persistence.svg_io import has_jobs, save_version
 from translation import _
 
 PlanT = TypeVar("PlanT")
@@ -52,6 +53,9 @@ class MaterialTest(inkex.EffectExtension, Generic[PlanT]):
         Gtk.main()
         if dialog.plan is None:
             return
+        if not has_jobs(self.svg):
+            # Older jobs stay as they are, and so does their version.
+            save_version(self.svg)
         width, height = self.draw(dialog.plan)
         page_width = self.svg.to_dimensional(self.svg.viewport_width, "mm")
         page_height = self.svg.to_dimensional(self.svg.viewport_height, "mm")

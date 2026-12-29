@@ -19,6 +19,7 @@ import inkex
 import config_core.ui as ui
 import config_layers
 import dialog_tools
+from constants import VERSION
 from config_core.copy_dialog import CopyDialog
 import persistence.materials as materials
 import persistence.preferences as preferences
@@ -213,6 +214,7 @@ def test_document_is_written_only_when_saved(
     assert (
         root.get("data-inkburn-origin"), root.get("data-inkburn-cut-last")
     ) == expected
+    assert root.get("data-inkburn-version") == (VERSION if saved else None)
 
 
 @pytest.mark.parametrize("spacing", [0.125, 0.0625])

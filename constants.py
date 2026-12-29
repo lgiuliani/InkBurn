@@ -5,6 +5,9 @@ This module consolidates all configuration constants used across the InkBurn
 extension to ensure consistency and make maintenance easier.
 """
 
+VERSION = "1.5"
+"""Version of InkBurn, saved in the drawings. Change it at each release."""
+
 # =============================================================================
 # XML/SVG Namespaces
 # =============================================================================

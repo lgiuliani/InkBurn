@@ -326,13 +326,17 @@ Jobs are JSON texts in attributes of the layers, and the settings of the drawing
 `<svg>`:
 
 ```xml
-<svg data-inkburn-origin="page_corner" data-inkburn-cut-last="false">
+<svg data-inkburn-version="1.5" data-inkburn-origin="page_corner" data-inkburn-cut-last="false">
   <g inkscape:groupmode="layer" inkscape:label="My layer" data-material="MDF 3 mm"
      data-job-0='{"type": "cut", "active": true, "speed": 800, ...}'
      data-job-1='{"type": "fill", "active": true, ...}'>
 ```
 
 `data-inkburn-origin` is `page_corner`, `page_center`, `drawing_corner` or `drawing_center`.
+
+`data-inkburn-version` is the version of Ink/Burn that wrote the jobs, so that later versions can
+convert them if their format changes. It is written by *Save & Close*, and by the material tests in a
+drawing that has no job yet. Drawings without it come from version 1.5 or an earlier one.
 
 The settings are in `inkburn.ini` and the materials in `materials.json`, both in the folder of the
 extension. See [INSTALL.md](INSTALL.md#update) before you replace this folder.
@@ -377,11 +381,14 @@ python tools/translations.py de          # creates locale/de/LC_MESSAGES/inkburn
 <details>
 <summary>Publish a version</summary>
 
+First change `VERSION` in `constants.py` and the version at the end of this file, then commit: this
+number is saved in the drawings.
+
 GitHub runs the tests on each change. A tag also builds `InkBurn.zip` and publishes it in a release:
 
 ```bash
-git tag v1.5
-git push origin v1.5
+git tag v1.6
+git push origin v1.6
 ```
 
 The files left out of the zip are listed in `.gitattributes`.

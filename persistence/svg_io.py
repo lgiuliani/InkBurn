@@ -10,6 +10,7 @@ from typing import Dict, List, Tuple
 
 from lxml import etree
 
+from constants import VERSION
 from svg_layers import get_layer_name, list_layers, is_visible
 from models.document import DocumentSettings
 from models.layer import MATERIAL_ATTRIBUTE, Layer
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 _ORIGIN_ATTRIBUTE = "data-inkburn-origin"
 _CUT_LAST_ATTRIBUTE = "data-inkburn-cut-last"
+_VERSION_ATTRIBUTE = "data-inkburn-version"
 
 _DATA_JOB_RE = re.compile(r"^data-job-(\d+)$")
 
@@ -128,3 +130,27 @@ def save_document_settings(
     """
     svg_root.set(_ORIGIN_ATTRIBUTE, settings.origin.value)
     svg_root.set(_CUT_LAST_ATTRIBUTE, str(settings.cut_last).lower())
+
+
+def save_version(svg_root: etree._Element) -> None:
+    """Write the version of InkBurn whose format the whole drawing follows.
+
+    Call it only when every job of the drawing is written again, or when the
+    drawing has none yet. Drawings without this attribute come from version 1.5
+    or an earlier one.
+
+    Args:
+        svg_root: Root ``<svg>`` element.
+    """
+    svg_root.set(_VERSION_ATTRIBUTE, VERSION)
+
+
+def has_jobs(svg_root: etree._Element) -> bool:
+    """Tell whether a layer of the drawing already has a job.
+
+    Args:
+        svg_root: Root ``<svg>`` element.
+    """
+    return any(
+        _DATA_JOB_RE.match(key) for elem in list_layers(svg_root) for key in elem.attrib
+    )

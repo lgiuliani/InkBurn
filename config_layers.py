@@ -23,6 +23,7 @@ from persistence.svg_io import (
     load_layers,
     save_document_settings,
     save_layers,
+    save_version,
 )
 from config_core.ui import UIManager
 from translation import _
@@ -53,6 +54,7 @@ class LayerConfigDialog(inkex.EffectExtension):
         if manager.saved:
             save_layers(layers, elements)
             save_document_settings(svg_root, manager.document)
+            save_version(svg_root)
 
 
 if __name__ == "__main__":
