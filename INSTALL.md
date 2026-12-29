@@ -2,9 +2,15 @@
 
 [Back to the README](README.md)
 
+With pictures, in the wiki: [Windows](https://github.com/lgiuliani/InkBurn/wiki/Install-on-Windows),
+[Linux](https://github.com/lgiuliani/InkBurn/wiki/Install-on-Linux),
+[macOS](https://github.com/lgiuliani/InkBurn/wiki/Install-on-macOS).
+
 ## What you need
 
 - **Inkscape 1.4** or later, on Windows, Linux or macOS. Everything Ink/Burn uses comes with it.
+  **On Linux, do not use the AppImage** of Inkscape 1.4 to 1.4.4: its Python 3.8 is too old, Ink/Burn
+  needs 3.10. Take the package of your distribution, or Flatpak.
 - **A laser that runs GRBL 1.1.** Ink/Burn is developed with a Sculpfun S10.
 - **A program that sends G-code**, such as [LaserGRBL](https://lasergrbl.com).
 
@@ -41,6 +47,9 @@ any time.
 
 **The Ink/Burn menu is missing.** Check that the folder is in the place shown by Inkscape, then
 restart Inkscape.
+
+**A command says `SyntaxError: invalid syntax`.** Python is too old: you probably use the AppImage of
+Inkscape. See [What you need](#what-you-need).
 
 **A command says that `PIL` is missing.** This can happen on some Linux distributions. Install their
 Pillow package (`python3-pil` on Debian and Ubuntu).

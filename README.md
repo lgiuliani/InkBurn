@@ -5,6 +5,9 @@
 Ink/Burn is a free extension for [Inkscape](https://inkscape.org). It turns your drawing into
 G-code, the language understood by laser machines that run GRBL 1.1.
 
+**[Read the guide in the wiki](https://github.com/lgiuliani/InkBurn/wiki)**: installation, first engraving, every option with
+pictures, and tutorials.
+
 ## The idea: each tool does what it does best
 
 | 1. Inkscape | → | 2. Ink/Burn | → | 3. Engraving software |
