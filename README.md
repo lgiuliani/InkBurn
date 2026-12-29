@@ -54,9 +54,10 @@ The menus and windows are in English or French, like Inkscape:
 
 ## Your first engraving
 
-1. **Describe your machine.** Open *Settings*. The values supplied are those of a Sculpfun S10
-   (10 W): **check them, or replace them with those of your machine**. Your engraving software
-   shows most of them when you send `$$`.
+1. **Describe your machine.** Open *Settings*. For a Sculpfun S10 (10 W), choose the manufacturer
+   *Sculpfun* and the model *S10*: the known values are filled in, **check them**. For another
+   machine, type its name and its values. Your engraving software shows most of them when you send
+   `$$`. Then press *Save*.
 2. **Draw.** Create a layer with a black square of 20 mm, for example, and save the drawing.
 3. **Say what to do.** Open *Configure Layer & Job*, select the layer and press **+ Fill**. Choose a
    low power, then *Save & Close*.
