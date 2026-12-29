@@ -102,6 +102,8 @@ def flatten_path(
 ) -> List[PathSegment]:
     """Flatten a path into one polyline per subpath.
 
+    Closed polylines end exactly on their first point.
+
     Args:
         path: Path in machine millimetres.
         element_id: Identifier copied to the segments.
@@ -118,10 +120,9 @@ def flatten_path(
         if len(subpath) < 2:
             continue
         points = [Vector2d(pt[1][0], pt[1][1]) for pt in subpath]
-        is_closed = (
-            len(points) > 2
-            and distance(points[0], points[-1]) < CLOSED_PATH_TOLERANCE
-        )
+        is_closed = _comes_back(points)
+        if is_closed:
+            points[-1] = points[0]
         segments.append(
             PathSegment(
                 points=points,
@@ -131,3 +132,23 @@ def flatten_path(
             )
         )
     return segments
+
+
+def _comes_back(points: List[Vector2d]) -> bool:
+    """Tell whether a polyline ends where it starts.
+
+    A small gap is accepted, except in a dot smaller than this gap: its ends
+    are near each other whatever its shape.
+
+    Args:
+        points: Vertices in machine millimetres.
+
+    Returns:
+        True for a closed contour.
+    """
+    gap = distance(points[0], points[-1])
+    if len(points) < 3 or gap >= CLOSED_PATH_TOLERANCE:
+        return False
+    return gap == 0 or any(
+        distance(points[0], point) >= CLOSED_PATH_TOLERANCE for point in points
+    )

@@ -106,6 +106,11 @@ _CASES = {
     "square shrinks": Case("M 10 10 H 20 V 20 H 10 Z", -_KERF),
     "reversed square grows": Case("M 10 10 V 20 H 20 V 10 Z", _KERF),
     "reversed square shrinks": Case("M 10 10 V 20 H 20 V 10 Z", -_KERF),
+    # Closed without a closing command: the first corner was notched.
+    "back to the start grows": Case("M 10 10 H 20 V 20 H 10 V 10", _KERF),
+    "back to the start shrinks": Case("M 10 10 H 20 V 20 H 10 V 10", -_KERF),
+    "curve back to the start": Case("M 10 10 H 20 C 24 16 16 24 10 10", _KERF),
+    "arc back to the start": Case("M 10 10 H 20 A 5 5 0 0 1 10 10", _KERF),
     "repeated points": Case("M 10 10 H 20 H 20 V 20 L 20 20 H 10 Z", _KERF),
     "curves grow": Case(_WAVE, _KERF),
     "curves shrink": Case(_WAVE, -_KERF),
@@ -198,6 +203,17 @@ def results(tmp_path_factory: pytest.TempPathFactory) -> dict[str, inkex.Path | 
     requests = [OffsetRequest(inkex.Path(c.path), c.distance) for c in _CASES.values()]
     paths = offset_paths(requests, str(tmp_path_factory.mktemp("offset")))
     return dict(zip(_CASES, paths, strict=True))
+
+
+@pytest.mark.parametrize("end", ["V 10", "V 10.005", "V 9.995", "L 10.006 10.006", "Z"])
+def test_every_corner_is_square(end: str, tmp_path: Path) -> None:
+    """A small gap at the start does not change the shape."""
+    path = inkex.Path(f"M 10 10 H 20 V 20 H 10 {end}")
+    (result,) = offset_paths([OffsetRequest(path, _KERF)], str(tmp_path))
+    assert result is not None
+    (contour,) = _polylines(result)
+    for corner in ((9.9, 9.9), (20.1, 9.9), (20.1, 20.1), (9.9, 20.1)):
+        assert np.hypot(*(contour - corner).T).min() < 2 * _TOLERANCE
 
 
 @pytest.mark.parametrize("name", _CASES)

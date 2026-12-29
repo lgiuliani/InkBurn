@@ -67,7 +67,7 @@ def offset_paths(
     actions = [f"select-by-id:{strokes}", "object-stroke-to-path", "select-clear"]
     enlarge = Transform(scale=_UNITS_PER_MM)
     for idx, request in enumerate(requests):
-        path = _without_arcs(request.path).transform(enlarge)
+        path = _close(_without_arcs(request.path)).transform(enlarge)
         width = 2.0 * abs(request.distance) * _UNITS_PER_MM
         root.append(_shape(f"f{idx}", path, "fill:#000;stroke:none"))
         root.append(
@@ -182,6 +182,31 @@ def _without_arcs(path: inkex.Path) -> inkex.Path:
         else:
             result.append(step.command)
     return result
+
+
+def _close(path: inkex.Path) -> inkex.Path:
+    """Join both ends of a contour drawn without a closing command.
+
+    Inkscape would see an open line, and leave a notch in the corner where the
+    contour starts.
+
+    Args:
+        path: One contour, whose ends are at the same place or nearly.
+
+    Returns:
+        The same contour, closed.
+    """
+    if path[-1].letter in "zZ":
+        return path
+    superpath = path.to_superpath()
+    first, last = superpath[0][0], superpath[0][-1]
+    if last[0] == last[1]:
+        last[0] = list(first[1])
+    last[1] = list(first[1])
+    closed = superpath.to_path()
+    if closed[-1].letter not in "zZ":
+        closed.close()
+    return closed
 
 
 def _shape(name: str, path: inkex.Path, style: str) -> inkex.PathElement:
