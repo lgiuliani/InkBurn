@@ -7,8 +7,14 @@ from numpy.typing import NDArray
 
 from models.path import PathSegment, PathType
 
-_SAMPLES = 9
-"""Points of a contour tested against a possible container."""
+_SCAN_LINES = 16
+"""Lines across a contour used to measure its common area with another one."""
+
+_SAMPLES = 16
+"""Points of an open path tested against a possible container."""
+
+_CONTACT = 0.01
+"""Distance in mm by which contours that touch may overlap."""
 
 
 def _area(points: NDArray[np.float64]) -> float:
@@ -24,46 +30,90 @@ def _area(points: NDArray[np.float64]) -> float:
     return abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2.0
 
 
-def _mostly_inside(samples: NDArray[np.float64], ring: NDArray[np.float64]) -> bool:
-    """Check whether most sample points are inside a polygon (even-odd rule).
-
-    A majority is used because contours may touch or slightly overlap.
+def _crossings(ring: NDArray[np.float64], y: float) -> NDArray[np.float64]:
+    """Find where a polygon crosses a horizontal line.
 
     Args:
-        samples: ``(n, 2)`` points to test.
-        ring: ``(m, 2)`` polygon vertices.
+        ring: ``(n, 2)`` polygon vertices.
+        y: Height of the line.
 
     Returns:
-        True when more than half of the points are inside.
+        Sorted abscissas. The line is inside the polygon between the first and
+        the second one, the third and the fourth one, and so on.
     """
-    x, y = samples[:, :1], samples[:, 1:]
     x1, y1 = ring.T
     x2, y2 = np.roll(x1, -1), np.roll(y1, -1)
-    crosses = (y1 <= y) != (y2 <= y)
-    rise = np.where(y2 == y1, 1.0, y2 - y1)
-    inside = (crosses & (x < x1 + (y - y1) / rise * (x2 - x1))).sum(axis=1) % 2
-    return int(inside.sum()) * 2 > len(samples)
+    hit = (y1 <= y) != (y2 <= y)
+    ratio = (y - y1[hit]) / (y2[hit] - y1[hit])
+    return np.sort(x1[hit] + ratio * (x2[hit] - x1[hit]))
 
 
-def _sample(points: NDArray[np.float64]) -> NDArray[np.float64]:
-    """Pick midpoints spread along a contour.
+def _is_inside(x: NDArray[np.float64], crossings: NDArray[np.float64]) -> NDArray[np.bool_]:
+    """Tell which points of a line are inside a polygon (even-odd rule).
 
     Args:
-        points: ``(n, 2)`` vertices.
+        x: Abscissas on the line.
+        crossings: Result of :func:`_crossings` for this line.
 
     Returns:
-        At most ``_SAMPLES`` points.
+        One boolean per point.
     """
-    middles = (points[:-1] + points[1:]) / 2.0
-    picks = np.linspace(0, len(middles) - 1, min(_SAMPLES, len(middles))).astype(int)
-    return middles[picks]
+    return np.searchsorted(crossings, x) % 2 == 1
+
+
+def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
+    """Check whether most of the area of a contour is inside another one.
+
+    Contours that only touch have no common area, wherever their vertices are.
+    When they cross, the side that holds more than half of *inner* decides.
+
+    Args:
+        outer: ``(n, 2)`` polygon vertices.
+        inner: ``(m, 2)`` vertices of the smaller polygon.
+
+    Returns:
+        True when more than half of *inner* is inside *outer*.
+    """
+    low, high = inner[:, 1].min(), inner[:, 1].max()
+    total = common = 0.0
+    for step in range(_SCAN_LINES):
+        y = low + (high - low) * (step + 0.5) / _SCAN_LINES
+        inner_x, outer_x = _crossings(inner, y), _crossings(outer, y)
+        bounds = np.sort(np.concatenate([inner_x, outer_x]))
+        lengths = np.diff(bounds)
+        middles = (bounds[:-1] + bounds[1:]) / 2.0
+        filled = _is_inside(middles, inner_x)
+        total += lengths[filled].sum()
+        common += lengths[filled & _is_inside(middles, outer_x)].sum()
+    return bool(common * 2.0 > total)
+
+
+def _holds_line(outer: NDArray[np.float64], line: NDArray[np.float64]) -> bool:
+    """Check whether most of the length of an open path is inside a contour.
+
+    Args:
+        outer: ``(n, 2)`` polygon vertices.
+        line: ``(m, 2)`` points of the open path.
+
+    Returns:
+        True when more than half of the points spread along it are inside.
+    """
+    lengths = np.hypot(*np.diff(line, axis=0).T)
+    along = np.concatenate([[0.0], np.cumsum(lengths)])
+    places = along[-1] * (np.arange(_SAMPLES) + 0.5) / _SAMPLES
+    xs, ys = (np.interp(places, along, axis) for axis in line.T)
+    inside = [
+        _is_inside(np.array([x]), _crossings(outer, y))[0] for x, y in zip(xs, ys)
+    ]
+    return sum(inside) * 2 > _SAMPLES
 
 
 def find_containers(segments: List[PathSegment]) -> List[List[int]]:
     """Find the closed contours that surround each segment.
 
     A container is always strictly larger than its content, so duplicated
-    contours never wait for each other.
+    contours never wait for each other. A contour that leaves the bounding box
+    of another one is independent, even if both cross.
 
     Args:
         segments: Contours in machine millimetres.
@@ -86,11 +136,12 @@ def find_containers(segments: List[PathSegment]) -> List[List[int]]:
     for outer in np.flatnonzero(areas > 0):
         candidates = (
             (areas < areas[outer] * (1.0 - 1e-6))
-            & (lows >= lows[outer]).all(axis=1)
-            & (highs <= highs[outer]).all(axis=1)
+            & (lows >= lows[outer] - _CONTACT).all(axis=1)
+            & (highs <= highs[outer] + _CONTACT).all(axis=1)
         )
         for inner in np.flatnonzero(candidates):
-            if _mostly_inside(_sample(arrays[inner]), arrays[outer]):
+            holds = _surrounds if areas[inner] > 0 else _holds_line
+            if holds(arrays[outer], arrays[inner]):
                 containers[inner].append(int(outer))
     return containers
 

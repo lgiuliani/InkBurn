@@ -236,3 +236,17 @@ def test_export_with_the_real_inkscape(
     assert ranges["disc"] == [(51.95, 98.05)]
     assert ranges["tiny"] == [(74.96, 75.04)]
     assert any("tiny" in m and "too small" in m for m in messages)
+
+
+@pytest.mark.skipif(not is_inkscape_available(), reason="needs Inkscape")
+def test_part_in_a_notch_is_not_a_hole(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It grows, even when most of its vertices are in the other part."""
+    curve = " ".join(f"{38 + y * (4 - y)},{25 + y}" for y in (i / 15 for i in range(61)))
+    content = (
+        '<path id="u" d="M 10 10 H 50 V 50 H 40 V 20 H 20 V 50 H 10 Z"/>'
+        f'<path id="part" d="M 22 22 H 38 L {curve} L 38 45 H 22 Z"/>'
+    )
+    ranges, _ = _export(tmp_path, monkeypatch, content, run=inkscape, kerf_width=0.2)
+    assert ranges["part"][0][0] == pytest.approx(21.9)
