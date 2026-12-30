@@ -2,13 +2,16 @@
 
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import numpy as np
 import pytest
 from inkex.transforms import Vector2d
 
+from geometry import nesting
 from geometry.nesting import find_containers
 from models.path import PathSegment, PathType
 
@@ -234,3 +237,32 @@ def test_thin_contour_next_to_an_edge(gap: float) -> None:
         for angle in _ANGLES:
             found = find_containers([_contour(triangle, angle), _contour(sliver, angle)])
             assert found == [[], [0] if side < 0 else []]
+
+
+def test_quick_check_gives_the_measured_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Contours far from an edge are placed from one point: nothing else changes."""
+    dice = random.Random(3)
+    contours = []
+    for _ in range(250):
+        x, y, size = dice.uniform(0, 60), dice.uniform(0, 60), dice.choice((1, 4, 30))
+        corners = [
+            (x + size * dice.random(), y + size * dice.random())
+            for _ in range(dice.randint(3, 9))
+        ]
+        contours.append(_contour(corners))
+    measured = []
+    surrounds = nesting._surrounds
+    monkeypatch.setattr(
+        nesting, "_surrounds", lambda *pair: measured.append(pair) or surrounds(*pair)
+    )
+    quick = find_containers(contours)
+    quick_count = len(measured)
+    compare = nesting._compare_boxes
+    monkeypatch.setattr(
+        nesting,
+        "_compare_boxes",
+        lambda *boxes: (np.ones(len(boxes[1]), dtype=bool), compare(*boxes)[1]),
+    )
+    assert find_containers(contours) == quick
+    assert sum(map(len, quick)) > 100
+    assert len(measured) > 2 * quick_count

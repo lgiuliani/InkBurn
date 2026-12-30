@@ -207,6 +207,46 @@ def _common_areas(
     return total, common
 
 
+def _compare_boxes(
+    outer: NDArray[np.float64], lows: NDArray[np.float64], highs: NDArray[np.float64]
+) -> Tuple[NDArray[np.bool_], NDArray[np.bool_]]:
+    """Compare a polygon with many bounding boxes at once.
+
+    Most contours of a drawing are far from the edges of the others: their box is
+    then completely inside or outside, and nothing has to be measured.
+
+    Args:
+        outer: ``(n, 2)`` polygon vertices.
+        lows: ``(k, 2)`` lowest corner of each box.
+        highs: ``(k, 2)`` highest corner of each box.
+
+    Returns:
+        Two flags per box: an edge may meet it, and its lowest corner is inside.
+    """
+    ends = np.roll(outer, -1, axis=0)
+    edge_lows, edge_highs = np.minimum(outer, ends), np.maximum(outer, ends)
+    (x1, y1), (x2, y2) = outer.T, ends.T
+    direction = np.where(y2 > y1, 1, -1)
+    rise = np.where(y2 == y1, 1.0, y2 - y1)
+    met = np.empty(len(lows), dtype=np.bool_)
+    inside = np.empty(len(lows), dtype=np.bool_)
+    size = max(1, _CELLS // len(outer))
+    for first in range(0, len(lows), size):
+        part = slice(first, first + size)
+        low, high = lows[part, None], highs[part, None]
+        met[part] = (
+            (edge_lows[:, 0] <= high[..., 0])
+            & (edge_highs[:, 0] >= low[..., 0])
+            & (edge_lows[:, 1] <= high[..., 1])
+            & (edge_highs[:, 1] >= low[..., 1])
+        ).any(axis=1)
+        x, y = low[..., 0], low[..., 1]
+        crossed = (y1 <= y) != (y2 <= y)
+        left = x1 + (y - y1) * (x2 - x1) / rise < x
+        inside[part] = np.where(crossed & left, direction, 0).sum(axis=1) != 0
+    return met, inside
+
+
 def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
     """Check whether most of the area of a contour is inside another one.
 
@@ -284,15 +324,27 @@ def find_containers(segments: List[PathSegment]) -> List[List[int]]:
             for a, s in zip(arrays, segments)
         ]
     )
+    from_left = np.argsort(lows[:, 0])
+    lefts = lows[from_left, 0]
     for outer in np.flatnonzero(areas > 0):
-        candidates = (
-            (areas < areas[outer] * (1.0 - 1e-6))
-            & (lows >= lows[outer] - _CONTACT).all(axis=1)
-            & (highs <= highs[outer] + _CONTACT).all(axis=1)
-        )
-        for inner in np.flatnonzero(candidates):
-            holds = _surrounds if areas[inner] > 0 else _holds_line
-            if holds(arrays[outer], arrays[inner]):
+        low, high = lows[outer] - _CONTACT, highs[outer] + _CONTACT
+        near = from_left[slice(*np.searchsorted(lefts, (low[0], high[0])))]
+        candidates = near[
+            (areas[near] < areas[outer] * (1.0 - 1e-6))
+            & (lows[near] >= low).all(axis=1)
+            & (highs[near] <= high).all(axis=1)
+        ]
+        if not candidates.size:
+            continue
+        met, inside = _compare_boxes(arrays[outer], lows[candidates], highs[candidates])
+        for inner, is_met, is_inside in zip(candidates, met, inside):
+            if areas[inner] == 0:
+                held = _holds_line(arrays[outer], arrays[inner])
+            elif is_met:
+                held = _surrounds(arrays[outer], arrays[inner])
+            else:
+                held = bool(is_inside)
+            if held:
                 containers[inner].append(int(outer))
     return containers
 
