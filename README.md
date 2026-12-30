@@ -362,6 +362,8 @@ python -m pytest tests -q
 
 Some tests of the kerf compensation run Inkscape. They are skipped when it is not installed.
 
+The export time is measured apart, see [benchmarks/README.md](benchmarks/README.md).
+
 The tests of the windows need GTK, so they run with the Python of Inkscape (Windows example):
 
 ```bash

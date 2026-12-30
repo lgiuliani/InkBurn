@@ -1,0 +1,2237 @@
+{
+ "environment": {
+  "commit": "4e3b9e2",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 4,
+  "python": "3.12.3",
+  "inkex": "1.4.1",
+  "lxml": "5.4.0",
+  "numpy": "2.6.0",
+  "pillow": "10.2.0"
+ },
+ "results": {
+  "contours_1000": {
+   "summary": "1 000 contours, 1 cut job",
+   "seconds": 2.5582291310000187,
+   "all_seconds": [
+    2.5582291310000187,
+    2.5530289659999994,
+    2.7533329009999647
+   ],
+   "load_seconds": 0.002199861000008241,
+   "peak_memory_mb": 58.59765625,
+   "memory_at_rest_mb": 49.94921875,
+   "drawing_hash": "d0c834bbff35a6309c707d55768ebb582379ce3df4f1d81bd5bd76697baf1f96",
+   "drawing_bytes": 324784,
+   "counts": {
+    "segments": 1000,
+    "points": 21116,
+    "gcode_lines": 21294,
+    "gcode_bytes": 286919,
+    "gcode_hash": "1402520cbe2cd3cc2c3cab15f3b71fa32dc093952b3fb5e3506a8d7f6d0f8496"
+   },
+   "seconds_with_timers": 2.6238817770000082,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 1.0134000035577628e-05,
+     "own": 1.0134000035577628e-05
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.5434979610000141,
+     "own": 0.008703191998336024
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.46465385999999853,
+     "own": 0.004838138000707204
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 1.4612705569999775,
+     "own": 0.01625846300032663
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00028896199995642746,
+     "own": 2.8591999978289095e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0010157309999954123,
+     "own": 0.0010157309999954123
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.5667384619994209,
+     "own": 0.5667384619994209
+    },
+    "iter_clip_owners": {
+     "calls": 1000,
+     "total": 0.06982789200060324,
+     "own": 0.06982789200060324
+    },
+    "is_painted": {
+     "calls": 3000,
+     "total": 0.869621048001818,
+     "own": 0.6400178030010579
+    },
+    "has_visible_fill": {
+     "calls": 3000,
+     "total": 0.22960324500076013,
+     "own": 0.22960324500076013
+    },
+    "PathExtractor.machine_path": {
+     "calls": 1000,
+     "total": 0.10810720199896195,
+     "own": 0.10810720199896195
+    },
+    "flatten_path": {
+     "calls": 1000,
+     "total": 0.7087539730005119,
+     "own": 0.7087539730005119
+    },
+    "add_tabs": {
+     "calls": 1000,
+     "total": 0.00015803399924152473,
+     "own": 0.00015803399924152473
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.08185785200004148,
+     "own": 0.025166783999850395
+    },
+    "_area": {
+     "calls": 1000,
+     "total": 0.04986500299992258,
+     "own": 0.04986500299992258
+    },
+    "_compare_boxes": {
+     "calls": 201,
+     "total": 0.0068260650002685,
+     "own": 0.0068260650002685
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00026036999997813837,
+     "own": 0.00026036999997813837
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.034558122000021285,
+     "own": 0.007013208999353537
+    },
+    "rotate_closed_loop": {
+     "calls": 1000,
+     "total": 0.009112451999840232,
+     "own": 0.009112451999840232
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.005214323000018339,
+     "own": 0.005214323000018339
+    },
+    "NearestPoints.nearest": {
+     "calls": 1000,
+     "total": 0.013218138000809176,
+     "own": 0.013218138000809176
+    },
+    "simplify_polyline": {
+     "calls": 1000,
+     "total": 0.025816390999182204,
+     "own": 0.025816390999182204
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.14364279699998406,
+     "own": 0.09343827900079305
+    },
+    "TimeEstimator._plan": {
+     "calls": 8,
+     "total": 0.030340915999943263,
+     "own": 0.030340915999943263
+    }
+   }
+  },
+  "contours_5000": {
+   "summary": "5 000 contours, 1 cut job",
+   "seconds": 12.938913118000016,
+   "all_seconds": [
+    12.938913118000016,
+    12.803803536999965,
+    13.098548375000007
+   ],
+   "load_seconds": 0.008582047999993847,
+   "peak_memory_mb": 83.6640625,
+   "memory_at_rest_mb": 49.97265625,
+   "drawing_hash": "280bc2f27720e15d0ed4948f9953f67100ec40e82d101ffc4de39167d7536b3a",
+   "drawing_bytes": 1646516,
+   "counts": {
+    "segments": 5000,
+    "points": 105256,
+    "gcode_lines": 105949,
+    "gcode_bytes": 1454997,
+    "gcode_hash": "6ab5562241168cf0c28ed2c06c4307d315617be40f9e397a9cd72fdfd13ab830"
+   },
+   "seconds_with_timers": 13.516115307999996,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 8.86800000898802e-06,
+     "own": 8.86800000898802e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 3.0431085850000272,
+     "own": 0.04979759799709882
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 2.3593440049999685,
+     "own": 0.025215199001536348
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 7.322691762999966,
+     "own": 0.08131048700141719
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00030238599998710924,
+     "own": 2.541799995015026e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0028430279999724917,
+     "own": 0.0028430279999724917
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 2.9645073409998304,
+     "own": 2.9645073409998304
+    },
+    "iter_clip_owners": {
+     "calls": 5000,
+     "total": 0.38504063900285246,
+     "own": 0.38504063900285246
+    },
+    "is_painted": {
+     "calls": 15000,
+     "total": 4.519278386000451,
+     "own": 3.3212122789987006
+    },
+    "has_visible_fill": {
+     "calls": 15000,
+     "total": 1.1980661070017504,
+     "own": 1.1980661070017504
+    },
+    "PathExtractor.machine_path": {
+     "calls": 5000,
+     "total": 0.501034005000804,
+     "own": 0.501034005000804
+    },
+    "flatten_path": {
+     "calls": 5000,
+     "total": 3.4882559669964053,
+     "own": 3.4882559669964053
+    },
+    "add_tabs": {
+     "calls": 5000,
+     "total": 0.000851680999517157,
+     "own": 0.000851680999517157
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.43727766100005283,
+     "own": 0.14047448200244617
+    },
+    "_area": {
+     "calls": 5000,
+     "total": 0.25982166499829873,
+     "own": 0.25982166499829873
+    },
+    "_compare_boxes": {
+     "calls": 1001,
+     "total": 0.036981513999307936,
+     "own": 0.036981513999307936
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.000276968000036959,
+     "own": 0.000276968000036959
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.27257538899999645,
+     "own": 0.04988724900192665
+    },
+    "rotate_closed_loop": {
+     "calls": 5000,
+     "total": 0.04843359499881217,
+     "own": 0.04843359499881217
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.08642525499999465,
+     "own": 0.08642525499999465
+    },
+    "NearestPoints.nearest": {
+     "calls": 5000,
+     "total": 0.08782928999926298,
+     "own": 0.08782928999926298
+    },
+    "simplify_polyline": {
+     "calls": 5000,
+     "total": 0.13396666400052482,
+     "own": 0.13396666400052482
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.7723730870000054,
+     "own": 0.47929421299949126
+    },
+    "TimeEstimator._plan": {
+     "calls": 28,
+     "total": 0.16385109699996292,
+     "own": 0.16385109699996292
+    }
+   }
+  },
+  "contours_10000": {
+   "summary": "10 000 contours, 1 cut job",
+   "seconds": 26.072876409000003,
+   "all_seconds": [
+    33.24859302499999,
+    25.848611955000024,
+    26.072876409000003
+   ],
+   "load_seconds": 0.016710461000002397,
+   "peak_memory_mb": 115.59375,
+   "memory_at_rest_mb": 49.93359375,
+   "drawing_hash": "9812381feaa21dedaa189865951dc0b2e1c018137f5e5d6a26efa260001ad91e",
+   "drawing_bytes": 3316089,
+   "counts": {
+    "segments": 10000,
+    "points": 210448,
+    "gcode_lines": 211624,
+    "gcode_bytes": 2948818,
+    "gcode_hash": "42d080a6770250abaa6d450f8b800dcf555406242d39ff5cbc4ec201c6d79c69"
+   },
+   "seconds_with_timers": 27.200835634999976,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 1.2453000010737014e-05,
+     "own": 1.2453000010737014e-05
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 5.4147987650000005,
+     "own": 0.08597964399353941
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 4.7274949779999815,
+     "own": 0.048359759996174034
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 15.516307583000014,
+     "own": 0.17763230299351562
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00026985599998852194,
+     "own": 2.7677999980824097e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.005978238000011515,
+     "own": 0.005978238000011515
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 5.815855098010786,
+     "own": 5.815855098010786
+    },
+    "iter_clip_owners": {
+     "calls": 10000,
+     "total": 0.6920518920012455,
+     "own": 0.6920518920012455
+    },
+    "is_painted": {
+     "calls": 30000,
+     "total": 8.926946664002799,
+     "own": 6.5585290290044895
+    },
+    "has_visible_fill": {
+     "calls": 30000,
+     "total": 2.368417634998309,
+     "own": 2.368417634998309
+    },
+    "PathExtractor.machine_path": {
+     "calls": 10000,
+     "total": 1.0964378509993367,
+     "own": 1.0964378509993367
+    },
+    "flatten_path": {
+     "calls": 10000,
+     "total": 7.425398858999699,
+     "own": 7.425398858999699
+    },
+    "add_tabs": {
+     "calls": 10000,
+     "total": 0.0017487930028323717,
+     "own": 0.0017487930028323717
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.9237145240000473,
+     "own": 0.3489878609991024
+    },
+    "_area": {
+     "calls": 10000,
+     "total": 0.5052103430018633,
+     "own": 0.5052103430018633
+    },
+    "_compare_boxes": {
+     "calls": 2001,
+     "total": 0.06951631999908159,
+     "own": 0.06951631999908159
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00024217800000769785,
+     "own": 0.00024217800000769785
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.46447593800002096,
+     "own": 0.1004028570025639
+    },
+    "rotate_closed_loop": {
+     "calls": 10000,
+     "total": 0.09224472799644445,
+     "own": 0.09224472799644445
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.08135215400000106,
+     "own": 0.08135215400000106
+    },
+    "NearestPoints.nearest": {
+     "calls": 10000,
+     "total": 0.19047619900101154,
+     "own": 0.19047619900101154
+    },
+    "simplify_polyline": {
+     "calls": 10000,
+     "total": 0.26032297300167784,
+     "own": 0.26032297300167784
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 1.512810021000007,
+     "own": 0.9481237029984868
+    },
+    "TimeEstimator._plan": {
+     "calls": 53,
+     "total": 0.3073449489998552,
+     "own": 0.3073449489998552
+    }
+   }
+  },
+  "jobs_4x500": {
+   "summary": "4 layers of 500 contours, 8 jobs (4 cut, 3 contour, 1 fill), cuts last",
+   "seconds": 9.218930451999995,
+   "all_seconds": [
+    9.218930451999995,
+    8.795084770000017,
+    9.292724734999979
+   ],
+   "load_seconds": 0.003685350000012022,
+   "peak_memory_mb": 70.43359375,
+   "memory_at_rest_mb": 50.0703125,
+   "drawing_hash": "b950e62d4a89d3cd34f89a8731f9353541c6d7a368b0597ad472c87efae30e43",
+   "drawing_bytes": 535445,
+   "counts": {
+    "segments": 13123,
+    "points": 98537,
+    "gcode_lines": 113575,
+    "gcode_bytes": 1660473,
+    "gcode_hash": "b2426d315ded16309fef1776ec7aeef50cea27c0f2ff5e6d5ee38402079113b1"
+   },
+   "seconds_with_timers": 10.05542360000004,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 1.2036815480000769,
+     "own": 0.32294075799882194
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 4,
+     "total": 1.1755233089999138,
+     "own": 0.020868442003234122
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 4,
+     "total": 0.9720834190000005,
+     "own": 0.010961480997593753
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 7,
+     "total": 4.300079301999972,
+     "own": 0.06193088399766111
+    },
+    "ExportGCode._fill_segments": {
+     "calls": 1,
+     "total": 1.3795334459999822,
+     "own": 0.09174419300177306
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 0.13102936299992507,
+     "own": 0.011334772000736848
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0003372239999634985,
+     "own": 4.050199993343995e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0016925489999266574,
+     "own": 0.0016925489999266574
+    },
+    "iter_visible_shapes": {
+     "calls": 20,
+     "total": 2.0421198130023868,
+     "own": 2.0421198130023868
+    },
+    "iter_clip_owners": {
+     "calls": 2000,
+     "total": 0.1539308549992029,
+     "own": 0.1539308549992029
+    },
+    "is_painted": {
+     "calls": 9500,
+     "total": 2.7561032839944346,
+     "own": 1.6607106599915369
+    },
+    "has_visible_fill": {
+     "calls": 10000,
+     "total": 1.2128413670038753,
+     "own": 1.2128413670038753
+    },
+    "read_fill": {
+     "calls": 500,
+     "total": 0.10211405500012916,
+     "own": 0.10211405500012916
+    },
+    "polygons_svg_bbox": {
+     "calls": 500,
+     "total": 0.01903059400069651,
+     "own": 0.01903059400069651
+    },
+    "apply_fill_power_to_hatch": {
+     "calls": 9623,
+     "total": 0.016698842998607688,
+     "own": 0.016698842998607688
+    },
+    "PathExtractor.machine_path": {
+     "calls": 3500,
+     "total": 0.3309238240004788,
+     "own": 0.3309238240004788
+    },
+    "flatten_path": {
+     "calls": 3500,
+     "total": 2.080585059002942,
+     "own": 2.080585059002942
+    },
+    "add_tabs": {
+     "calls": 3500,
+     "total": 0.016237474001513874,
+     "own": 0.016237474001513874
+    },
+    "find_containers": {
+     "calls": 7,
+     "total": 0.29737525899975026,
+     "own": 0.08936677200267695
+    },
+    "_area": {
+     "calls": 3500,
+     "total": 0.1885336589958797,
+     "own": 0.1885336589958797
+    },
+    "_compare_boxes": {
+     "calls": 500,
+     "total": 0.0194748280011936,
+     "own": 0.0194748280011936
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00029672200003005855,
+     "own": 0.00029672200003005855
+    },
+    "merge_shared_lines": {
+     "calls": 1,
+     "total": 0.06614696299993739,
+     "own": 0.06614696299993739
+    },
+    "PathOptimizer.optimize": {
+     "calls": 8,
+     "total": 0.4774063740001111,
+     "own": 0.13537307199635507
+    },
+    "rotate_closed_loop": {
+     "calls": 3001,
+     "total": 0.029864774996894994,
+     "own": 0.029864774996894994
+    },
+    "NearestPoints.__init__": {
+     "calls": 8,
+     "total": 0.10957761899999241,
+     "own": 0.10957761899999241
+    },
+    "NearestPoints.nearest": {
+     "calls": 13123,
+     "total": 0.20259090800686863,
+     "own": 0.20259090800686863
+    },
+    "generate_hatch_lines_for_polygons": {
+     "calls": 500,
+     "total": 0.04633412599969233,
+     "own": 0.04633412599969233
+    },
+    "adjust_scan_line": {
+     "calls": 9623,
+     "total": 0.11969459099918822,
+     "own": 0.11969459099918822
+    },
+    "simplify_polyline": {
+     "calls": 13623,
+     "total": 0.10587983500886367,
+     "own": 0.10587983500886367
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 8,
+     "total": 0.8665495129998817,
+     "own": 0.5883633169910354
+    },
+    "TimeEstimator._plan": {
+     "calls": 30,
+     "total": 0.17677604800007884,
+     "own": 0.17677604800007884
+    }
+   }
+  },
+  "raster_1000_photo": {
+   "summary": "1000 x 1000 photo, gray levels",
+   "seconds": 10.414305501999934,
+   "all_seconds": [
+    10.282744904000083,
+    10.414305501999934,
+    10.434547688000066
+   ],
+   "load_seconds": 0.0025582139999187348,
+   "peak_memory_mb": 361.3828125,
+   "memory_at_rest_mb": 50.015625,
+   "drawing_hash": "c73525f2b1eee34b79314518e8531d935fb00b9af1142a43cfd948dd6b07fcc2",
+   "drawing_bytes": 807911,
+   "counts": {
+    "segments": 1000,
+    "points": 909990,
+    "gcode_lines": 910004,
+    "gcode_bytes": 8795042,
+    "gcode_hash": "3fc4e7a5865a9697ea255282150aaac6c5ee0b16110ffb1e82483b997721dc5b"
+   },
+   "seconds_with_timers": 10.070006938000006,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 9.949999935088272e-06,
+     "own": 9.949999935088272e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.00021389900007307006,
+     "own": 2.2394999859898235e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 2.4689999236215954e-06,
+     "own": 2.4689999236215954e-06
+    },
+    "ExportGCode._raster_segments": {
+     "calls": 1,
+     "total": 2.922463023999967,
+     "own": 0.003287828002612514
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 1.8790722850000066,
+     "own": 0.00457506499833471
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0002479930000163222,
+     "own": 1.433900001757138e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006480870000586947,
+     "own": 0.0006480870000586947
+    },
+    "get_image_elements": {
+     "calls": 3,
+     "total": 0.00031030400020881643,
+     "own": 0.00031030400020881643
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 4.487100011374423e-05,
+     "own": 4.487100011374423e-05
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002336539999987508,
+     "own": 0.0002336539999987508
+    },
+    "open_bitmap": {
+     "calls": 1,
+     "total": 0.012315669999907186,
+     "own": 0.012315669999907186
+    },
+    "_to_grayscale": {
+     "calls": 1,
+     "total": 0.00013789600006930414,
+     "own": 0.00013789600006930414
+    },
+    "_render": {
+     "calls": 1,
+     "total": 1.6660000028423383e-06,
+     "own": 1.6660000028423383e-06
+    },
+    "RasterProcessor._scan_lines": {
+     "calls": 1,
+     "total": 2.9066485099973534,
+     "own": 2.842041617995278
+    },
+    "_power_runs": {
+     "calls": 1000,
+     "total": 0.06460689200207526,
+     "own": 0.06460689200207526
+    },
+    "adjust_scan_line": {
+     "calls": 1000,
+     "total": 1.8744972200016718,
+     "own": 1.8744972200016718
+    },
+    "simplify_polyline": {
+     "calls": 1000,
+     "total": 0.07577243200057637,
+     "own": 0.07577243200057637
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 5.194685443000026,
+     "own": 3.7782437109990497
+    },
+    "TimeEstimator._plan": {
+     "calls": 227,
+     "total": 1.340954891000365,
+     "own": 1.340954891000365
+    }
+   }
+  },
+  "raster_1000_dither": {
+   "summary": "1000 x 1000 photo, dithered",
+   "seconds": 7.247287395000058,
+   "all_seconds": [
+    7.3364410429999225,
+    7.247287395000058,
+    7.2471366040000476
+   ],
+   "load_seconds": 0.002490115999989939,
+   "peak_memory_mb": 280.28515625,
+   "memory_at_rest_mb": 49.93359375,
+   "drawing_hash": "9d3ca74742a54d428b771c1efdeef25e61da94f36ffb22ad55157fe70f232eab",
+   "drawing_bytes": 807930,
+   "counts": {
+    "segments": 1000,
+    "points": 670636,
+    "gcode_lines": 670650,
+    "gcode_bytes": 5842481,
+    "gcode_hash": "e2f8c9f4d47d4434a38bf64251dc4633a9ab4cfb691a550ebb8b8be529ebd66f"
+   },
+   "seconds_with_timers": 10.389721186000088,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 1.2137999988226511e-05,
+     "own": 1.2137999988226511e-05
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.0002000690000159011,
+     "own": 2.2799000134909875e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 2.671999936865177e-06,
+     "own": 2.671999936865177e-06
+    },
+    "ExportGCode._raster_segments": {
+     "calls": 1,
+     "total": 2.2852251900000056,
+     "own": 0.003170176002527114
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 1.974841868999988,
+     "own": 0.007641701001148249
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0002457570000160558,
+     "own": 1.6934999962359143e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006469530000003942,
+     "own": 0.0006469530000003942
+    },
+    "get_image_elements": {
+     "calls": 3,
+     "total": 0.00031733899993469095,
+     "own": 0.00031733899993469095
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 3.975999993599544e-05,
+     "own": 3.975999993599544e-05
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00022882200005369668,
+     "own": 0.00022882200005369668
+    },
+    "open_bitmap": {
+     "calls": 1,
+     "total": 0.012997800999983156,
+     "own": 0.012997800999983156
+    },
+    "_to_grayscale": {
+     "calls": 1,
+     "total": 0.0001560719999815774,
+     "own": 0.0001560719999815774
+    },
+    "_render": {
+     "calls": 1,
+     "total": 0.004366484000001947,
+     "own": 0.004366484000001947
+    },
+    "RasterProcessor._scan_lines": {
+     "calls": 1,
+     "total": 2.264452810997568,
+     "own": 2.203365305995476
+    },
+    "_power_runs": {
+     "calls": 1000,
+     "total": 0.06108750500209226,
+     "own": 0.06108750500209226
+    },
+    "adjust_scan_line": {
+     "calls": 1000,
+     "total": 1.9672001679988398,
+     "own": 1.9672001679988398
+    },
+    "simplify_polyline": {
+     "calls": 1000,
+     "total": 0.10743765899985647,
+     "own": 0.10743765899985647
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 6.034199471999955,
+     "own": 4.104361905000815
+    },
+    "TimeEstimator._plan": {
+     "calls": 168,
+     "total": 1.8265159269992637,
+     "own": 1.8265159269992637
+    }
+   }
+  },
+  "raster_1000_logo": {
+   "summary": "1000 x 1000 black and white logo",
+   "seconds": 0.2392885379999825,
+   "all_seconds": [
+    0.22455165700000634,
+    0.2392885379999825,
+    0.27659884299998794
+   ],
+   "load_seconds": 0.00023220200000650948,
+   "peak_memory_mb": 54.05859375,
+   "memory_at_rest_mb": 49.99609375,
+   "drawing_hash": "25ee8c83adec7774f9889de13aadab1ec82ea41814673453e472efe238f1ffde",
+   "drawing_bytes": 14591,
+   "counts": {
+    "segments": 655,
+    "points": 3126,
+    "gcode_lines": 3140,
+    "gcode_bytes": 26730,
+    "gcode_hash": "9a5a650fa4ce09add424d7aafeb320650cf6d00df64e10524d92bc7bf5a91080"
+   },
+   "seconds_with_timers": 0.4121022740000626,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 9.542000043438748e-06,
+     "own": 9.542000043438748e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.00020204800000556133,
+     "own": 2.5597000217203458e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 3.395000021555461e-06,
+     "own": 3.395000021555461e-06
+    },
+    "ExportGCode._raster_segments": {
+     "calls": 1,
+     "total": 0.36388954899996406,
+     "own": 0.0019885990018337907
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 0.018071066999937102,
+     "own": 0.002039393000700329
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0002719639999213541,
+     "own": 1.3874999922336428e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0007933529999490929,
+     "own": 0.0007933529999490929
+    },
+    "get_image_elements": {
+     "calls": 3,
+     "total": 0.000346756999988429,
+     "own": 0.000346756999988429
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 4.407599988098809e-05,
+     "own": 4.407599988098809e-05
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002580889999990177,
+     "own": 0.0002580889999990177
+    },
+    "open_bitmap": {
+     "calls": 1,
+     "total": 0.007873175000099764,
+     "own": 0.007873175000099764
+    },
+    "_to_grayscale": {
+     "calls": 1,
+     "total": 0.0003819679999423897,
+     "own": 0.0003819679999423897
+    },
+    "_render": {
+     "calls": 1,
+     "total": 1.973000053112628e-06,
+     "own": 1.973000053112628e-06
+    },
+    "RasterProcessor._scan_lines": {
+     "calls": 1,
+     "total": 0.3535530189980136,
+     "own": 0.2867628069999455
+    },
+    "_power_runs": {
+     "calls": 1000,
+     "total": 0.06679021199806812,
+     "own": 0.06679021199806812
+    },
+    "adjust_scan_line": {
+     "calls": 655,
+     "total": 0.016031673999236773,
+     "own": 0.016031673999236773
+    },
+    "simplify_polyline": {
+     "calls": 655,
+     "total": 0.0007919049971860659,
+     "own": 0.0007919049971860659
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.01903714900004161,
+     "own": 0.018222935002881968
+    },
+    "TimeEstimator._plan": {
+     "calls": 4,
+     "total": 0.007280474000026516,
+     "own": 0.007280474000026516
+    }
+   }
+  },
+  "raster_4000_photo": {
+   "summary": "4000 x 4000 photo, gray levels",
+   "seconds": 163.60068828299995,
+   "all_seconds": [
+    163.60068828299995
+   ],
+   "load_seconds": 0.028365293999968344,
+   "peak_memory_mb": 4978.3359375,
+   "memory_at_rest_mb": 50.04296875,
+   "drawing_hash": "ff375277ce4968838830e195b6b1fe35e4c8fe74abed16030aea05a4944f55ee",
+   "drawing_bytes": 12852811,
+   "counts": {
+    "segments": 4000,
+    "points": 14514137,
+    "gcode_lines": 14514151,
+    "gcode_bytes": 152306142,
+    "gcode_hash": "2d706e0555b3892efcac6387c827d98dfe609bc0e277b49ae6ad99d4ba951366"
+   },
+   "seconds_with_timers": 170.490870201,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 2.747999997154693e-05,
+     "own": 2.747999997154693e-05
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.00033803300004819903,
+     "own": 2.894900001138012e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 2.83800000033807e-06,
+     "own": 2.83800000033807e-06
+    },
+    "ExportGCode._raster_segments": {
+     "calls": 1,
+     "total": 54.28216124000005,
+     "own": 0.045772556001566045
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 29.541592301000037,
+     "own": 0.04957875000138756
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00035794200005057064,
+     "own": 2.9958000027363596e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.000697925000054056,
+     "own": 0.000697925000054056
+    },
+    "get_image_elements": {
+     "calls": 3,
+     "total": 0.0004479959999343919,
+     "own": 0.0004479959999343919
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 3.987800005234021e-05,
+     "own": 3.987800005234021e-05
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00032798400002320705,
+     "own": 0.00032798400002320705
+    },
+    "open_bitmap": {
+     "calls": 1,
+     "total": 0.15387950299998465,
+     "own": 0.15387950299998465
+    },
+    "_to_grayscale": {
+     "calls": 1,
+     "total": 0.003507956000021295,
+     "own": 0.003507956000021295
+    },
+    "_render": {
+     "calls": 1,
+     "total": 2.352000024075096e-06,
+     "own": 2.352000024075096e-06
+    },
+    "RasterProcessor._scan_lines": {
+     "calls": 1,
+     "total": 54.07892689499852,
+     "own": 49.19691070499755
+    },
+    "_power_runs": {
+     "calls": 4000,
+     "total": 4.882016190000968,
+     "own": 4.882016190000968
+    },
+    "adjust_scan_line": {
+     "calls": 4000,
+     "total": 29.49201355099865,
+     "own": 29.49201355099865
+    },
+    "simplify_polyline": {
+     "calls": 4000,
+     "total": 1.2290261619980356,
+     "own": 1.2290261619980356
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 85.56225476999998,
+     "own": 62.16428089200713
+    },
+    "TimeEstimator._plan": {
+     "calls": 3561,
+     "total": 22.172154670994814,
+     "own": 22.172154670994814
+    }
+   }
+  },
+  "raster_4000_logo": {
+   "summary": "4000 x 4000 black and white logo",
+   "seconds": 3.133980434000023,
+   "all_seconds": [
+    3.139823428999989,
+    3.133980434000023,
+    3.11036187600007
+   ],
+   "load_seconds": 0.0005586710000216044,
+   "peak_memory_mb": 97.47265625,
+   "memory_at_rest_mb": 50.05859375,
+   "drawing_hash": "d1f0971b56c64a624e7b84f1e82b60b8c9a638fb0cdc51c46324c83c81a31a3a",
+   "drawing_bytes": 130551,
+   "counts": {
+    "segments": 2605,
+    "points": 12426,
+    "gcode_lines": 12440,
+    "gcode_bytes": 116923,
+    "gcode_hash": "067e504bc3e6d6f256302ec6982731c102cc4799fe574954c8daa05c473fd243"
+   },
+   "seconds_with_timers": 3.148055304999957,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 6.022999968990916e-06,
+     "own": 6.022999968990916e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.00019445899999936955,
+     "own": 2.0970999912606203e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 2.1619999870381434e-06,
+     "own": 2.1619999870381434e-06
+    },
+    "ExportGCode._raster_segments": {
+     "calls": 1,
+     "total": 3.0282595090000086,
+     "own": 0.010146168996811866
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 0.045577052999988155,
+     "own": 0.0032694040022533954
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00022083600003952597,
+     "own": 1.3235000096756266e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006311660000619668,
+     "own": 0.0006311660000619668
+    },
+    "get_image_elements": {
+     "calls": 3,
+     "total": 0.00030480800000987074,
+     "own": 0.00030480800000987074
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 3.663600000436418e-05,
+     "own": 3.663600000436418e-05
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002076009999427697,
+     "own": 0.0002076009999427697
+    },
+    "open_bitmap": {
+     "calls": 1,
+     "total": 0.02404781699999603,
+     "own": 0.02404781699999603
+    },
+    "_to_grayscale": {
+     "calls": 1,
+     "total": 0.005079707000049893,
+     "own": 0.005079707000049893
+    },
+    "_render": {
+     "calls": 1,
+     "total": 2.319000032002805e-06,
+     "own": 2.319000032002805e-06
+    },
+    "RasterProcessor._scan_lines": {
+     "calls": 1,
+     "total": 2.9889106080031524,
+     "own": 2.4097349080076356
+    },
+    "_power_runs": {
+     "calls": 4000,
+     "total": 0.5791756999955169,
+     "own": 0.5791756999955169
+    },
+    "adjust_scan_line": {
+     "calls": 2605,
+     "total": 0.04230764899773476,
+     "own": 0.04230764899773476
+    },
+    "simplify_polyline": {
+     "calls": 2605,
+     "total": 0.002242886997464666,
+     "own": 0.002242886997464666
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.06988622999995187,
+     "own": 0.049934966002410874
+    },
+    "TimeEstimator._plan": {
+     "calls": 7,
+     "total": 0.017981298999984574,
+     "own": 0.017981298999984574
+    }
+   }
+  },
+  "vertices_10000": {
+   "summary": "1 contour of 10 000 vertices, cut",
+   "seconds": 0.40007565400003386,
+   "all_seconds": [
+    0.3947435759999962,
+    0.40530441199996403,
+    0.40007565400003386
+   ],
+   "load_seconds": 0.0008325109999987035,
+   "peak_memory_mb": 60.35546875,
+   "memory_at_rest_mb": 50.0234375,
+   "drawing_hash": "0801446ae260e16bb71b5e56120f4e0f42538d1fd46d42bba9a04aefb6c11813",
+   "drawing_bytes": 189684,
+   "counts": {
+    "segments": 1,
+    "points": 10001,
+    "gcode_lines": 7515,
+    "gcode_bytes": 100838,
+    "gcode_hash": "004ba43f40ad40d735f6cf5de4dc7e9f3a8155c0584a55c82c1ffa1624335b60"
+   },
+   "seconds_with_timers": 0.40494708700009596,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 6.009000003359688e-06,
+     "own": 6.009000003359688e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.023123798999904466,
+     "own": 7.392599991362658e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.02172219099998074,
+     "own": 2.553299987084756e-05
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 0.2857488969999622,
+     "own": 0.00042912599997180223
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00022782300004564604,
+     "own": 2.1356000047489943e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006273720000535832,
+     "own": 0.0006273720000535832
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.07370090300003085,
+     "own": 0.07370090300003085
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 0.00012966399992819788,
+     "own": 0.00012966399992819788
+    },
+    "is_painted": {
+     "calls": 3,
+     "total": 0.001620796999986851,
+     "own": 0.0008955160000141404
+    },
+    "has_visible_fill": {
+     "calls": 3,
+     "total": 0.0007252809999727106,
+     "own": 0.0007252809999727106
+    },
+    "PathExtractor.machine_path": {
+     "calls": 1,
+     "total": 0.02593358100000387,
+     "own": 0.02593358100000387
+    },
+    "flatten_path": {
+     "calls": 1,
+     "total": 0.2077887489999739,
+     "own": 0.2077887489999739
+    },
+    "add_tabs": {
+     "calls": 1,
+     "total": 2.8169999950478086e-06,
+     "own": 2.8169999950478086e-06
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.017493117000071834,
+     "own": 0.014527498000006744
+    },
+    "_area": {
+     "calls": 1,
+     "total": 0.0029656190000650895,
+     "own": 0.0029656190000650895
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002064669999981561,
+     "own": 0.0002064669999981561
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.0033966740001005746,
+     "own": 6.715700021686644e-05
+    },
+    "rotate_closed_loop": {
+     "calls": 1,
+     "total": 0.0032449189999397277,
+     "own": 0.0032449189999397277
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 7.772699996166921e-05,
+     "own": 7.772699996166921e-05
+    },
+    "NearestPoints.nearest": {
+     "calls": 1,
+     "total": 6.870999982311332e-06,
+     "own": 6.870999982311332e-06
+    },
+    "simplify_polyline": {
+     "calls": 1,
+     "total": 0.015133851999962644,
+     "own": 0.015133851999962644
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.06370209200008503,
+     "own": 0.03926889100023345
+    },
+    "TimeEstimator._plan": {
+     "calls": 5,
+     "total": 0.01704693299984683,
+     "own": 0.01704693299984683
+    }
+   }
+  },
+  "vertices_100000": {
+   "summary": "1 contour of 100 000 vertices, cut",
+   "seconds": 3.8764043040000615,
+   "all_seconds": [
+    3.912149697000018,
+    3.8764043040000615,
+    3.8228436299999657
+   ],
+   "load_seconds": 0.005566499999986263,
+   "peak_memory_mb": 131.01953125,
+   "memory_at_rest_mb": 50.0625,
+   "drawing_hash": "329764747974ad32bd16ef24ef67a66957ffede44d4a6a0e66499dc7e75c87ff",
+   "drawing_bytes": 1893222,
+   "counts": {
+    "segments": 1,
+    "points": 100001,
+    "gcode_lines": 25015,
+    "gcode_bytes": 341286,
+    "gcode_hash": "6c3f7c7ee3ea6746107c0be599972310dbe16b7172ffacd4daf133c9f1897e5d"
+   },
+   "seconds_with_timers": 3.861014618000013,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 8.368999942831579e-06,
+     "own": 8.368999942831579e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.24987566400000105,
+     "own": 5.47999999298554e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.25316047900003014,
+     "own": 3.8141999993968057e-05
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 2.9861681739999995,
+     "own": 0.0025221459998192586
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0002788290000808047,
+     "own": 2.34760001376344e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.000607639999998355,
+     "own": 0.000607639999998355
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.7331768740002644,
+     "own": 0.7331768740002644
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 8.767999997871812e-05,
+     "own": 8.767999997871812e-05
+    },
+    "is_painted": {
+     "calls": 3,
+     "total": 0.0017910139999912644,
+     "own": 0.0009717790001104731
+    },
+    "has_visible_fill": {
+     "calls": 3,
+     "total": 0.0008192349998807913,
+     "own": 0.0008192349998807913
+    },
+    "PathExtractor.machine_path": {
+     "calls": 1,
+     "total": 0.3251939909999919,
+     "own": 0.3251939909999919
+    },
+    "flatten_path": {
+     "calls": 1,
+     "total": 2.339726669000015,
+     "own": 2.339726669000015
+    },
+    "add_tabs": {
+     "calls": 1,
+     "total": 4.572999955598789e-06,
+     "own": 4.572999955598789e-06
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.05349302100000841,
+     "own": 0.030565788999979304
+    },
+    "_area": {
+     "calls": 1,
+     "total": 0.022927232000029107,
+     "own": 0.022927232000029107
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002553529999431703,
+     "own": 0.0002553529999431703
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.03311540700008209,
+     "own": 0.00011253399998167879
+    },
+    "rotate_closed_loop": {
+     "calls": 1,
+     "total": 0.03290590200003862,
+     "own": 0.03290590200003862
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 8.80210000104853e-05,
+     "own": 8.80210000104853e-05
+    },
+    "NearestPoints.nearest": {
+     "calls": 1,
+     "total": 8.950000051299867e-06,
+     "own": 8.950000051299867e-06
+    },
+    "simplify_polyline": {
+     "calls": 1,
+     "total": 0.2213361870000199,
+     "own": 0.2213361870000199
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.36247199199999613,
+     "own": 0.10559439899986955
+    },
+    "TimeEstimator._plan": {
+     "calls": 10,
+     "total": 0.03632965600013449,
+     "own": 0.03632965600013449
+    }
+   }
+  },
+  "vertices_nested": {
+   "summary": "10 nested contours of 10 000 vertices, cut",
+   "seconds": 3.8470194700000775,
+   "all_seconds": [
+    3.8248373159999574,
+    3.964514061999921,
+    3.8470194700000775
+   ],
+   "load_seconds": 0.006381680999993478,
+   "peak_memory_mb": 78.78515625,
+   "memory_at_rest_mb": 49.99609375,
+   "drawing_hash": "33140b97bd95d7afb882247cd3f16a0e80ab47fc4eff8328aa50d280ec186aa4",
+   "drawing_bytes": 1900350,
+   "counts": {
+    "segments": 10,
+    "points": 100010,
+    "gcode_lines": 57129,
+    "gcode_bytes": 763165,
+    "gcode_hash": "23b689c54f2c46f02c20e672fc7ad4a2e87be69159e397986b10ba8abe43e3b7"
+   },
+   "seconds_with_timers": 3.8119113069999457,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 7.654999990336364e-06,
+     "own": 7.654999990336364e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.23865758199997344,
+     "own": 0.0003135609999844746
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.22288276500000848,
+     "own": 0.00020579400018050364
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 2.8749265370000785,
+     "own": 0.0030425670006479777
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00023029800001950207,
+     "own": 2.1682000010514457e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006196920001002582,
+     "own": 0.0006196920001002582
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.6648602489998439,
+     "own": 0.6648602489998439
+    },
+    "iter_clip_owners": {
+     "calls": 10,
+     "total": 0.0007368519999317868,
+     "own": 0.0007368519999317868
+    },
+    "is_painted": {
+     "calls": 30,
+     "total": 0.015318138999532493,
+     "own": 0.007782093999594508
+    },
+    "has_visible_fill": {
+     "calls": 30,
+     "total": 0.007536044999937985,
+     "own": 0.007536044999937985
+    },
+    "PathExtractor.machine_path": {
+     "calls": 10,
+     "total": 0.3545859199999768,
+     "own": 0.3545859199999768
+    },
+    "flatten_path": {
+     "calls": 10,
+     "total": 2.1109568469998976,
+     "own": 2.1109568469998976
+    },
+    "add_tabs": {
+     "calls": 10,
+     "total": 6.1920000007376075e-06,
+     "own": 6.1920000007376075e-06
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 0.1638247200000933,
+     "own": 0.04618227299977207
+    },
+    "_area": {
+     "calls": 10,
+     "total": 0.018253122000146504,
+     "own": 0.018253122000146504
+    },
+    "_compare_boxes": {
+     "calls": 9,
+     "total": 0.004205652000109694,
+     "own": 0.004205652000109694
+    },
+    "_surrounds": {
+     "calls": 12,
+     "total": 0.09518367300006503,
+     "own": 0.09518367300006503
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0002086160000089876,
+     "own": 0.0002086160000089876
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.022616042999970887,
+     "own": 0.00023938500021358777
+    },
+    "rotate_closed_loop": {
+     "calls": 10,
+     "total": 0.02205705499989108,
+     "own": 0.02205705499989108
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.000248424000005798,
+     "own": 0.000248424000005798
+    },
+    "NearestPoints.nearest": {
+     "calls": 10,
+     "total": 7.117899986042175e-05,
+     "own": 7.117899986042175e-05
+    },
+    "simplify_polyline": {
+     "calls": 10,
+     "total": 0.14572465999981432,
+     "own": 0.14572465999981432
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.4611118829999441,
+     "own": 0.23493618699990293
+    },
+    "TimeEstimator._plan": {
+     "calls": 17,
+     "total": 0.08660088800036192,
+     "own": 0.08660088800036192
+    }
+   }
+  },
+  "nesting_300_rings": {
+   "summary": "300 contours all nested in each other, cut",
+   "seconds": 4.2467527250000785,
+   "all_seconds": [
+    4.192378033999944,
+    4.2467527250000785,
+    4.35059281000008
+   ],
+   "load_seconds": 0.00146939499995824,
+   "peak_memory_mb": 57.62890625,
+   "memory_at_rest_mb": 50.046875,
+   "drawing_hash": "8b954792f742a0f92a44c3a942084f73eddea5b6dbd947a949f14e5528f49bcd",
+   "drawing_bytes": 387788,
+   "counts": {
+    "segments": 300,
+    "points": 19500,
+    "gcode_lines": 19733,
+    "gcode_bytes": 271803,
+    "gcode_hash": "0e2c537ded7b5fbeceb3ec675baec429e4c477db8553e0837b6a22602b0bdbe1"
+   },
+   "seconds_with_timers": 4.30140894599981,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 6.198999926709803e-06,
+     "own": 6.198999926709803e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.1928935390001243,
+     "own": 0.0026494490043660335
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.16826055499996073,
+     "own": 0.0014620540011947014
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 3.7999381140000423,
+     "own": 0.005335840001180259
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0001950089999809279,
+     "own": 2.1879000087210443e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006301129999428667,
+     "own": 0.0006301129999428667
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.2570557940005074,
+     "own": 0.2570557940005074
+    },
+    "iter_clip_owners": {
+     "calls": 300,
+     "total": 0.0205905329999041,
+     "own": 0.0205905329999041
+    },
+    "is_painted": {
+     "calls": 900,
+     "total": 0.25907461999622683,
+     "own": 0.19014176699693053
+    },
+    "has_visible_fill": {
+     "calls": 900,
+     "total": 0.0689328529992963,
+     "own": 0.0689328529992963
+    },
+    "PathExtractor.machine_path": {
+     "calls": 300,
+     "total": 0.060901795998233865,
+     "own": 0.060901795998233865
+    },
+    "flatten_path": {
+     "calls": 300,
+     "total": 0.40738831900011974,
+     "own": 0.40738831900011974
+    },
+    "add_tabs": {
+     "calls": 300,
+     "total": 6.462099850068626e-05,
+     "own": 6.462099850068626e-05
+    },
+    "find_containers": {
+     "calls": 1,
+     "total": 3.133358054999917,
+     "own": 0.08858351300659706
+    },
+    "_area": {
+     "calls": 300,
+     "total": 0.01814077900075972,
+     "own": 0.01814077900075972
+    },
+    "_compare_boxes": {
+     "calls": 299,
+     "total": 0.0420563440013666,
+     "own": 0.0420563440013666
+    },
+    "_surrounds": {
+     "calls": 13937,
+     "total": 2.9845774189911936,
+     "own": 2.9845774189911936
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.00017312999989371747,
+     "own": 0.00017312999989371747
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.013211126999976841,
+     "own": 0.0038304150004933035
+    },
+    "rotate_closed_loop": {
+     "calls": 300,
+     "total": 0.005006389999834937,
+     "own": 0.005006389999834937
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.0027681309998115466,
+     "own": 0.0027681309998115466
+    },
+    "NearestPoints.nearest": {
+     "calls": 300,
+     "total": 0.0016061909998370538,
+     "own": 0.0016061909998370538
+    },
+    "simplify_polyline": {
+     "calls": 300,
+     "total": 0.022903214999587362,
+     "own": 0.022903214999587362
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.13219722700000602,
+     "own": 0.08531029900041176
+    },
+    "TimeEstimator._plan": {
+     "calls": 8,
+     "total": 0.02853967200007901,
+     "own": 0.02853967200007901
+    }
+   }
+  },
+  "fill_1000": {
+   "summary": "1 000 filled contours, lines every 0.1 mm",
+   "seconds": 9.450408698000047,
+   "all_seconds": [
+    9.450408698000047,
+    9.409287141999812,
+    9.582048013000076
+   ],
+   "load_seconds": 0.002049101000011433,
+   "peak_memory_mb": 198.34375,
+   "memory_at_rest_mb": 50.03125,
+   "drawing_hash": "4aebc46e1df3e3c856a055ac7aa3b78c55d9f0d9e91b6031125969124c5b82a2",
+   "drawing_bytes": 307816,
+   "counts": {
+    "segments": 96329,
+    "points": 385316,
+    "gcode_lines": 386872,
+    "gcode_bytes": 6008666,
+    "gcode_hash": "4375ba5ef329729a6632d435fc72745b8c60acd10d0101cab574451dfbfc2ab6"
+   },
+   "seconds_with_timers": 10.185215821999918,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 5.326000064087566e-06,
+     "own": 5.326000064087566e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.41600801200002024,
+     "own": 0.008548575000304481
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 4.631999900084338e-06,
+     "own": 4.631999900084338e-06
+    },
+    "ExportGCode._fill_segments": {
+     "calls": 1,
+     "total": 5.71333688499999,
+     "own": 0.35783675100833534
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 1.420050050999862,
+     "own": 0.10783615504442423
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.00020045899987053417,
+     "own": 1.6774999949120684e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0008151869999437622,
+     "own": 0.0008151869999437622
+    },
+    "iter_visible_shapes": {
+     "calls": 2,
+     "total": 0.34458470300319277,
+     "own": 0.34458470300319277
+    },
+    "iter_clip_owners": {
+     "calls": 999,
+     "total": 0.06012622800267309,
+     "own": 0.06012622800267309
+    },
+    "has_visible_fill": {
+     "calls": 2000,
+     "total": 0.3793849989983755,
+     "own": 0.3793849989983755
+    },
+    "read_fill": {
+     "calls": 999,
+     "total": 0.18717312800140462,
+     "own": 0.18717312800140462
+    },
+    "polygons_svg_bbox": {
+     "calls": 999,
+     "total": 0.0317667249967144,
+     "own": 0.0317667249967144
+    },
+    "apply_fill_power_to_hatch": {
+     "calls": 96329,
+     "total": 0.1471909899853472,
+     "own": 0.1471909899853472
+    },
+    "PathExtractor.machine_path": {
+     "calls": 999,
+     "total": 0.10293472199873577,
+     "own": 0.10293472199873577
+    },
+    "flatten_path": {
+     "calls": 999,
+     "total": 0.6954284410023774,
+     "own": 0.6954284410023774
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0001836839999214135,
+     "own": 0.0001836839999214135
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 3.269304207999994,
+     "own": 0.7414403389516337
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.8179723589998957,
+     "own": 0.8179723589998957
+    },
+    "NearestPoints.nearest": {
+     "calls": 96329,
+     "total": 1.7098915100484646,
+     "own": 1.7098915100484646
+    },
+    "generate_hatch_lines_for_polygons": {
+     "calls": 999,
+     "total": 0.5450654270025552,
+     "own": 0.5450654270025552
+    },
+    "adjust_scan_line": {
+     "calls": 96329,
+     "total": 1.3122138959554377,
+     "own": 1.3122138959554377
+    },
+    "simplify_polyline": {
+     "calls": 96329,
+     "total": 0.07951013998899725,
+     "own": 0.07951013998899725
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 2.5842255979998754,
+     "own": 1.8532979770104703
+    },
+    "TimeEstimator._plan": {
+     "calls": 98,
+     "total": 0.6545030930005851,
+     "own": 0.6545030930005851
+    }
+   }
+  },
+  "fill_vertices_10000": {
+   "summary": "1 filled contour of 10 000 vertices, lines every 0.1 mm",
+   "seconds": 1.4530710849999195,
+   "all_seconds": [
+    1.451318590000028,
+    1.5615356430000702,
+    1.4530710849999195
+   ],
+   "load_seconds": 0.000804296999831422,
+   "peak_memory_mb": 62.08203125,
+   "memory_at_rest_mb": 50.015625,
+   "drawing_hash": "01a88467776ff3345327e483905fa2ac62a4ffe8f1ef6c1584fbc4191a3b45a6",
+   "drawing_bytes": 189682,
+   "counts": {
+    "segments": 6365,
+    "points": 25460,
+    "gcode_lines": 25462,
+    "gcode_bytes": 410194,
+    "gcode_hash": "f5876605f5786e4718068fc5e24e9c2453c7512b26439d2271470e125fea6c9a"
+   },
+   "seconds_with_timers": 1.5586409640000056,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 5.903999863221543e-06,
+     "own": 5.903999863221543e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.02397676100008539,
+     "own": 6.839799993940687e-05
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 5.804000011266908e-06,
+     "own": 5.804000011266908e-06
+    },
+    "ExportGCode._fill_segments": {
+     "calls": 1,
+     "total": 1.2682350659999884,
+     "own": 0.016745215991250006
+    },
+    "ExportGCode._adjust_scan_lines": {
+     "calls": 1,
+     "total": 0.09215144499989947,
+     "own": 0.0075476110021099885
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 0.0002018170000610553,
+     "own": 1.8794000197885907e-05
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.0006541850000303384,
+     "own": 0.0006541850000303384
+    },
+    "iter_visible_shapes": {
+     "calls": 2,
+     "total": 0.0447790990001522,
+     "own": 0.0447790990001522
+    },
+    "iter_clip_owners": {
+     "calls": 1,
+     "total": 7.51740001305734e-05,
+     "own": 7.51740001305734e-05
+    },
+    "has_visible_fill": {
+     "calls": 2,
+     "total": 0.0009099950000290846,
+     "own": 0.0009099950000290846
+    },
+    "read_fill": {
+     "calls": 1,
+     "total": 0.00046437399987553363,
+     "own": 0.00046437399987553363
+    },
+    "polygons_svg_bbox": {
+     "calls": 1,
+     "total": 0.013336954999886075,
+     "own": 0.013336954999886075
+    },
+    "apply_fill_power_to_hatch": {
+     "calls": 6365,
+     "total": 0.009562464008922689,
+     "own": 0.009562464008922689
+    },
+    "PathExtractor.machine_path": {
+     "calls": 1,
+     "total": 0.03945806599995194,
+     "own": 0.03945806599995194
+    },
+    "flatten_path": {
+     "calls": 1,
+     "total": 0.20603659400012475,
+     "own": 0.20603659400012475
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 0.0001830229998631694,
+     "own": 0.0001830229998631694
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.16792687299994213,
+     "own": 0.04245013699892297
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.04105412100011563,
+     "own": 0.04105412100011563
+    },
+    "NearestPoints.nearest": {
+     "calls": 6365,
+     "total": 0.08442261500090353,
+     "own": 0.08442261500090353
+    },
+    "generate_hatch_lines_for_polygons": {
+     "calls": 1,
+     "total": 0.7928486189998694,
+     "own": 0.7928486189998694
+    },
+    "adjust_scan_line": {
+     "calls": 6365,
+     "total": 0.08460383399778948,
+     "own": 0.08460383399778948
+    },
+    "simplify_polyline": {
+     "calls": 6365,
+     "total": 0.00532260199565826,
+     "own": 0.00532260199565826
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.1657695919998332,
+     "own": 0.12130239900443485
+    },
+    "TimeEstimator._plan": {
+     "calls": 10,
+     "total": 0.0406598369997937,
+     "own": 0.0406598369997937
+    }
+   }
+  },
+  "kerf_1000": {
+   "summary": "1 000 contours, kerf compensation by Inkscape",
+   "seconds": 7.456193614999847,
+   "all_seconds": [
+    7.570748553000158,
+    7.456193614999847,
+    7.331130638000104
+   ],
+   "load_seconds": 0.0020761829998718895,
+   "peak_memory_mb": 79.01171875,
+   "memory_at_rest_mb": 49.74609375,
+   "drawing_hash": "d2fa5e0587bb0084847e859c8a2b372b841b3778b37c42b5aed6d6446b59d134",
+   "drawing_bytes": 324801,
+   "counts": {
+    "segments": 1000,
+    "points": 21664,
+    "gcode_lines": 21337,
+    "gcode_bytes": 295414,
+    "gcode_hash": "a2642f12b1e7bd85b18553cd56ecbcb108ed4433b579124925a802faae2df449"
+   },
+   "seconds_with_timers": 7.393917455000064,
+   "functions": {
+    "ExportGCode._origin": {
+     "calls": 1,
+     "total": 6.336999831546564e-06,
+     "own": 6.336999831546564e-06
+    },
+    "ExportGCode._warn_ignored_clips": {
+     "calls": 1,
+     "total": 0.5461774410000544,
+     "own": 0.00905858899523082
+    },
+    "ExportGCode._warn_unpainted": {
+     "calls": 1,
+     "total": 0.4722162660000322,
+     "own": 0.005108263000920488
+    },
+    "ExportGCode._cut_segments": {
+     "calls": 1,
+     "total": 0.11588370999993458,
+     "own": 0.0011441490023571532
+    },
+    "compensate_cuts": {
+     "calls": 1,
+     "total": 6.10654982899996,
+     "own": 0.03933526100445306
+    },
+    "load_layers": {
+     "calls": 1,
+     "total": 0.000747520999993867,
+     "own": 0.000747520999993867
+    },
+    "iter_visible_shapes": {
+     "calls": 3,
+     "total": 0.5583023989929643,
+     "own": 0.5583023989929643
+    },
+    "iter_clip_owners": {
+     "calls": 1000,
+     "total": 0.07089266100319946,
+     "own": 0.07089266100319946
+    },
+    "is_painted": {
+     "calls": 3000,
+     "total": 0.8717391730024246,
+     "own": 0.6412189800016677
+    },
+    "has_visible_fill": {
+     "calls": 3000,
+     "total": 0.230520193000757,
+     "own": 0.230520193000757
+    },
+    "PathExtractor.machine_path": {
+     "calls": 1000,
+     "total": 0.09721638399651056,
+     "own": 0.09721638399651056
+    },
+    "flatten_path": {
+     "calls": 2200,
+     "total": 5.0240488800025105,
+     "own": 5.0240488800025105
+    },
+    "add_tabs": {
+     "calls": 1000,
+     "total": 0.00017777999755708151,
+     "own": 0.00017777999755708151
+    },
+    "find_containers": {
+     "calls": 2,
+     "total": 0.16256654899984824,
+     "own": 0.049088120999385865
+    },
+    "_area": {
+     "calls": 2000,
+     "total": 0.09983341500219467,
+     "own": 0.09983341500219467
+    },
+    "_compare_boxes": {
+     "calls": 402,
+     "total": 0.013645012998267703,
+     "own": 0.013645012998267703
+    },
+    "offset_paths": {
+     "calls": 1,
+     "total": 3.736484150000024,
+     "own": 3.736484150000024
+    },
+    "has_uncut_part": {
+     "calls": 1000,
+     "total": 0.30116766100263703,
+     "own": 0.30116766100263703
+    },
+    "PathOptimizer.optimize": {
+     "calls": 1,
+     "total": 0.03313134500012893,
+     "own": 0.006744413994965726
+    },
+    "rotate_closed_loop": {
+     "calls": 1000,
+     "total": 0.008011907005993635,
+     "own": 0.008011907005993635
+    },
+    "NearestPoints.__init__": {
+     "calls": 1,
+     "total": 0.005246856999974625,
+     "own": 0.005246856999974625
+    },
+    "NearestPoints.nearest": {
+     "calls": 1000,
+     "total": 0.013128166999194946,
+     "own": 0.013128166999194946
+    },
+    "simplify_polyline": {
+     "calls": 1000,
+     "total": 0.025837670004420943,
+     "own": 0.025837670004420943
+    },
+    "GCodeGenerator.add_job": {
+     "calls": 1,
+     "total": 0.14311124500000005,
+     "own": 0.0919769219956379
+    },
+    "TimeEstimator._plan": {
+     "calls": 8,
+     "total": 0.03128679099995679,
+     "own": 0.03128679099995679
+    }
+   }
+  }
+ }
+}

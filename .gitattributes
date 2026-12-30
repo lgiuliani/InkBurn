@@ -3,6 +3,7 @@
 /.gitattributes export-ignore
 /.github export-ignore
 /.gitignore export-ignore
+/benchmarks export-ignore
 /tests export-ignore
 /tools export-ignore
 /locale/inkburn.pot export-ignore
