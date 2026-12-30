@@ -77,7 +77,7 @@ def test_tabs_match_what_the_library_keeps() -> None:
     machine = {f.name for f in (*dialog._MACHINE_LEFT, *dialog._MACHINE_RIGHT)}
     others = {f.name for f in (*dialog._PREFERENCES_LEFT, *dialog._PREFERENCES_RIGHT)}
     assert machine == {spec.name for spec in MACHINE_SPECS}
-    document = {f.name for f in fields(DocumentSettings)}
+    document = {f.name for f in fields(DocumentSettings)} - {"rejected"}
     groups = (machine, others, document, {"manufacturer", "model"})
     names = [name for group in groups for name in group]
     assert sorted(names) == sorted(f.name for f in fields(MachineSettings))

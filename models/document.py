@@ -1,8 +1,18 @@
 """Settings that belong to the drawing rather than to the machine."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import Tuple
 
 from models.machine import MachineSettings, Origin
+from translation import N_
+
+ORIGIN_LABELS = {
+    Origin.PAGE_CORNER: N_("Page, bottom-left corner"),
+    Origin.PAGE_CENTER: N_("Page, center"),
+    Origin.DRAWING_CORNER: N_("Drawing, bottom-left corner"),
+    Origin.DRAWING_CENTER: N_("Drawing, center"),
+}
+"""Name of each start point. Translate it when it is shown."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -12,10 +22,13 @@ class DocumentSettings:
     Attributes:
         origin: Point placed at the machine zero.
         cut_last: Run every other job before the first cut.
+        rejected: One message per saved value replaced by its default because
+            it is unknown.
     """
 
     origin: Origin
     cut_last: bool
+    rejected: Tuple[str, ...] = field(default=(), compare=False)
 
     @classmethod
     def defaults(cls, settings: MachineSettings) -> "DocumentSettings":

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:30+0100\n"
+"POT-Creation-Date: 2026-12-30 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,6 +18,13 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "  (hidden)"
+msgstr ""
+
+#: persistence/svg_io.py
+#, python-brace-format
+msgid ""
+"'Engrave all layers before cutting' has an unknown value in the drawing ('{value}'): "
+"'{default}' is used instead."
 msgstr ""
 
 #: config_core/material_test_ui.py
@@ -256,11 +263,11 @@ msgstr ""
 msgid "Document"
 msgstr ""
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Drawing, bottom-left corner"
 msgstr ""
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Drawing, center"
 msgstr ""
 
@@ -514,10 +521,6 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Jobs"
-msgstr ""
-
-#: config_core/ui.py
-msgid "Jobs with an impossible value, removed when you save:"
 msgstr ""
 
 #: config_global.py
@@ -815,11 +818,11 @@ msgid ""
 "$121 in Settings, Machine tab."
 msgstr ""
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Page, bottom-left corner"
 msgstr ""
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Page, center"
 msgstr ""
 
@@ -894,6 +897,10 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Remove from the library"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Removed when you save, because of an impossible value:"
 msgstr ""
 
 #: models/job.py
@@ -1137,6 +1144,13 @@ msgid ""
 "{path}"
 msgstr ""
 
+#: persistence/svg_io.py
+#, python-brace-format
+msgid ""
+"The start point saved in the drawing is unknown ('{value}'): '{default}' is used "
+"instead."
+msgstr ""
+
 #: pattern_command.py
 #, python-brace-format
 msgid "The test needs {width} x {height} mm and leaves the page."
@@ -1274,7 +1288,7 @@ msgstr ""
 msgid "its format is unknown"
 msgstr ""
 
-#: models/library.py
+#: models/library.py persistence/svg_io.py
 msgid "no"
 msgstr ""
 
@@ -1307,7 +1321,7 @@ msgstr ""
 msgid "whole layer"
 msgstr ""
 
-#: models/library.py
+#: models/library.py persistence/svg_io.py
 msgid "yes"
 msgstr ""
 

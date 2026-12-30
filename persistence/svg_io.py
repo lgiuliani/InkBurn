@@ -12,9 +12,10 @@ from lxml import etree
 
 from constants import VERSION
 from svg_layers import get_layer_name, list_layers, is_visible
-from models.document import DocumentSettings
+from models.document import ORIGIN_LABELS, DocumentSettings
 from models.layer import MATERIAL_ATTRIBUTE, Layer
 from models.machine import Origin
+from translation import _
 
 logger = logging.getLogger(__name__)
 
@@ -104,14 +105,32 @@ def load_document_settings(
         defaults: Value of each setting that the drawing does not have.
 
     Returns:
-        Settings to use for this drawing.
+        Settings to use for this drawing. Unknown values are replaced by their
+        default and described in ``rejected``.
     """
-    origin = svg_root.get(_ORIGIN_ATTRIBUTE)
-    cut_last = svg_root.get(_CUT_LAST_ATTRIBUTE)
-    return DocumentSettings(
-        origin=defaults.origin if origin is None else Origin(origin),
-        cut_last=defaults.cut_last if cut_last is None else cut_last == "true",
-    )
+    origin, cut_last = defaults.origin, defaults.cut_last
+    rejected: List[str] = []
+    saved = svg_root.get(_ORIGIN_ATTRIBUTE)
+    if saved in {choice.value for choice in Origin}:
+        origin = Origin(saved)
+    elif saved is not None:
+        rejected.append(
+            _(
+                "The start point saved in the drawing is unknown ('{value}'): "
+                "'{default}' is used instead."
+            ).format(value=saved, default=_(ORIGIN_LABELS[origin]))
+        )
+    saved = svg_root.get(_CUT_LAST_ATTRIBUTE)
+    if saved in ("true", "false"):
+        cut_last = saved == "true"
+    elif saved is not None:
+        rejected.append(
+            _(
+                "'Engrave all layers before cutting' has an unknown value in the "
+                "drawing ('{value}'): '{default}' is used instead."
+            ).format(value=saved, default=_("yes") if cut_last else _("no"))
+        )
+    return DocumentSettings(origin, cut_last, tuple(rejected))
 
 
 def save_document_settings(

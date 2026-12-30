@@ -138,3 +138,36 @@ def test_defaults_leave_the_other_keys_alone(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8").split() == (
         "[InkBurn] max_power = 900 future = 1 origin = page_center cut_last = true"
     ).split()
+
+
+@pytest.mark.parametrize("value", ["", "center", "PAGE_CENTER", "page_center "])
+def test_unknown_start_point(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    """The export goes on with the default one, and tells which."""
+    expected, before = _export(tmp_path, monkeypatch, _svg(), _INI)
+    svg = _svg(f'data-inkburn-origin="{value}"')
+    gcode, messages = _export(tmp_path, monkeypatch, svg, _INI)
+    assert gcode == expected
+    (message,) = [text for text in messages if text not in before]
+    assert f"'{value}'" in message and "Drawing, bottom-left corner" in message
+
+
+@pytest.mark.parametrize("value", ["", "yes", "True", "1"])
+def test_unknown_cut_order(value: str) -> None:
+    """It used to count as a no, without a message."""
+    root = inkex.load_svg(_svg(f'data-inkburn-cut-last="{value}"')).getroot()
+    settings = load_document_settings(root, DocumentSettings.defaults(_INI))
+    assert settings.cut_last is True
+    assert f"'{value}'" in settings.rejected[0]
+
+
+def test_saving_replaces_the_unknown_values() -> None:
+    """The next export has nothing to report."""
+    wrong = 'data-inkburn-origin="here" data-inkburn-cut-last="maybe"'
+    root = inkex.load_svg(_svg(wrong)).getroot()
+    settings = load_document_settings(root, DocumentSettings.defaults(_INI))
+    assert len(settings.rejected) == 2
+    save_document_settings(root, settings)
+    again = load_document_settings(root, DocumentSettings.defaults(_FACTORY))
+    assert (again, again.rejected) == (settings, ())

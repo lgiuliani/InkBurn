@@ -278,9 +278,12 @@ class ExportGCode(inkex.OutputExtension):
                 the file cannot be written.
         """
         # Read before Inkscape replaces the document by a prepared copy.
-        self._settings = load_document_settings(
+        document = load_document_settings(
             self.document.getroot(), DocumentSettings.defaults(self._settings)
-        ).applied_to(self._settings)
+        )
+        for message in document.rejected:
+            debug_output(self._settings, message, DebugLevel.CRITICAL)
+        self._settings = document.applied_to(self._settings)
         self.preprocess()
         svg = self.document.getroot()
         self._machine_transform = document_to_machine(svg)

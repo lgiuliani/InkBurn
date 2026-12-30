@@ -19,7 +19,7 @@ from config_core.helpers import (
     make_labeled_spin,
 )
 from config_core.job_help import job_help
-from models.document import DocumentSettings
+from models.document import ORIGIN_LABELS, DocumentSettings
 from models.job import (
     JOB_PARAM_SPECS,
     Job,
@@ -34,14 +34,7 @@ from models.library import MachineId
 from models.machine import MachineSettings, Origin
 from persistence.materials import load_library, save_library
 from persistence.preferences import save_document_defaults
-from translation import N_, _
-
-_ORIGINS = (
-    (Origin.PAGE_CORNER, N_("Page, bottom-left corner")),
-    (Origin.PAGE_CENTER, N_("Page, center")),
-    (Origin.DRAWING_CORNER, N_("Drawing, bottom-left corner")),
-    (Origin.DRAWING_CENTER, N_("Drawing, center")),
-)
+from translation import _
 
 _POWERS = ("power_max", "power_min")
 """Fields shown in percent, but stored as S values."""
@@ -167,7 +160,8 @@ class UIManager:
         right_box.pack_start(bottom_bar, False, False, 0)
 
         panes.pack2(right_box, resize=True, shrink=False)
-        rejected = [message for layer in self.layers for message in layer.rejected]
+        rejected = list(self.document.rejected)
+        rejected += [message for layer in self.layers for message in layer.rejected]
         if rejected:
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             content.pack_start(self._build_rejected_bar(rejected), False, False, 0)
@@ -183,15 +177,15 @@ class UIManager:
         self.saved = False
 
     def _build_rejected_bar(self, messages: List[str]) -> Gtk.InfoBar:
-        """Tell which saved jobs are missing from the window.
+        """Tell which saved jobs and values are missing from the window.
 
         Args:
-            messages: One message per job.
+            messages: One message per job or value.
 
         Returns:
             Bar shown above the layers.
         """
-        lines = [_("Jobs with an impossible value, removed when you save:"), *messages]
+        lines = [_("Removed when you save, because of an impossible value:"), *messages]
         label = Gtk.Label(
             label="\n".join(lines), xalign=0, wrap=True, lines=6,
             ellipsize=Pango.EllipsizeMode.END, tooltip_text="\n".join(lines),
@@ -212,7 +206,7 @@ class UIManager:
                 "is when the job starts."
             )
         )
-        for origin, text in _ORIGINS:
+        for origin, text in ORIGIN_LABELS.items():
             self._origin.append(origin.value, _(text))
         self._origin.set_active_id(self.document.origin.value)
         self._cut_last = Gtk.CheckButton(

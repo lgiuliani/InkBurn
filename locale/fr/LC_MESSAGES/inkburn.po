@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:30+0100\n"
+"POT-Creation-Date: 2026-12-30 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -21,6 +21,15 @@ msgstr ""
 #: config_core/ui.py
 msgid "  (hidden)"
 msgstr "  (masqué)"
+
+#: persistence/svg_io.py
+#, python-brace-format
+msgid ""
+"'Engrave all layers before cutting' has an unknown value in the drawing ('{value}'): "
+"'{default}' is used instead."
+msgstr ""
+"« Graver tous les calques avant de découper » a une valeur inconnue dans le dessin («"
+" {value} ») : « {default} » est utilisé à la place."
 
 #: config_core/material_test_ui.py
 #, python-brace-format
@@ -268,11 +277,11 @@ msgstr "Tramage (points à puissance max)"
 msgid "Document"
 msgstr "Document"
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Drawing, bottom-left corner"
 msgstr "Dessin, coin inférieur gauche"
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Drawing, center"
 msgstr "Dessin, centre"
 
@@ -553,10 +562,6 @@ msgstr "Paramètres du job : {type}"
 #: config_core/ui.py
 msgid "Jobs"
 msgstr "Jobs"
-
-#: config_core/ui.py
-msgid "Jobs with an impossible value, removed when you save:"
-msgstr "Jobs avec une valeur impossible, supprimés à l'enregistrement :"
 
 #: config_global.py
 msgid "Kept on this computer only, whatever the machine."
@@ -875,11 +880,11 @@ msgstr ""
 "Il n’y a pas d’élan (overscan), car l’accélération est inconnue : saisir la plus "
 "basse de $120 et $121 dans Paramètres, onglet Machine."
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Page, bottom-left corner"
 msgstr "Page, coin inférieur gauche"
 
-#: config_core/ui.py
+#: models/document.py
 msgid "Page, center"
 msgstr "Page, centre"
 
@@ -960,6 +965,10 @@ msgstr ""
 #: config_core/ui.py
 msgid "Remove from the library"
 msgstr "Retire le matériau de la bibliothèque"
+
+#: config_core/ui.py
+msgid "Removed when you save, because of an impossible value:"
+msgstr "Supprimés à l'enregistrement, car une valeur est impossible :"
 
 #: models/job.py
 msgid "Rendering"
@@ -1233,6 +1242,15 @@ msgstr ""
 "Corrigez-le, ou supprimez-le pour repartir des paramètres par défaut :\n"
 "{path}"
 
+#: persistence/svg_io.py
+#, python-brace-format
+msgid ""
+"The start point saved in the drawing is unknown ('{value}'): '{default}' is used "
+"instead."
+msgstr ""
+"Le point de départ enregistré dans le dessin est inconnu (« {value} ») : « {default} "
+"» est utilisé à la place."
+
 #: pattern_command.py
 #, python-brace-format
 msgid "The test needs {width} x {height} mm and leaves the page."
@@ -1380,7 +1398,7 @@ msgstr "elle n’a pas de fichier"
 msgid "its format is unknown"
 msgstr "son format est inconnu"
 
-#: models/library.py
+#: models/library.py persistence/svg_io.py
 msgid "no"
 msgstr "non"
 
@@ -1413,7 +1431,7 @@ msgstr "verticale"
 msgid "whole layer"
 msgstr "tout le calque"
 
-#: models/library.py
+#: models/library.py persistence/svg_io.py
 msgid "yes"
 msgstr "oui"
 

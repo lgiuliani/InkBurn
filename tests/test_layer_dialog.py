@@ -160,7 +160,7 @@ def test_document_settings_follow_the_window(dialog: ui.UIManager) -> None:
 
 def test_every_origin_is_offered(dialog: ui.UIManager) -> None:
     """No start point is missing from the list."""
-    assert {origin for origin, _ in ui._ORIGINS} == set(Origin)
+    assert set(ui.ORIGIN_LABELS) == set(Origin)
 
 
 def test_set_as_default_changes_two_keys(
@@ -477,11 +477,15 @@ def test_rejected_jobs_are_listed_above_the_layers() -> None:
         children = widget.get_children() if isinstance(widget, ui.Gtk.Container) else []
         return [text for child in children for text in texts(child)]
 
-    for rejected in ([], ["Layer 'A', job 1: wrong."]):
-        layer = Layer("a", "A", rejected=rejected)
+    for jobs, values in ([], ()), (["wrong job"], ()), ([], ("wrong origin",)):
         manager = ui.UIManager(
-            [layer], {}, MachineSettings(), DocumentSettings(Origin.PAGE_CENTER, False)
+            [Layer("a", "A", rejected=jobs)],
+            {},
+            MachineSettings(),
+            DocumentSettings(Origin.PAGE_CENTER, False, values),
         )
         shown = "\n".join(texts(manager.window))
-        assert ("job 1: wrong." in shown) is bool(rejected)
+        assert ("wrong job" in shown) is bool(jobs)
+        assert ("wrong origin" in shown) is bool(values)
+        assert ("Removed when you save" in shown) is bool(jobs or values)
         manager.window.destroy()
