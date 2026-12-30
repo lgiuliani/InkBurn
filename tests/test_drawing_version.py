@@ -52,7 +52,10 @@ def test_material_test_keeps_the_version_of_older_jobs(
     assert test.svg.get("data-inkburn-version") == expected
 
 
-def test_readme_gives_the_same_version() -> None:
-    """Both are changed at each release."""
-    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
-    assert readme.rstrip().endswith(f"**Version**: {VERSION}")
+def test_documents_give_the_same_version() -> None:
+    """They are changed together at each release."""
+    folder = Path(__file__).parent.parent
+    readme = (folder / "README.md").read_text(encoding="utf-8")
+    assert f"**Version**: {VERSION} (" in readme.splitlines()[-1]
+    changes = (folder / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+    assert next(line for line in changes if line.startswith("## ")) == f"## {VERSION}"

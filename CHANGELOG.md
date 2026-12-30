@@ -1,0 +1,55 @@
+# Changelog
+
+What changes for the user in each version of Ink/Burn. The latest version comes first.
+
+## 1.6
+
+Your drawings, settings and materials still work. See [Update](INSTALL.md#update) to keep the last
+two. The G-code of some drawings changes: make a first run at low power.
+
+### Before you update
+
+- **Objects that cannot be seen are no longer cut.** A shape without fill and stroke is skipped by
+  the *Cut* and *Contour* jobs, and a message names it. Give it a stroke if you want to cut it.
+- **Transparent areas are no longer burnt** when *Power min* is above 0, in images and in gradients.
+  White areas still get this power.
+- **The kerf of the Sculpfun S10 is now 0.08 mm** in the materials supplied, instead of 0.01 mm. If
+  you keep your own `materials.json`, change *Default kerf* in *Settings*, or better, measure it with
+  the *Kerf Test*.
+
+### Added
+
+- The version of Ink/Burn is shown at the bottom of the *Settings* window, and saved in the drawings.
+- A message names the objects that have a part narrower than the kerf, which cannot be cut.
+
+### Fixed: kerf compensation
+
+- Large discs came out in many pieces.
+- Holes were made larger instead of smaller in outlines that cross themselves. The same could happen
+  between contours that share an edge or cross each other.
+- A shape smaller than the offset could leave a small contour of the wrong size, and a hole as wide
+  as the kerf left burnt specks. Both are now cut on the line, with a message.
+- A contour drawn back to its start, but not closed, kept a notch in its first corner.
+
+### Fixed: G-code
+
+- `!` and `~` in the name of a layer could pause the machine. GRBL runs them even in a comment, so
+  they are removed, as well as `?`.
+- A start G-code that changes the plane, the feed rate mode or the coordinate system no longer
+  disturbs the jobs.
+- *Cut shared lines once* missed finely drawn lines, and its result could depend on the place on the
+  page.
+
+### Fixed: wrong values
+
+- Impossible numbers in the settings, such as `nan` or a negative kerf, are refused with a clear
+  message.
+- A job with an impossible value is left out of the export, with a message, and the others run. The
+  layer window lists these jobs, and saving removes them.
+- An unknown start point or cut order in the drawing is replaced by the default one, with a message,
+  instead of stopping the export.
+
+## 1.5
+
+First version with an installation zip. See the
+[release page](https://github.com/lgiuliani/InkBurn/releases/tag/v1.5).
