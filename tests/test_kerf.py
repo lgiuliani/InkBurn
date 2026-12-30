@@ -250,3 +250,12 @@ def test_part_in_a_notch_is_not_a_hole(
     )
     ranges, _ = _export(tmp_path, monkeypatch, content, run=inkscape, kerf_width=0.2)
     assert ranges["part"][0][0] == pytest.approx(21.9)
+
+
+def test_invisible_object_is_not_compensated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Around the part, it would have turned the outline into a hole."""
+    frame = '<path id="frame" d="M 5 45 H 95 V 95 H 5 Z" fill="none"/>'
+    ranges, _ = _export(tmp_path, monkeypatch, frame + OUTLINE, kerf_width=0.2)
+    assert ranges == {"outline": [(9.9, 50.1)]}

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:30+0100\n"
+"POT-Creation-Date: 2026-12-30 21:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -620,6 +620,11 @@ msgid ""
 msgstr ""
 "Calque « {layer} » : aucune image pour le job Image. Pour graver les formes et les "
 "textes, régler « Contenu gravé » sur tout le calque."
+
+#: export_layers.py
+#, python-brace-format
+msgid "Layer '{layer}': not cut, because they have no fill and no stroke: {names}."
+msgstr "Calque « {layer} » : non découpés, car sans fond ni contour : {names}."
 
 #: export_layers.py
 #, python-brace-format

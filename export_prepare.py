@@ -25,6 +25,7 @@ from models.machine import MachineSettings
 from models.path import PathSegment, PathType
 from raster.layer import render_layer
 from svg_layers import iter_visible_shapes
+from svg_style import is_painted
 from translation import _
 
 logger = logging.getLogger(__name__)
@@ -202,7 +203,7 @@ def _split_contours(
     """
     paths: List[inkex.Path] = []
     segments: List[PathSegment] = []
-    for shape in iter_visible_shapes(elem):
+    for shape in filter(is_painted, iter_visible_shapes(elem)):
         for path in extractor.machine_path(shape).break_apart():
             for segment in flatten_path(
                 path,
@@ -215,6 +216,24 @@ def _split_contours(
     return paths, segments
 
 
+def list_names(names: List[str]) -> str:
+    """List object names in a message, the first ones only if they are many.
+
+    Args:
+        names: Names, repeated or not.
+
+    Returns:
+        Names separated by commas.
+    """
+    unique = list(dict.fromkeys(names))
+    listed = ", ".join(unique[:10])
+    if len(unique) > 10:
+        listed = _("{names} and {count} more").format(
+            names=listed, count=len(unique) - 10
+        )
+    return listed
+
+
 def _warn_too_small(
     names: Dict[str, List[str]], settings: MachineSettings
 ) -> None:
@@ -225,17 +244,11 @@ def _warn_too_small(
         settings: Machine in use, for the message level.
     """
     for label, objects in names.items():
-        unique = list(dict.fromkeys(objects))
-        listed = ", ".join(unique[:10])
-        if len(unique) > 10:
-            listed = _("{names} and {count} more").format(
-                names=listed, count=len(unique) - 10
-            )
         debug_output(
             settings,
             _(
                 "Layer '{layer}': too small for the kerf compensation, cut on the "
                 "line: {names}."
-            ).format(layer=label, names=listed),
+            ).format(layer=label, names=list_names(objects)),
             DebugLevel.WARNING,
         )

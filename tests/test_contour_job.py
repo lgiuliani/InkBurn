@@ -20,7 +20,7 @@ SVG = """<svg xmlns="http://www.w3.org/2000/svg"
   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
   width="100mm" height="100mm" viewBox="0 0 100 100">
   <g inkscape:groupmode="layer" id="L" {jobs}>
-  <path id="p" style="fill:none" d="M 10 50 H 50 V 90 H 10 Z"/></g></svg>"""
+  <path id="p" style="fill:none;stroke:#000" d="M 10 50 H 50 V 90 H 10 Z"/></g></svg>"""
 CUT = '{"id":"c","type":"cut","power_max":900,"params":{"kerf":false}}'
 MARK = '{"id":"m","type":"contour","power_max":200,"laser_mode":"M4","offset":3}'
 

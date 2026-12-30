@@ -632,12 +632,73 @@ def apply_fill_power_to_hatch(
     ]
 
 
+def _shows_nothing(elem: inkex.BaseElement, paint: str) -> bool:
+    """Tell whether a paint is transparent for an element.
+
+    Args:
+        elem: Shape.
+        paint: Value of its fill or stroke.
+
+    Returns:
+        True also for a gradient that is missing or transparent everywhere.
+    """
+    target_id = _paint_url_id(paint)
+    if target_id is None:
+        return _is_transparent_paint(paint)
+    target = elem.root.getElementById(target_id)
+    if target is None:
+        fallback = _paint_fallback(paint)
+        return fallback is None or _is_transparent_paint(fallback)
+    if not isinstance(target, (inkex.LinearGradient, inkex.RadialGradient)):
+        return False
+    stops = _gradient_stops(_gradient_chain(target))
+    return all(color[3] < _LEAST_OPACITY for _, color in stops)
+
+
 def has_visible_fill(elem: inkex.BaseElement) -> bool:
     """Check whether an element has a fill color visible enough to hatch."""
     paint = elem.specified_style().get("fill")
-    if paint is not None and _is_transparent_paint(paint):
+    if paint is not None and _shows_nothing(elem, paint):
         return False
     return _fill_opacity(elem) > 0.0
+
+
+def _has_visible_stroke(elem: inkex.BaseElement) -> bool:
+    """Check whether the outline of an element is drawn.
+
+    Args:
+        elem: Shape.
+
+    Returns:
+        True also when the width cannot be read, not to lose a cut.
+    """
+    style = elem.specified_style()
+    paint = style.get("stroke")
+    if paint is None or _shows_nothing(elem, paint):
+        return False
+    opacity = _parse_opacity(style.get("stroke-opacity"))
+    if effective_opacity(elem) * (1.0 if opacity is None else opacity) <= 0.0:
+        return False
+    # inkex does not know that this property is inherited.
+    if any(
+        owner.cascaded_style().get("-inkscape-stroke") == "hairline"
+        for owner in (elem, *elem.iterancestors())
+    ):
+        return True
+    width = re.match(r"\s*([-+.\deE]+)", style.get("stroke-width") or "1")
+    return width is None or _parse_opacity(width[1]) != 0.0
+
+
+def is_painted(elem: inkex.BaseElement) -> bool:
+    """Check whether an element shows a fill or an outline.
+
+    Drawings often hold frames without any of them, left by icons and
+    imported files. They cannot be seen in Inkscape.
+
+    Args:
+        elem: Shape.
+    """
+    return has_visible_fill(elem) or _has_visible_stroke(elem)
 
 
 def fill_rule(elem: inkex.BaseElement) -> str:

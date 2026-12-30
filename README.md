@@ -82,7 +82,8 @@ A **job** is one operation on a layer. There are four types:
 
 A layer can have several jobs, for example a fill and then a cut. They run from top to bottom of the
 list. The layers run in the order of the *Layers* panel, starting with the topmost one. Hidden
-layers and hidden objects are never exported. A sublayer is a layer of its own, with its own jobs.
+layers and hidden objects are never exported, nor are objects without any fill or stroke: a message
+names those that a cut or contour job leaves out. A sublayer is a layer of its own, with its own jobs.
 
 ## The guide
 

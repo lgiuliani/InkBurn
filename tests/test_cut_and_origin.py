@@ -338,3 +338,35 @@ def test_settings_round_trip(tmp_path: Path) -> None:
     settings = MachineSettings(origin=Origin.DRAWING_CENTER, cut_last=True)
     save_machine_settings(settings, path)
     assert load_machine_settings(path) == settings
+
+
+_FRAMED = (
+    HEAD
+    + """<g inkscape:groupmode="layer" id="L" inkscape:label="Part"
+  data-job-0='{"type":"JOB"}'><path id="frame" inkscape:label="Icon frame"
+  d="M 0 0 H 90 V 70 H 0 Z" style="fill:none"/><path id="part"
+  d="M 20 30 H 30 V 50 H 20 Z" style="fill:none;stroke:#f00"/></g></svg>"""
+)
+
+
+@pytest.mark.parametrize("job", ["cut", "contour"])
+def test_invisible_object_is_not_cut(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job: str
+) -> None:
+    """It is named, and does not move the start point of the drawing."""
+    svg = _FRAMED.replace("JOB", job)
+    gcode, messages = _export(tmp_path, monkeypatch, svg, origin=Origin.DRAWING_CORNER)
+    assert "path#part" in gcode and "path#frame" not in gcode
+    assert "X10Y" in gcode or "X10\n" in gcode
+    assert max(float(x) for x in re.findall(r"X([\d.]+)", gcode)) == 10
+    (message,) = [text for text in messages if "no fill and no stroke" in text]
+    assert "'Part'" in message and "Icon frame" in message and "part" not in message
+
+
+def test_fill_job_does_not_name_the_unfilled_objects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fill only looks for filled objects: outlines are normal there."""
+    svg = _FRAMED.replace("JOB", "fill")
+    _, messages = _export(tmp_path, monkeypatch, svg)
+    assert not any("no fill and no stroke" in text for text in messages)

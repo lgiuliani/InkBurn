@@ -32,6 +32,7 @@ from export_prepare import (
     VisibleLayer,
     compensate_cuts,
     kerf_width,
+    list_names,
     render_layers,
     renders_layer,
 )
@@ -73,6 +74,7 @@ from svg_style import (
     apply_fill_power_to_hatch,
     fill_rule,
     has_visible_fill,
+    is_painted,
     polygons_svg_bbox,
     read_fill,
 )
@@ -195,7 +197,7 @@ def _exported_elements(
     follows_lines = bool(types & _LINE_JOBS)
     if follows_lines or JobType.FILL in types:
         for shape in iter_visible_shapes(elem):
-            if follows_lines or has_visible_fill(shape):
+            if is_painted(shape) if follows_lines else has_visible_fill(shape):
                 yield shape
     if JobType.RASTER in types:
         yield from get_image_elements(elem)
@@ -404,6 +406,7 @@ class ExportGCode(inkex.OutputExtension):
         """
         for layer, elem in layers:
             self._warn_ignored_clips(layer, elem)
+            self._warn_unpainted(layer, elem)
             for message in layer.rejected:
                 debug_output(
                     self._settings,
@@ -642,6 +645,30 @@ class ExportGCode(inkex.OutputExtension):
                 DebugLevel.WARNING,
             )
 
+    def _warn_unpainted(self, layer: Layer, elem: inkex.Layer) -> None:
+        """Name the objects that a cut or contour job leaves out.
+
+        Args:
+            layer: Layer about to be exported.
+            elem: SVG element of the layer.
+        """
+        if not any(job.type in _LINE_JOBS for job in layer.active_jobs()):
+            return
+        names = [
+            get_object_name(shape)
+            for shape in iter_visible_shapes(elem)
+            if not is_painted(shape)
+        ]
+        if names:
+            debug_output(
+                self._settings,
+                _(
+                    "Layer '{layer}': not cut, because they have no fill and no "
+                    "stroke: {names}."
+                ).format(layer=layer.label, names=list_names(names)),
+                DebugLevel.WARNING,
+            )
+
     def _cut_segments(
         self,
         layer: Layer,
@@ -655,7 +682,7 @@ class ExportGCode(inkex.OutputExtension):
         if segments is None:
             segments = [
                 segment
-                for shape in iter_visible_shapes(elem)
+                for shape in filter(is_painted, iter_visible_shapes(elem))
                 for segment in self._extractor.extract_from_element(shape)
             ]
         # The beam also eats half of its width at each end of a tab.

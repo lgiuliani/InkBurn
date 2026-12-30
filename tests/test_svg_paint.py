@@ -18,6 +18,7 @@ from svg_style import (
     apply_fill_power_to_hatch,
     fill_rule,
     has_visible_fill,
+    is_painted,
     polygons_svg_bbox,
     read_fill,
 )
@@ -290,3 +291,43 @@ def test_gradient_transform_applies_inside_the_box() -> None:
     assert [
         fill.power(_job(), Vector2d(x, 5)) for x in (20, 25, 30)
     ] == pytest.approx([1000, 500, 0])
+
+
+_CLEAR = '<stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity="0"/>'
+
+
+@pytest.mark.parametrize(
+    ("style", "painted"),
+    [
+        ("", True),
+        ("fill:none", False),
+        ("fill:#fff", True),
+        ("fill:none;stroke:#f00", True),
+        ("fill:none;stroke:none", False),
+        ("fill:none;stroke:transparent", False),
+        ("fill:none;stroke:#f000", False),
+        ("fill:none;stroke:#f00;stroke-width:0", False),
+        ("fill:none;stroke:#f00;stroke-width:0.0px", False),
+        ("fill:none;stroke:#f00;stroke-width:0.001mm", True),
+        ("fill:none;stroke:#f00;stroke-width:0;-inkscape-stroke:hairline", True),
+        ("fill:none;stroke:#f00;stroke-width:thin", True),
+        ("fill:none;stroke:#f00;stroke-opacity:0", False),
+        ("fill-opacity:0;stroke:#f00", True),
+        ("fill:#000;opacity:0;stroke:#f00", False),
+        ("fill:url(#clear)", False),
+        ("fill:none;stroke:url(#clear)", False),
+        ("fill:none;stroke:url(#shown)", True),
+        ("fill:url(#missing)", False),
+        ("fill:url(#missing) none", False),
+        ("fill:url(#missing) #f00", True),
+        ("fill:url(#pattern)", True),
+    ],
+)
+def test_painted(style: str, painted: bool) -> None:
+    """Checked against what Inkscape 1.4.4 draws. In doubt, nothing is lost."""
+    defs = (
+        f'<linearGradient id="clear">{_CLEAR}</linearGradient>'
+        f'<linearGradient id="shown">{_STOPS}</linearGradient><pattern id="pattern"/>'
+    )
+    assert is_painted(_shape(f'style="{style}"', defs)) is painted
+    assert is_painted(_shape("", defs, f'style="{style}"')) is painted
