@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -187,6 +188,30 @@ def test_inkscape_works_on_an_enlarged_copy(
     ranges, _ = _export(tmp_path, monkeypatch, OUTLINE, run=run, kerf_width=0.2)
     assert widths == [4000]
     assert ranges == {"outline": [(9.9, 50.1)]}
+
+
+def test_contours_are_shared_between_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One run for all of them took 25 minutes for 22000 contours."""
+    files: list[str] = []
+
+    def run(svg_file: str, actions_file: str) -> None:
+        """Finish the first runs last."""
+        files.append(svg_file)
+        time.sleep(0.1 if svg_file.endswith("-0.svg") else 0)
+        _fake_inkscape(svg_file, actions_file)
+
+    monkeypatch.setattr(offset_module, "_RUN_SIZE", 2)
+    boxes = "".join(
+        f'<path id="b{i}" d="M {10 * i + 1} 1 h 5 v 5 h -5 Z"/>' for i in range(7)
+    )
+    ranges, _ = _export(tmp_path, monkeypatch, boxes, run=run, kerf_width=0.2)
+    assert len(set(files)) == 4
+    assert ranges == {
+        f"b{i}": [(pytest.approx(10 * i + 0.9), pytest.approx(10 * i + 6.1))]
+        for i in range(7)
+    }
 
 
 def test_inkscape_failure_aborts(

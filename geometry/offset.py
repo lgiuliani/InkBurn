@@ -6,7 +6,10 @@ then adding it to the filled contour (outwards) or removing it (inwards).
 
 import logging
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from itertools import repeat
 from pathlib import Path as FilePath
 from typing import List, Optional
 
@@ -40,6 +43,12 @@ _CORNER_REACH = 4.0
 _LEAST_LOSS = 0.5
 """Length in mm under which a part that is not cut is not worth a message."""
 
+_RUN_SIZE = 250
+"""Contours given to each run of Inkscape."""
+
+_MOST_RUNS = 4
+"""Runs of Inkscape at the same time, at most, to bound the memory."""
+
 _BATCH = 100
 """Points measured at a time."""
 
@@ -60,7 +69,10 @@ class OffsetRequest:
 def offset_paths(
     requests: List[OffsetRequest], directory: str
 ) -> List[Optional[inkex.Path]]:
-    """Offset closed contours in a single Inkscape run.
+    """Offset closed contours with Inkscape.
+
+    The time of a run grows faster than its number of contours, so they are
+    shared between small runs, a few of them at the same time.
 
     Args:
         requests: Contours to offset.
@@ -72,8 +84,33 @@ def offset_paths(
     Raises:
         inkex.command.ProgramRunError: If Inkscape fails.
     """
-    if not requests:
-        return []
+    parts = [
+        requests[first : first + _RUN_SIZE]
+        for first in range(0, len(requests), _RUN_SIZE)
+    ]
+    names = [f"offset-{number}" for number in range(len(parts))]
+    with ThreadPoolExecutor(min(_MOST_RUNS, os.cpu_count() or 1)) as pool:
+        results = list(pool.map(_offset_part, parts, names, repeat(directory)))
+    logger.info("Offset %d contours in %d runs", len(requests), len(parts))
+    return [path for part in results for path in part]
+
+
+def _offset_part(
+    requests: List[OffsetRequest], name: str, directory: str
+) -> List[Optional[inkex.Path]]:
+    """Offset some contours in a single Inkscape run.
+
+    Args:
+        requests: Contours to offset.
+        name: Start of the names of the temporary files, different for each run.
+        directory: Folder for these files.
+
+    Returns:
+        New contour for each request, or ``None`` when it shrank to nothing.
+
+    Raises:
+        inkex.command.ProgramRunError: If Inkscape fails.
+    """
     root = inkex.load_svg(_DOCUMENT).getroot()
     strokes = ",".join(f"s{idx}" for idx in range(len(requests)))
     actions = [f"select-by-id:{strokes}", "object-stroke-to-path", "select-clear"]
@@ -97,15 +134,14 @@ def offset_paths(
         ]
     actions += ["export-overwrite", "export-do"]
 
-    svg_file = FilePath(directory) / "offset.svg"
-    actions_file = FilePath(directory) / "offset-actions.txt"
+    svg_file = FilePath(directory) / f"{name}.svg"
+    actions_file = FilePath(directory) / f"{name}-actions.txt"
     write_svg(root, str(svg_file))
     # A file avoids the command line length limit of Windows.
     actions_file.write_text(";".join(actions), encoding="utf-8")
     inkscape(str(svg_file), actions_file=str(actions_file))
     with svg_file.open("rb") as stream:
         result = inkex.load_svg(stream).getroot()
-    logger.info("Offset %d contours", len(requests))
     return [
         _drop_remnants(_read(result, f"f{idx}"), request)
         for idx, request in enumerate(requests)
@@ -131,13 +167,15 @@ def _drop_remnants(
     """
     if path is None:
         return None
+    contours = path.break_apart()
+    if len(contours) == 1 and _sticks_out(contours[0], request):
+        return path
     lines = [
         np.array([(point.x, point.y) for point in segment.points])
         for segment in flatten_path(request.path, "", "path", _REMNANT_TOLERANCE / 5)
     ]
     starts = np.concatenate([line[:-1] for line in lines])
     steps = np.concatenate([np.diff(line, axis=0) for line in lines])
-    contours = path.break_apart()
     kept = [
         contour
         for contour in contours
@@ -147,6 +185,28 @@ def _drop_remnants(
     if len(kept) == len(contours):
         return path
     return inkex.Path([step for contour in kept for step in contour]) if kept else None
+
+
+def _sticks_out(contour: inkex.Path, request: OffsetRequest) -> bool:
+    """Tell quickly that an enlarged contour is at the offset.
+
+    Args:
+        contour: Only contour of the result.
+        request: Contour and offset it comes from.
+
+    Returns:
+        True when a point is outside the bounding box of the drawn contour by the
+        whole offset. False proves nothing.
+    """
+    drawn = request.path.bounding_box()
+    if request.distance <= 0 or drawn is None:
+        return False
+    points = np.array([(point.x, point.y) for point in contour.end_points])
+    low, high = points.min(axis=0), points.max(axis=0)
+    margin = max(
+        drawn.left - low[0], drawn.top - low[1], high[0] - drawn.right, high[1] - drawn.bottom
+    )
+    return bool(margin >= abs(request.distance) - _REMNANT_TOLERANCE)
 
 
 def _size(contour: inkex.Path) -> float:
