@@ -89,6 +89,19 @@ def format_scan_offsets(table: ScanOffsets) -> str:
     return "; ".join(f"{speed:g}:{offset:g}" for speed, offset in table)
 
 
+_ABOVE_ZERO = ("max_power", "max_speed")
+_ZERO_OR_MORE = (
+    "travel_speed",
+    "resolution",
+    "kerf_width",
+    "acceleration",
+    "work_width",
+    "work_height",
+    "rapid_gap",
+    "module_power",
+)
+
+
 @dataclass(slots=True)
 class MachineSettings:
     """Machine-level configuration.
@@ -148,6 +161,29 @@ class MachineSettings:
     arcs: bool = False
     start_gcode: str = ""
     end_gcode: str = ""
+
+    def __post_init__(self) -> None:
+        """Refuse the numbers that no machine can have.
+
+        The ranges of the windows are narrower. Values out of them are
+        accepted, since they may come from a file edited by hand.
+
+        Raises:
+            ValueError: If a number is not finite or has the wrong sign.
+        """
+        for name in (*_ABOVE_ZERO, *_ZERO_OR_MORE):
+            value = getattr(self, name)
+            if math.isfinite(value) and (value > 0 or value == 0 and name in _ZERO_OR_MORE):
+                continue
+            message = (
+                _("'{name}' must be a number above 0, not {value}")
+                if name in _ABOVE_ZERO
+                else _("'{name}' must be a number, 0 or more, not {value}")
+            )
+            raise ValueError(message.format(name=name, value=value))
+        for speed, gap in self.scan_offsets:
+            if not (math.isfinite(speed) and math.isfinite(gap)) or speed <= 0:
+                raise ValueError(f"Scan offsets must be finite: {self.scan_offsets}")
 
     def clamp_power(self, value: float) -> int:
         """Clamp a power value to [0, max_power].

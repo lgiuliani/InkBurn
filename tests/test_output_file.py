@@ -68,7 +68,8 @@ def test_scan_offset_that_is_not_finite_stops_the_export(
     exporter: ExportGCode, tmp_path: Path, value: float
 ) -> None:
     """No program with ``Xnan`` replaces the previous file."""
-    exporter._settings = MachineSettings(scan_offsets=((3000.0, value),))
+    # Set afterwards, because the settings refuse it.
+    exporter._settings.scan_offsets = ((3000.0, value),)
     exporter.document = inkex.load_svg(
         SVG.replace(b'"contour"', b'"fill"').replace(b"<path", b'<path style="fill:#000"')
     )

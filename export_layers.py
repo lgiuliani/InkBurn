@@ -54,7 +54,7 @@ from models.document import DocumentSettings
 from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
-from models.machine import Origin
+from models.machine import MachineSettings, Origin
 from models.path import OptimizationMetrics, PathSegment, distance
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_document_settings, load_layers
@@ -213,7 +213,7 @@ class ExportGCode(inkex.OutputExtension):
     def __init__(self) -> None:
         """Initialize exporter."""
         super().__init__()
-        self._settings = load_machine_settings()
+        self._settings = MachineSettings()
         self._generator = GCodeGenerator(self._settings)
         self._machine_transform = Transform()
         self._extractor = PathExtractor(self._machine_transform)
@@ -221,6 +221,14 @@ class ExportGCode(inkex.OutputExtension):
         self._bitmaps: Dict[JobKey, Image.Image] = {}
         self._max_overscan = 0.0
         self._overscan_unavailable = False
+
+    def load_raw(self) -> None:
+        """Load the settings, then the document.
+
+        ``run()`` shows the errors raised here, not those of the constructor.
+        """
+        self._settings = load_machine_settings()
+        super().load_raw()
 
     def save(self, stream: object) -> None:
         """Generate the G-code file next to the SVG document.

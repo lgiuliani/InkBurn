@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:57+0100\n"
+"POT-Creation-Date: 2026-12-30 01:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,6 +38,16 @@ msgstr ""
 #: config_core/library_ui.py
 #, python-brace-format
 msgid "'{name}' is empty or already used on {machine}"
+msgstr ""
+
+#: models/machine.py
+#, python-brace-format
+msgid "'{name}' must be a number above 0, not {value}"
+msgstr ""
+
+#: models/machine.py
+#, python-brace-format
+msgid "'{name}' must be a number, 0 or more, not {value}"
 msgstr ""
 
 #: models/library.py
@@ -1103,6 +1113,14 @@ msgstr ""
 
 #: config_core/copy_dialog.py
 msgid "The selected job"
+msgstr ""
+
+#: persistence/preferences.py
+#, python-brace-format
+msgid ""
+"The settings file cannot be used: {reason}.\n"
+"Correct it, or delete it to start again with the default settings:\n"
+"{path}"
 msgstr ""
 
 #: pattern_command.py

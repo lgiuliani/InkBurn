@@ -10,6 +10,8 @@ import logging
 import os
 from typing import Optional
 
+import inkex
+
 from models.document import DocumentSettings
 from models.machine import (
     AirCommand,
@@ -19,6 +21,7 @@ from models.machine import (
     format_scan_offsets,
     parse_scan_offsets,
 )
+from translation import _
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +48,37 @@ def load_machine_settings(path: Optional[str] = None) -> MachineSettings:
 
     Returns:
         Populated MachineSettings instance.
+
+    Raises:
+        inkex.AbortExtension: If the file cannot be used. Default values would
+            hide a wrong kerf or power.
     """
     path = path or _config_path()
+    try:
+        return _read_settings(path)
+    except (ValueError, configparser.Error) as exc:
+        raise inkex.AbortExtension(
+            _(
+                "The settings file cannot be used: {reason}.\n"
+                "Correct it, or delete it to start again with the default "
+                "settings:\n{path}"
+            ).format(reason=exc, path=path)
+        ) from exc
+
+
+def _read_settings(path: str) -> MachineSettings:
+    """Read the INI file.
+
+    Args:
+        path: File to read. It may be missing.
+
+    Returns:
+        Settings of the file, or the default ones.
+
+    Raises:
+        ValueError: If a value cannot be used.
+        configparser.Error: If the file is not an INI file.
+    """
     cp = configparser.ConfigParser(interpolation=None)
     if os.path.exists(path):
         cp.read(path, encoding="utf-8")

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 23:57+0100\n"
+"POT-Creation-Date: 2026-12-30 01:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -43,6 +43,16 @@ msgstr "« {name} » a déjà cette action sur {machine}"
 #, python-brace-format
 msgid "'{name}' is empty or already used on {machine}"
 msgstr "« {name} » est vide ou déjà utilisé sur {machine}"
+
+#: models/machine.py
+#, python-brace-format
+msgid "'{name}' must be a number above 0, not {value}"
+msgstr "« {name} » doit être un nombre supérieur à 0, et non {value}"
+
+#: models/machine.py
+#, python-brace-format
+msgid "'{name}' must be a number, 0 or more, not {value}"
+msgstr "« {name} » doit être un nombre, 0 ou plus, et non {value}"
 
 #: models/library.py
 msgid "(no machine)"
@@ -1197,6 +1207,17 @@ msgstr "La valeur minimale dépasse la valeur maximale."
 #: config_core/copy_dialog.py
 msgid "The selected job"
 msgstr "Le job sélectionné"
+
+#: persistence/preferences.py
+#, python-brace-format
+msgid ""
+"The settings file cannot be used: {reason}.\n"
+"Correct it, or delete it to start again with the default settings:\n"
+"{path}"
+msgstr ""
+"Le fichier de paramètres est inutilisable : {reason}.\n"
+"Corrigez-le, ou supprimez-le pour repartir des paramètres par défaut :\n"
+"{path}"
 
 #: pattern_command.py
 #, python-brace-format

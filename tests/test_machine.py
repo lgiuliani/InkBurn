@@ -6,8 +6,10 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import inkex
 import pytest
 
+import export_layers
 from models.machine import AirCommand, DebugLevel, MachineSettings
 from persistence.preferences import load_machine_settings, save_machine_settings
 
@@ -98,3 +100,82 @@ class TestMachineSettingsPersistence:
         settings = load_machine_settings(path=str(path))
         assert settings.max_power == 800
         assert settings.air_command is AirCommand.M7
+
+
+_NUMBERS = (
+    "acceleration", "resolution", "kerf_width", "work_width", "work_height",
+    "rapid_gap", "module_power",
+)
+
+
+@pytest.mark.parametrize("name", _NUMBERS)
+@pytest.mark.parametrize("text", ["nan", "inf", "-inf", "1e999", "-0.2", "fast"])
+def test_impossible_number_in_the_file(tmp_path: Path, name: str, text: str) -> None:
+    """The message names the file, and the default value is not used silently."""
+    path = tmp_path / "inkburn.ini"
+    path.write_text(f"[InkBurn]\n{name} = {text}\n", encoding="utf-8")
+    with pytest.raises(inkex.AbortExtension) as error:
+        load_machine_settings(str(path))
+    assert str(path) in str(error.value)
+    assert (name if text != "fast" else text) in str(error.value)
+
+
+@pytest.mark.parametrize("name", ["max_power", "max_speed", "travel_speed"])
+@pytest.mark.parametrize("text", ["-5", "nan", "0"])
+def test_impossible_limit_in_the_file(tmp_path: Path, name: str, text: str) -> None:
+    """No power and no speed are refused; the travel speed may be unknown."""
+    path = tmp_path / "inkburn.ini"
+    path.write_text(f"[InkBurn]\n{name} = {text}\n", encoding="utf-8")
+    if (name, text) == ("travel_speed", "0"):
+        assert load_machine_settings(str(path)).travel_speed == 0
+        return
+    with pytest.raises(inkex.AbortExtension):
+        load_machine_settings(str(path))
+
+
+def test_file_that_is_not_an_ini(tmp_path: Path) -> None:
+    """A damaged file gets the same message."""
+    path = tmp_path / "inkburn.ini"
+    path.write_text("max_power = 5\n", encoding="utf-8")
+    with pytest.raises(inkex.AbortExtension):
+        load_machine_settings(str(path))
+
+
+def test_values_out_of_the_windows_still_load(tmp_path: Path) -> None:
+    """Files edited by hand keep working, and 0 means unknown."""
+    path = tmp_path / "inkburn.ini"
+    lines = [f"{name} = 0" for name in _NUMBERS] + ["max_speed = 90000"]
+    path.write_text("[InkBurn]\n" + "\n".join(lines), encoding="utf-8")
+    settings = load_machine_settings(str(path))
+    assert [getattr(settings, name) for name in _NUMBERS] == [0] * len(_NUMBERS)
+    assert settings.max_speed == 90000
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1.0])
+def test_settings_built_without_a_file(value: float) -> None:
+    """The library and the windows go through the same check."""
+    with pytest.raises(ValueError, match="kerf_width"):
+        MachineSettings(kerf_width=value)
+    with pytest.raises(ValueError, match="max_power"):
+        MachineSettings(max_power=value)
+    for table in (((3000.0, float("nan")),), ((value, 0.1),)):
+        with pytest.raises(ValueError):
+            MachineSettings(scan_offsets=table)
+
+
+def test_export_shows_the_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The user reads a sentence, not the trace of a crash."""
+    path = tmp_path / "inkburn.ini"
+    path.write_text("[InkBurn]\nkerf_width = nan\n", encoding="utf-8")
+    drawing = tmp_path / "d.svg"
+    drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+    monkeypatch.setattr(
+        export_layers, "load_machine_settings", lambda: load_machine_settings(str(path))
+    )
+    with pytest.raises(SystemExit):
+        export_layers.ExportGCode().run([str(drawing)])
+    shown = capsys.readouterr().err
+    assert "kerf_width" in shown and "Traceback" not in shown
+    assert not (tmp_path / "d.nc").exists()
