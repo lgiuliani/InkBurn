@@ -1,0 +1,612 @@
+"""Measure the duration and the memory of exports on generated drawings.
+
+Development tool. The drawings are the same at each run, and nothing of the
+extension is changed: some functions are only timed. Each measure runs in its
+own process. Run it with the Python that has ``inkex``:
+
+    python tools/benchmark.py                        # every scenario
+    python tools/benchmark.py contours-1000 raster-1000-photo
+    python tools/benchmark.py --profile fill         # with the Python profiler
+    python tools/benchmark.py --json results.json
+
+The digest of the G-code tells whether a change of the code changed its result.
+"""
+
+import argparse
+import cProfile
+import hashlib
+import io
+import json
+import logging
+import math
+import os
+import platform
+import pstats
+import random
+import subprocess
+import sys
+import tempfile
+import time
+from collections import defaultdict
+from collections.abc import Callable, Iterator
+from contextlib import redirect_stderr
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from statistics import median
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import inkex
+import numpy as np
+from PIL import Image
+
+import export_layers
+import export_prepare
+from gcode import generator
+from geometry import extractor, offset
+from geometry.optimizer import PathOptimizer
+from models.machine import MachineSettings
+from models.path import PathSegment
+from raster.processor import RasterProcessor
+
+logger = logging.getLogger(__name__)
+
+_SEED = 20261230
+_CELL = 10.0
+"""Side in mm of the square given to each group of contours."""
+
+_SETTINGS = MachineSettings(
+    max_power=1000, max_speed=6000, acceleration=1000.0, autolaunch=False
+)
+
+_HEAD = (
+    '<svg xmlns="http://www.w3.org/2000/svg" '
+    'xmlns:xlink="http://www.w3.org/1999/xlink" '
+    'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
+    'width="{side}mm" height="{side}mm" viewBox="0 0 {side} {side}">'
+    '<g inkscape:groupmode="layer" id="L" inkscape:label="Benchmark" {jobs}>'
+)
+
+
+# ------------------------------------------------------------------
+# Drawings
+# ------------------------------------------------------------------
+
+
+def _drawing(content: list[str], side: float, jobs: list[dict[str, Any]]) -> str:
+    """Build a document with one layer.
+
+    Args:
+        content: Elements of the layer.
+        side: Width and height of the page in mm.
+        jobs: Jobs of the layer, without identifiers.
+
+    Returns:
+        SVG text.
+    """
+    attributes = " ".join(
+        f"data-job-{i}='{json.dumps({'id': f'job-{i}', 'active': True, **job})}'"
+        for i, job in enumerate(jobs)
+    )
+    return "".join([_HEAD.format(side=side, jobs=attributes), *content, "</g></svg>"])
+
+
+def _blob(dice: random.Random, x: float, y: float, radius: float) -> str:
+    """Draw a round shape made of six Bézier curves.
+
+    Args:
+        dice: Source of the irregular outline.
+        x: Center along X.
+        y: Center along Y.
+        radius: Largest radius.
+
+    Returns:
+        SVG path data of a closed contour.
+    """
+    count = 6
+    reach = 4.0 / 3.0 * math.tan(math.pi / (2 * count))
+    radii = [radius * dice.uniform(0.85, 1.0) for _ in range(count)]
+    knots = []
+    for i, size in enumerate(radii):
+        turn = 2.0 * math.pi * i / count
+        cos, sin = math.cos(turn), math.sin(turn)
+        knots.append(
+            [
+                (x + size * (cos + side * sin), y + size * (sin - side * cos))
+                for side in (reach, 0.0, -reach)
+            ]
+        )
+    data = f"M {knots[0][1][0]:.4f} {knots[0][1][1]:.4f}"
+    for before, after in zip(knots, knots[1:] + knots[:1]):
+        points = (before[2], after[0], after[1])
+        data += " C " + " ".join(f"{px:.4f} {py:.4f}" for px, py in points)
+    return data + " Z"
+
+
+def _contours(count: int, jobs: list[dict[str, Any]], folder: Path) -> str:
+    """Draw parts with a hole, two contours for each object.
+
+    Args:
+        count: Number of contours.
+        jobs: Jobs of the layer.
+        folder: Unused.
+
+    Returns:
+        SVG text.
+    """
+    dice = random.Random(_SEED)
+    parts = count // 2
+    columns = math.ceil(math.sqrt(parts))
+    content = []
+    for i in range(parts):
+        x, y = (i % columns + 0.5) * _CELL, (i // columns + 0.5) * _CELL
+        data = _blob(dice, x, y, 4.5) + " " + _blob(dice, x, y, 2.0)
+        content.append(
+            f'<path id="p{i}" d="{data}" style="fill:#000;fill-rule:evenodd"/>'
+        )
+    return _drawing(content, columns * _CELL, jobs)
+
+
+def _dense(count: int, vertices: int, jobs: list[dict[str, Any]], folder: Path) -> str:
+    """Draw nested wavy rings made of straight moves.
+
+    Args:
+        count: Number of contours.
+        vertices: Vertices of each contour.
+        jobs: Jobs of the layer.
+        folder: Unused.
+
+    Returns:
+        SVG text.
+    """
+    content = []
+    turns = np.arange(vertices) * 2.0 * math.pi / vertices
+    for i in range(count):
+        radii = (190.0 * (i + 1) / count) * (1.0 + 0.02 * np.sin(turns * 40.0))
+        xs, ys = 200.0 + radii * np.cos(turns), 200.0 + radii * np.sin(turns)
+        data = " ".join(f"{x:.4f},{y:.4f}" for x, y in zip(xs, ys))
+        content.append(f'<path id="r{i}" d="M {data} Z" style="stroke:#000;fill:none"/>')
+    return _drawing(content, 400.0, jobs)
+
+
+def _raster(side: int, jobs: list[dict[str, Any]], folder: Path) -> str:
+    """Link a photo-like image, engraved with one dot for each pixel.
+
+    Args:
+        side: Width and height in pixels.
+        jobs: Jobs of the layer, at 254 DPI.
+        folder: Folder that receives the image.
+
+    Returns:
+        SVG text.
+    """
+    y, x = np.mgrid[0:side, 0:side] / side
+    noise = np.random.default_rng(_SEED).normal(0.0, 6.0, (side, side))
+    values = 128.0 + 70.0 * np.sin(9.0 * x + 3.0 * y) * np.cos(7.0 * y) + noise
+    file = folder / "photo.png"
+    Image.fromarray(np.clip(values, 0, 255).astype(np.uint8)).save(file)
+    size = side / 10.0
+    link = f'<image id="i" xlink:href="{file.as_uri()}" width="{size}" height="{size}"/>'
+    return _drawing([link], size, jobs)
+
+
+@dataclass(frozen=True, slots=True)
+class Scenario:
+    """One drawing to export.
+
+    Attributes:
+        about: What it shows.
+        draw: Builds the SVG text, given a folder for linked files.
+        kerf: Kerf in mm.
+    """
+
+    about: str
+    draw: Callable[[Path], str]
+    kerf: float = 0.0
+
+
+def _cut(**params: Any) -> dict[str, Any]:
+    """Describe a cut job."""
+    return {"type": "cut", "speed": 1000, "power": 800, "params": params}
+
+
+def _engrave(dither: str) -> dict[str, Any]:
+    """Describe a raster job at 254 DPI, which makes dots of 0.1 mm."""
+    params = {"dpi": 254, "dither": dither}
+    return {"type": "raster", "speed": 3000, "power": 500, "params": params}
+
+
+def _scenarios() -> dict[str, Scenario]:
+    """List the scenarios by name, the fastest ones first."""
+    found: dict[str, Scenario] = {}
+    for count in (1000, 5000, 10000):
+        for kerf in (0.0, 0.1):
+            found[f"contours-{count}" + ("-kerf" if kerf else "")] = Scenario(
+                f"{count} contours, one cut" + (", kerf compensation" if kerf else ""),
+                lambda folder, count=count: _contours(count, [_cut()], folder),
+                kerf,
+            )
+    found["jobs-3"] = Scenario(
+        "1000 contours, three cuts",
+        lambda folder: _contours(1000, [_cut()] * 3, folder),
+    )
+    found["jobs-3-kerf"] = Scenario(
+        "1000 contours, three cuts, kerf compensation",
+        lambda folder: _contours(1000, [_cut()] * 3, folder),
+        0.1,
+    )
+    found["jobs-tabs-merge"] = Scenario(
+        "1000 contours, a cut with tabs, then one with shared lines",
+        lambda folder: _contours(
+            1000, [_cut(tabs=4), _cut(merge_lines=True)], folder
+        ),
+    )
+    found["vertices"] = Scenario(
+        "20 contours of 20000 vertices",
+        lambda folder: _dense(20, 20000, [_cut()], folder),
+    )
+    fill = {"type": "fill", "speed": 3000, "power": 300, "params": {"spacing": 0.1}}
+    found["fill"] = Scenario(
+        "1000 contours, one fill, lines 0.1 mm apart",
+        lambda folder: _contours(1000, [fill], folder),
+    )
+    for side in (1000, 2000, 4000):
+        for name, dither in (("dither", "floyd"), ("photo", "none")):
+            found[f"raster-{side}-{name}"] = Scenario(
+                f"Image of {side} x {side}, "
+                + ("black and white dots" if dither == "floyd" else "shades of gray"),
+                lambda folder, side=side, dither=dither: _raster(
+                    side, [_engrave(dither)], folder
+                ),
+            )
+    return found
+
+
+# ------------------------------------------------------------------
+# Measures
+# ------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class Timer:
+    """Time spent in each function, without the timed functions it calls.
+
+    Attributes:
+        seconds: Time by label.
+        calls: Number of calls by label.
+    """
+
+    seconds: dict[str, float] = field(default_factory=lambda: defaultdict(float))
+    calls: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    _inner: list[float] = field(default_factory=lambda: [0.0])
+
+    def _run(self, label: str, function: Callable[[], Any]) -> Any:
+        """Call a function and record its own time."""
+        start = time.perf_counter()
+        self._inner.append(0.0)
+        try:
+            return function()
+        finally:
+            total = time.perf_counter() - start
+            self.seconds[label] += total - self._inner.pop()
+            self._inner[-1] += total
+
+    def watch(self, owner: object, name: str, label: str) -> None:
+        """Time a function under a label.
+
+        Args:
+            owner: Module or class that holds it.
+            name: Its name there.
+            label: Name in the results; several functions can share it.
+        """
+        original = getattr(owner, name)
+
+        def timed(*args: Any, **kwargs: Any) -> Any:
+            """Stand in for the function."""
+            self.calls[label] += 1
+            return self._run(label, lambda: original(*args, **kwargs))
+
+        setattr(owner, name, timed)
+
+    def watch_iterator(self, owner: object, name: str, label: str) -> None:
+        """Time a function that yields its results, as :meth:`watch` does."""
+        original = getattr(owner, name)
+        end = object()
+
+        def timed(*args: Any, **kwargs: Any) -> Iterator[Any]:
+            """Stand in for the function."""
+            self.calls[label] += 1
+            items = iter(original(*args, **kwargs))
+            while (item := self._run(label, lambda: next(items, end))) is not end:
+                yield item
+
+        setattr(owner, name, timed)
+
+
+def _watch_export(timer: Timer) -> None:
+    """Time the main steps of an export. Threads must not be timed inside."""
+    exporter, processor = export_layers.ExportGCode, RasterProcessor
+    timer.watch(exporter, "preprocess", "Inkscape: objects to paths")
+    timer.watch(export_layers, "load_layers", "Read layers and jobs")
+    for module in (export_layers, export_prepare):
+        timer.watch_iterator(module, "iter_visible_shapes", "SVG: list visible shapes")
+        timer.watch(module, "is_painted", "SVG: read styles")
+        timer.watch(module, "find_containers", "Nesting")
+    timer.watch(export_layers, "iter_clip_owners", "SVG: read styles")
+    timer.watch(export_layers, "has_visible_fill", "SVG: read styles")
+    timer.watch(extractor.PathExtractor, "machine_path", "SVG: read and place paths")
+    timer.watch(extractor, "flatten_path", "Flatten curves")
+    timer.watch(export_prepare, "flatten_path", "Flatten curves")
+    timer.watch(export_prepare, "offset_paths", "Kerf: Inkscape and checks")
+    timer.watch(export_prepare, "has_uncut_part", "Kerf: narrow parts")
+    timer.watch(export_layers, "add_tabs", "Tabs")
+    timer.watch(export_layers, "merge_shared_lines", "Shared lines")
+    timer.watch(PathOptimizer, "optimize", "Order of the paths")
+    timer.watch(
+        export_layers, "generate_hatch_lines_for_polygons", "Fill: hatch lines"
+    )
+    timer.watch(export_layers, "read_fill", "Fill: power")
+    timer.watch(export_layers, "apply_fill_power_to_hatch", "Fill: power")
+    timer.watch(processor, "process_image_element", "Raster: scan lines")
+    timer.watch(exporter, "_adjust_scan_lines", "Overscan")
+    timer.watch(generator, "simplify_polyline", "G-code: simplify")
+    timer.watch(generator.GCodeGenerator, "add_job", "G-code: moves and arcs")
+    timer.watch(generator.TimeEstimator, "_plan", "G-code: duration estimate")
+
+
+@dataclass(slots=True)
+class Result:
+    """Measures of one export.
+
+    Attributes:
+        name: Scenario.
+        error: Why the export failed, empty otherwise.
+        seconds: Duration of the export, without the creation of the drawing.
+        steps: Time in each step, without the steps it contains.
+        calls: Number of calls of each step.
+        segments: Lines given to the G-code writer, for all the jobs.
+        points: Points of these lines.
+        moves: Lines of G-code, comments included.
+        size: Size of the G-code in bytes.
+        digest: Digest of the G-code without its date.
+        memory: Highest memory of Python in MB, 0 when unknown.
+        child_memory: The same for the largest run of Inkscape.
+    """
+
+    name: str
+    error: str = ""
+    seconds: float = 0.0
+    steps: dict[str, float] = field(default_factory=dict)
+    calls: dict[str, int] = field(default_factory=dict)
+    segments: int = 0
+    points: int = 0
+    moves: int = 0
+    size: int = 0
+    digest: str = ""
+    memory: float = 0.0
+    child_memory: float = 0.0
+
+
+def _count_output(result: Result) -> None:
+    """Count what each job gives to the G-code writer."""
+    original = generator.GCodeGenerator.add_job
+
+    def counted(self: object, segments: list[PathSegment], *args: Any) -> None:
+        """Stand in for ``add_job``."""
+        result.segments += len(segments)
+        result.points += sum(len(segment.points) for segment in segments)
+        original(self, segments, *args)
+
+    generator.GCodeGenerator.add_job = counted
+
+
+def _read_output(result: Result, file: Path) -> None:
+    """Measure the G-code file."""
+    digest = hashlib.sha256()
+    with file.open("rb") as stream:
+        for line in stream:
+            result.moves += 1
+            result.size += len(line)
+            if not line.startswith(b"; Date:"):
+                digest.update(line)
+    result.digest = digest.hexdigest()[:16]
+
+
+def _read_memory(result: Result) -> None:
+    """Read the highest memory of this process, where the system gives it."""
+    if sys.platform == "win32":
+        return
+    import resource
+
+    unit = 1024.0**2 if sys.platform == "darwin" else 1024.0
+    result.memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / unit
+    result.child_memory = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / unit
+
+
+def _limit_memory(limit: float) -> None:
+    """Make Python fail rather than fill the memory of the computer."""
+    if limit <= 0 or sys.platform != "linux":
+        return
+    import resource
+
+    size = int(limit * 1024**2)
+    resource.setrlimit(resource.RLIMIT_DATA, (size, size))
+
+
+def measure(name: str, profile: bool = False) -> Result:
+    """Export the drawing of a scenario in this process.
+
+    Args:
+        name: Scenario.
+        profile: Log the slowest functions, which makes the export slower.
+
+    Returns:
+        Measures. The functions of the extension stay timed afterwards.
+    """
+    scenario = _scenarios()[name]
+    result = Result(name)
+    timer = Timer()
+    settings = MachineSettings(**{**_fields(_SETTINGS), "kerf_width": scenario.kerf})
+    export_layers.load_machine_settings = lambda: settings
+    if not profile:
+        _watch_export(timer)
+    _count_output(result)
+    profiler = cProfile.Profile()
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        source = folder / "drawing.svg"
+        source.write_text(scenario.draw(folder), encoding="utf-8")
+        exporter = export_layers.ExportGCode()
+        exporter.document_path = lambda: str(source)
+        messages = io.StringIO()
+        start = time.perf_counter()
+        try:
+            with redirect_stderr(messages):
+                run = lambda: exporter.run([str(source)], output=str(folder / "unused"))
+                profiler.runcall(run) if profile else run()
+            _read_output(result, source.with_suffix(".nc"))
+        except MemoryError:
+            result.error = "memory limit reached"
+        result.seconds = time.perf_counter() - start
+    _read_memory(result)
+    order = sorted(timer.seconds, key=timer.seconds.__getitem__, reverse=True)
+    result.steps = {label: timer.seconds[label] for label in order}
+    result.calls = dict(timer.calls)
+    if profile:
+        table = io.StringIO()
+        pstats.Stats(profiler, stream=table).sort_stats("tottime").print_stats(25)
+        logger.info("%s", table.getvalue())
+    return result
+
+
+def _fields(settings: MachineSettings) -> dict[str, Any]:
+    """List the values given to build settings."""
+    return {name: getattr(settings, name) for name in settings.__dataclass_fields__}
+
+
+def _measure_apart(name: str, limit: float, timeout: float, profile: bool) -> Result:
+    """Measure a scenario in a new process.
+
+    Args:
+        name: Scenario.
+        limit: Memory limit in MB, 0 for none.
+        timeout: Longest duration in seconds.
+        profile: Show the slowest functions.
+
+    Returns:
+        Measures, or the reason of the failure.
+    """
+    command = [sys.executable, "-W", "ignore", __file__, "--child", name]
+    command += ["--memory", str(limit), *(["--profile"] if profile else [])]
+    try:
+        run = subprocess.run(command, stdout=subprocess.PIPE, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return Result(name, error=f"stopped after {timeout:.0f} s")
+    if run.returncode:
+        return Result(name, error=f"exit code {run.returncode}")
+    return Result(**json.loads(run.stdout))
+
+
+def _median(results: list[Result]) -> Result:
+    """Keep the run of median duration, with the median of each step."""
+    ordered = sorted(results, key=lambda result: result.seconds)
+    kept = ordered[len(ordered) // 2]
+    if len({result.digest for result in results}) > 1:
+        kept.error = "the G-code differs between two runs"
+    kept.steps = {
+        label: median(result.steps.get(label, 0.0) for result in results)
+        for label in kept.steps
+    }
+    return kept
+
+
+# ------------------------------------------------------------------
+# Report
+# ------------------------------------------------------------------
+
+
+def _report(results: list[Result]) -> str:
+    """Write the measures as Markdown tables."""
+    lines = [
+        "| Scenario | Total (s) | Python (MB) | Inkscape (MB) | Segments | Points "
+        "| G-code lines | Digest |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in results:
+        lines.append(
+            f"| {r.name} | {r.error or f'{r.seconds:.1f}'} | {r.memory:.0f} "
+            f"| {r.child_memory:.0f} | {r.segments} | {r.points} | {r.moves} "
+            f"| {r.digest} |"
+        )
+    for r in results:
+        if not r.steps:
+            continue
+        lines += ["", f"**{r.name}**", "", "| Step | Seconds | Share | Calls |"]
+        lines.append("| --- | --- | --- | --- |")
+        steps = {**r.steps, "Everything else": r.seconds - sum(r.steps.values())}
+        for label, seconds in steps.items():
+            if seconds >= 0.01 * r.seconds:
+                lines.append(
+                    f"| {label} | {seconds:.2f} | {seconds / r.seconds:.0%} "
+                    f"| {r.calls.get(label, '')} |"
+                )
+    return "\n".join(lines)
+
+
+def _environment() -> dict[str, Any]:
+    """Describe the computer, without any personal name."""
+    return {
+        "python": platform.python_version(),
+        "system": platform.system(),
+        "machine": platform.machine(),
+        "processors": os.cpu_count(),
+        "inkex": getattr(inkex, "__version__", "unknown"),
+        "numpy": np.__version__,
+    }
+
+
+def main() -> None:
+    """Read the command line and measure."""
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    scenarios = _scenarios()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("names", nargs="*", metavar="scenario")
+    parser.add_argument("--list", action="store_true", help="show the scenarios")
+    parser.add_argument("--repeat", type=int, default=1, help="runs, the median is kept")
+    parser.add_argument("--timeout", type=float, default=900.0, help="seconds")
+    parser.add_argument("--memory", type=float, default=3000.0, help="limit in MB")
+    parser.add_argument("--profile", action="store_true", help="slowest functions")
+    parser.add_argument("--json", type=Path, help="file for all the measures")
+    parser.add_argument("--child", help=argparse.SUPPRESS)
+    options = parser.parse_args()
+    if options.child:
+        _limit_memory(options.memory)
+        logging.getLogger().setLevel(logging.INFO if options.profile else logging.WARNING)
+        result = measure(options.child, options.profile)
+        sys.stdout.write(json.dumps(asdict(result)))
+        return
+    if options.list:
+        for name, scenario in scenarios.items():
+            logger.info("%-22s %s", name, scenario.about)
+        return
+    unknown = set(options.names) - set(scenarios)
+    if unknown:
+        parser.error(f"unknown scenario: {', '.join(sorted(unknown))}")
+    results = []
+    for name in options.names or scenarios:
+        runs = [
+            _measure_apart(name, options.memory, options.timeout, options.profile)
+            for _ in range(max(1, options.repeat))
+        ]
+        results.append(_median(runs))
+        logger.info("%s: %s", name, results[-1].error or f"{results[-1].seconds:.1f} s")
+    if options.json:
+        data = {"environment": _environment(), "results": [asdict(r) for r in results]}
+        options.json.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    logger.info("\n%s", _report(results))
+
+
+if __name__ == "__main__":
+    main()
