@@ -23,6 +23,7 @@ from gi.repository import Gdk, Gtk
 
 import inkex
 
+from constants import VERSION
 from models.library import (
     Library,
     MachineId,
@@ -337,7 +338,7 @@ class SettingsWindow:
         grid.attach(shown, 1, row, 1, 1)
 
     def _build_buttons(self) -> Gtk.Box:
-        """Build the buttons at the bottom, the reset apart from the others."""
+        """Build the bottom bar: reset, version of Ink/Burn, then the other buttons."""
         bar = Gtk.Box(spacing=8, margin=12, margin_top=0)
         reset = Gtk.Button(
             label=_("Reset Defaults"),
@@ -348,7 +349,10 @@ class SettingsWindow:
         reset.connect("clicked", lambda _widget: self._show(MachineSettings(), self._fields))
         cancel.connect("clicked", lambda _widget: self.window.destroy())
         save.connect("clicked", lambda _widget: self._save())
+        version = Gtk.Label(label=_("Ink/Burn {version}").format(version=VERSION))
+        version.get_style_context().add_class("dim-label")
         bar.pack_start(reset, False, False, 0)
+        bar.pack_start(version, False, False, 0)
         bar.pack_end(cancel, False, False, 0)
         bar.pack_end(save, False, False, 0)
         return bar

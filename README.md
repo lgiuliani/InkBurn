@@ -91,7 +91,7 @@ names those that a cut or contour job leaves out. A sublayer is a layer of its o
 
 ![Settings window, Machine tab, with the values of a Sculpfun S10](docs/images/settings.png)
 
-Every field has a tooltip that explains it. The *Machine* tab is saved under the **manufacturer** and
+Every field has a tooltip that explains it. The version of Ink/Burn is shown at the bottom. The *Machine* tab is saved under the **manufacturer** and
 the **model**: pick them again later to get the values back. The *Preferences* tab stays on
 the computer, whatever the machine.
 

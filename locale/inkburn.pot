@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:49+0100\n"
+"POT-Creation-Date: 2026-12-30 22:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -489,6 +489,11 @@ msgstr ""
 #: config_core/material_test_ui.py
 #, python-brace-format
 msgid "Ink/Burn : {title}"
+msgstr ""
+
+#: config_global.py
+#, python-brace-format
+msgid "Ink/Burn {version}"
 msgstr ""
 
 #: export_prepare.py

@@ -11,11 +11,14 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("gi")
+gi = pytest.importorskip("gi")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
 
 import config_global as dialog
 import persistence.materials as materials
 import persistence.preferences as preferences
+from constants import VERSION
 from dialog_tools import hidden_height, press, show, walk
 from translation_tools import use_french
 from models.document import DocumentSettings
@@ -193,3 +196,16 @@ def test_saved_files_do_not_depend_on_the_language(
     assert b"critical" in english[0]
     use_french(monkeypatch)
     assert saved("Enregistrer") == english
+
+
+def test_version_is_shown() -> None:
+    """It is visible whichever tab is open."""
+    window = _open()
+    show(window.window)
+    (label,) = [
+        w
+        for w in walk(window.window)
+        if isinstance(w, Gtk.Label) and w.get_text() == f"Ink/Burn {VERSION}"
+    ]
+    assert label.get_mapped() and not label.is_ancestor(window._tabs)
+    window.window.destroy()
