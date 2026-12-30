@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:22+0100\n"
+"POT-Creation-Date: 2026-12-30 21:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1197,6 +1197,16 @@ msgid ""
 msgstr ""
 "L’accélération est inconnue dans Paramètres : sans élan, les bouts des lignes sont "
 "gravés trop lentement pour être mesurés."
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"The characters ! ~ ? were removed from comments of the G-code, because GRBL runs them"
+" even there:\n"
+"{comments}"
+msgstr ""
+"Les caractères ! ~ ? ont été retirés de commentaires du G-code, car GRBL les exécute "
+"même à cet endroit :\\n{comments}"
 
 #: export_layers.py
 #, python-brace-format

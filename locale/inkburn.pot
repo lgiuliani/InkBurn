@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:22+0100\n"
+"POT-Creation-Date: 2026-12-30 21:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1106,6 +1106,14 @@ msgstr ""
 msgid ""
 "The acceleration is unknown in Settings: without overscan, the ends of the lines are "
 "engraved too slowly to be measured."
+msgstr ""
+
+#: export_layers.py
+#, python-brace-format
+msgid ""
+"The characters ! ~ ? were removed from comments of the G-code, because GRBL runs them"
+" even there:\n"
+"{comments}"
 msgstr ""
 
 #: export_layers.py

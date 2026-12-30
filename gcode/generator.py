@@ -9,6 +9,7 @@ switched on once per job instead of once per shape.
 
 import io
 import math
+import re
 import unicodedata
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence, TextIO
@@ -46,12 +47,19 @@ def to_ascii(text: str) -> str:
         text: Any text, such as the name of a layer.
 
     Returns:
-        Text without accents; other characters become ``?``.
+        Text without accents; other characters become ``_``.
     """
     plain = unicodedata.normalize("NFKD", text.translate(_LETTERS))
     plain = "".join(c for c in plain if not unicodedata.combining(c))
     printable = "".join(c if c.isprintable() else " " for c in plain)
-    return printable.encode("ascii", "replace").decode("ascii")
+    return "".join(c if c.isascii() else "_" for c in printable)
+
+
+_REALTIME = re.compile(r" ?[!~?]")
+"""Pause, resume and status report. GRBL runs these characters as soon as it
+receives them, even inside a comment."""
+
+_COMMENT = re.compile(r";.*|\([^)]*\)?")
 
 
 def format_number(value: float, precision: int = COORD_PRECISION) -> str:
@@ -94,6 +102,8 @@ class GCodeGenerator:
             stays relative to the page corner.
         bounds: Extent of every move emitted so far, in machine coordinates.
         burn_bounds: Same, for the burning moves only.
+        cleaned_comments: Comments that lost a character run by GRBL, as they
+            were before, each one once.
     """
 
     def __init__(
@@ -116,6 +126,7 @@ class GCodeGenerator:
         self.origin = origin or Vector2d(0.0, 0.0)
         self.bounds = Bounds()
         self.burn_bounds = Bounds()
+        self.cleaned_comments: List[str] = []
         self._timer = TimeEstimator(self.settings.acceleration)
         self._last_element_id: Optional[str] = None
 
@@ -150,10 +161,24 @@ class GCodeGenerator:
         """Append a G-code comment line.
 
         Args:
-            text: Comment text (without leading semicolon). Accents and line
-                breaks are removed.
+            text: Comment text (without leading semicolon). Accents, line
+                breaks and the characters that GRBL runs are removed.
         """
-        self._out.write(f"; {to_ascii(text)}\n")
+        self._out.write(f"; {self._clean_comment(to_ascii(text))}\n")
+
+    def _clean_comment(self, text: str) -> str:
+        """Remove the characters that GRBL runs, and remember the comment.
+
+        Args:
+            text: Comment in ASCII.
+
+        Returns:
+            Comment that GRBL ignores entirely.
+        """
+        cleaned = _REALTIME.sub("", text)
+        if cleaned != text and text not in self.cleaned_comments:
+            self.cleaned_comments.append(text)
+        return cleaned
 
     # ------------------------------------------------------------------
     # Header / Footer
@@ -185,7 +210,8 @@ class GCodeGenerator:
 
         Args:
             name: Name of the block, for the comment.
-            text: Lines of G-code, written as they are, without accents.
+            text: Lines of G-code, written as they are, without accents. Only
+                their comments are cleaned: the rest is the choice of the user.
 
         Returns:
             True when there was something to write.
@@ -195,7 +221,10 @@ class GCodeGenerator:
             return False
         self.add_comment(f"{name} G-code")
         for line in lines:
-            self._out.write(to_ascii(line) + "\n")
+            code = _COMMENT.sub(
+                lambda match: self._clean_comment(match[0]), to_ascii(line)
+            )
+            self._out.write(code + "\n")
         self._timer.stop()
         self.reset()
         return True

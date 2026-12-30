@@ -316,7 +316,8 @@ move the drawing away from the edge, or lower the speed.
 <summary>What is in the G-code</summary>
 
 - Millimetres and absolute positions, whatever the units of the document.
-- Comments name the layers, jobs and shapes, in plain ASCII.
+- Comments name the layers, jobs and shapes, in plain ASCII. `!`, `~` and `?` are removed from them, with
+  a message: GRBL runs these characters even inside a comment, and `!` pauses the job.
 - Powers and speeds never exceed the limits of the machine.
 - Repeated words are left out, aligned moves are merged and blank margins are skipped.
 - The laser and the air are always off at the end.

@@ -120,6 +120,9 @@ class _FillSource:
     to_shape: Transform
 
 
+_LISTED_COMMENTS = 5
+"""Comments named in a message; every shape of a drawing can have one."""
+
 _ALL_JOBS = frozenset(JobType)
 _LINE_JOBS = frozenset({JobType.CUT, JobType.CONTOUR})
 """Jobs that follow the lines of the drawing."""
@@ -318,6 +321,7 @@ class ExportGCode(inkex.OutputExtension):
             self._generator.add_footer()
 
         self._warn_motion_limits()
+        self._warn_cleaned_comments()
         self._report_job()
         logger.info("G-code written to %s", output_path)
         self._log_optimization_summary(total_metrics)
@@ -515,6 +519,23 @@ class ExportGCode(inkex.OutputExtension):
                 ),
                 DebugLevel.WARNING,
             )
+
+    def _warn_cleaned_comments(self) -> None:
+        """Tell which comments differ from the names in the drawing."""
+        comments = self._generator.cleaned_comments
+        if not comments:
+            return
+        shown = comments[:_LISTED_COMMENTS]
+        if len(comments) > len(shown):
+            shown.append("…")
+        debug_output(
+            self._settings,
+            _(
+                "The characters ! ~ ? were removed from comments of the G-code, "
+                "because GRBL runs them even there:\n{comments}"
+            ).format(comments="\n".join(shown)),
+            DebugLevel.WARNING,
+        )
 
     def _warn_oversize(self) -> None:
         """Warn when the moves cannot fit in the work area.
