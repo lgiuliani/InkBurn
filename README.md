@@ -222,7 +222,7 @@ when a few shapes are more than about 1 cm apart from left to right. Estimated t
   that do not render grays well; black and white has no grays at all.
 - **Resolution**: 254 DPI is one line every 0.1 mm.
 - **Invert** engraves the light parts. **Gamma** above 1 lightens the mid-tones.
-- Transparent areas are not engraved. A linked image that is missing is named in a message.
+- Transparent areas are never engraved; white ones are when *Power min* is above 0. A linked image that is missing is named in a message.
 
 </details>
 

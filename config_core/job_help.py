@@ -85,7 +85,7 @@ _HELP_BY_TYPE = {
     ),
     (JobType.RASTER, "power_min"): N_(
         "Power of white. Keep 0 to leave white areas "
-        "untouched."
+        "untouched. Transparent areas are never engraved."
     ),
 }
 

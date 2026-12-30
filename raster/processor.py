@@ -10,6 +10,7 @@ Converts embedded SVG ``<image>`` elements to scan-line path segments by:
 4. Applying gamma, then dithering or a threshold when asked.
 5. Producing boustrophedon scan lines where pixel intensity maps
    linearly to laser power (white → ``power_min``, black → ``power_max``).
+   Dots without any visible pixel start from zero instead of ``power_min``.
 
 Runs of identical power are merged and blank (zero power) margins are
 trimmed so that the generated G-code only contains meaningful moves.
@@ -201,17 +202,17 @@ class RasterProcessor:
             str(job.params.get("dither", "none")),
         )
         pixels = gray.load()
+        visible = _visible_dots(img, geometry)
+        shown = visible.load() if visible else None
 
-        power_range = job.power_max - job.power_min
-        return list(
-            self._scan_lines(
-                geometry,
-                transform,
-                lambda col, row: self._pixel_to_power(
-                    pixels[col, row], job.power_min, power_range
-                ),
+        def power_at(col: int, row: int) -> int:
+            """Power of a dot. Resampling and dithering can darken a clear one."""
+            lowest = job.power_min if shown is None or shown[col, row] else 0.0
+            return self._pixel_to_power(
+                pixels[col, row], lowest, job.power_max - lowest
             )
-        )
+
+        return list(self._scan_lines(geometry, transform, power_at))
 
     def _geometry(
         self,
@@ -354,6 +355,27 @@ def _to_grayscale(img: "Image.Image", invert: bool = False) -> "Image.Image":
         ImageOps.invert(gray) if invert else gray, mask=rgba.getchannel("A")
     )
     return background
+
+
+def _visible_dots(
+    img: "Image.Image", geometry: _ImageGeometry
+) -> Optional["Image.Image"]:
+    """Find the dots that hold something to engrave, even white.
+
+    Args:
+        img: Decoded bitmap in any mode.
+        geometry: Dot grid.
+
+    Returns:
+        Mode ``"L"`` image, 0 where every pixel of the dot is transparent, or
+        ``None`` when the bitmap has no transparency.
+    """
+    if not img.has_transparency_data:
+        return None
+    alpha = img.convert("RGBA").getchannel("A")
+    return alpha.point([0] + [255] * 255).resize(
+        (geometry.cols, geometry.rows), Image.Resampling.BOX, box=geometry.source
+    )
 
 
 def _render(gray: "Image.Image", gamma: float, dither: str) -> "Image.Image":

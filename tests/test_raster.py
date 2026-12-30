@@ -11,6 +11,7 @@ import pytest
 from PIL import Image as PilImage
 
 from models.job import Job, JobType
+from models.path import PathSegment
 
 try:
     from raster.processor import RasterProcessor, _render, _to_grayscale
@@ -78,7 +79,8 @@ def _raster_powers(image: PilImage.Image, **save_options: object) -> list[float]
         **save_options: Extra options of the PNG encoder.
 
     Returns:
-        S value of each dot, with ``power_min=100`` and ``power_max=900``.
+        S value of each dot up to the last one engraved, with
+        ``power_min=100`` and ``power_max=900``.
     """
     buffer = io.BytesIO()
     image.save(buffer, "PNG", **save_options)
@@ -91,14 +93,14 @@ def _raster_powers(image: PilImage.Image, **save_options: object) -> list[float]
     (line,) = RasterProcessor(dpi=254).process_image_element(
         element, inkex.Transform(scale=0.1), job
     )
-    powers: list[float] = []
+    powers = [0.0] * round(line.points[0].x / 0.1)
     for start, end, power in zip(line.points, line.points[1:], line.powers[1:]):
         powers += [power] * round((end.x - start.x) / 0.1)
     return powers
 
 
 class TestRasterTransparency:
-    """Transparent pixels are engraved as if laid on white."""
+    """Transparent pixels are not engraved, whatever the lowest power."""
 
     def test_rgba(self) -> None:
         """Transparent, half-transparent and opaque black pixels."""
@@ -106,7 +108,7 @@ class TestRasterTransparency:
         image.putpixel((1, 0), (0, 0, 0, 128))
         image.putpixel((2, 0), (0, 0, 0, 255))
         clear, half, black = _raster_powers(image)
-        assert clear == 100
+        assert clear == 0
         assert half == pytest.approx(500, abs=5)
         assert black == 900
 
@@ -114,14 +116,14 @@ class TestRasterTransparency:
         """A grayscale image with an alpha channel."""
         image = PilImage.new("LA", (2, 1), (0, 0))
         image.putpixel((1, 0), (0, 255))
-        assert _raster_powers(image) == [100, 900]
+        assert _raster_powers(image) == [0, 900]
 
     def test_palette_with_transparent_index(self) -> None:
         """A palette image where one black entry is transparent."""
         image = PilImage.new("P", (2, 1), 0)
         image.putpalette([0, 0, 0, 0, 0, 0])
         image.putpixel((1, 0), 1)
-        assert _raster_powers(image, transparency=0) == [100, 900]
+        assert _raster_powers(image, transparency=0) == [0, 900]
 
     def test_palette_with_alpha_table(self) -> None:
         """A palette image with one alpha value per entry."""
@@ -130,7 +132,7 @@ class TestRasterTransparency:
         image.putpixel((1, 0), 1)
         image.putpixel((2, 0), 2)
         clear, half, black = _raster_powers(image, transparency=bytes([0, 128, 255]))
-        assert (clear, black) == (100, 900)
+        assert (clear, black) == (0, 900)
         assert half == pytest.approx(500, abs=5)
 
     def test_opaque_image_is_unchanged(self) -> None:
@@ -147,6 +149,83 @@ def _dots(image: PilImage.Image, **params: object) -> PilImage.Image:
         float(params.get("gamma", 1.0)),
         str(params.get("dither", "none")),
     )
+
+
+def _page_lines(
+    image: PilImage.Image, power_min: float, dither: str = "none", dpi: int = 254
+) -> list[PathSegment]:
+    """Engrave an image of 0.1 mm per pixel."""
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    element = inkex.Image()
+    element.set("width", str(image.width))
+    element.set("height", str(image.height))
+    data = base64.b64encode(buffer.getvalue()).decode()
+    element.set("href", f"data:image/png;base64,{data}")
+    job = Job.create_default(JobType.RASTER)
+    job.power_min, job.power_max = power_min, 900.0
+    job.params["dither"] = dither
+    return RasterProcessor(dpi=dpi).process_image_element(
+        element, inkex.Transform(scale=0.1), job
+    )
+
+
+class TestClearBackground:
+    """A drawing on a transparent background, with a lowest power above 0."""
+
+    def _framed(self, color: tuple[int, int, int, int]) -> PilImage.Image:
+        """Square of 20 pixels in the middle of a clear image of 60."""
+        image = PilImage.new("RGBA", (60, 60), (0, 0, 0, 0))
+        image.paste(color, (20, 20, 40, 40))
+        return image
+
+    @pytest.mark.parametrize("dither", ["none", "floyd", "threshold"])
+    def test_only_the_drawing_is_burnt(self, dither: str) -> None:
+        """White is a color to engrave; nothing is not."""
+        lines = _page_lines(self._framed((255, 255, 255, 255)), 100.0, dither)
+        assert len(lines) == 20
+        for line in lines:
+            assert sorted(round(p.x, 6) for p in line.points) == [2.0, 4.0]
+            assert line.powers[1:] == [100.0]
+
+    def test_hole_in_the_drawing(self) -> None:
+        """The beam is off between two parts of the same line."""
+        image = self._framed((0, 0, 0, 255))
+        image.paste((0, 0, 0, 0), (25, 20, 35, 40))
+        for line in _page_lines(image, 100.0):
+            assert line.powers[1:] == [900.0, 0.0, 900.0]
+
+    @pytest.mark.parametrize("dpi", [100, 333, 700])
+    def test_no_halo_when_the_size_changes(self, dpi: int) -> None:
+        """Resampling darkens clear dots a little: they must stay almost off."""
+        dot = 25.4 / dpi
+        for line in _page_lines(self._framed((0, 0, 0, 255)), 300.0, dpi=dpi):
+            for start, end, power in zip(line.points, line.points[1:], line.powers[1:]):
+                left, right = sorted((start.x, end.x))
+                if right <= 2.0 - dot or left >= 4.0 + dot:
+                    assert power < 30
+
+    def test_detail_thinner_than_a_dot_is_kept(self) -> None:
+        """A line of one pixel, engraved with dots of four pixels."""
+        image = PilImage.new("RGBA", (60, 60), (0, 0, 0, 0))
+        image.paste((0, 0, 0, 255), (30, 0, 31, 60))
+        lines = _page_lines(image, 100.0, dpi=63)
+        assert len(lines) == 15 and all(max(line.powers) > 100 for line in lines)
+
+    def test_opaque_white_still_gets_the_lowest_power(self) -> None:
+        """An image without transparency does not change."""
+        lines = _page_lines(PilImage.new("RGB", (4, 4), (255, 255, 255)), 100.0)
+        assert [line.powers[1:] for line in lines] == [[100.0]] * 4
+
+    def test_whole_layer(self) -> None:
+        """The rendering of a layer follows the same rule."""
+        image = self._framed((255, 255, 255, 255))
+        image.paste((0, 0, 0, 255), (0, 0, 5, 60))
+        job = Job(type=JobType.RASTER, power_min=100.0, power_max=900.0)
+        lines = RasterProcessor().process_page(image, 60, 60, job)
+        assert {tuple(line.powers[1:]) for line in lines} == {
+            (900.0,), (900.0, 0.0, 100.0), (100.0, 0.0, 900.0)
+        }
 
 
 class TestRasterRendering:

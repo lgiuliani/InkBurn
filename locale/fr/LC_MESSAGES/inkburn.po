@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:13+0100\n"
+"POT-Creation-Date: 2026-12-30 21:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -933,8 +933,12 @@ msgid "Power of the lightest colours. Grays are shared between min and max."
 msgstr "Puissance des couleurs les plus claires. Les gris se répartissent entre min et max."
 
 #: config_core/job_help.py
-msgid "Power of white. Keep 0 to leave white areas untouched."
-msgstr "Puissance du blanc. Garder 0 pour ne pas toucher aux zones blanches."
+msgid ""
+"Power of white. Keep 0 to leave white areas untouched. Transparent areas are never "
+"engraved."
+msgstr ""
+"Puissance du blanc. Garder 0 pour ne pas toucher aux zones blanches. Les zones "
+"transparentes ne sont jamais gravées."
 
 #: config_global.py
 msgid "Preferences"
