@@ -135,3 +135,38 @@ def test_flat_contour() -> None:
     flat = _contour([(5, 5), (5, 30)])
     away = _contour([(20, 15), (20, 30)])
     assert find_containers([_contour(_U_SHAPE), flat, away]) == [[], [0], []]
+
+
+_EIGHT = [(0, 0), (40, 40), (40, 0), (0, 40)]
+"""Its halves are drawn in opposite directions: their signed areas cancel."""
+_PENTAGRAM = [
+    (20 + 20 * math.sin(i * 0.8 * math.pi), 20 - 20 * math.cos(i * 0.8 * math.pi))
+    for i in range(5)
+]
+
+
+@pytest.mark.parametrize(
+    ("outer", "inner", "expected"),
+    [
+        pytest.param(_EIGHT, _box(2, 15, 8, 8), True, id="left half"),
+        pytest.param(_EIGHT, _box(30, 15, 8, 8), True, id="right half"),
+        pytest.param(_EIGHT, _box(16, 2, 8, 8), False, id="between the halves"),
+        pytest.param(_PENTAGRAM, _box(17, 17, 6, 6), True, id="middle of the star"),
+        pytest.param(_PENTAGRAM, _box(18, 3, 4, 4), True, id="tip of the star"),
+        pytest.param(_PENTAGRAM, _box(17, 34, 6, 3), False, id="between two tips"),
+        pytest.param(_PLATE + _PLATE, _box(5, 5, 9, 9), True, id="drawn twice"),
+    ],
+)
+def test_contour_that_crosses_itself(
+    outer: Corners, inner: Corners, expected: bool
+) -> None:
+    """It holds what Inkscape fills, so a hole in it shrinks."""
+    for angle in _ANGLES:
+        found = find_containers([_contour(outer, angle), _contour(inner, angle)])
+        assert found == [[], [0] if expected else []]
+
+
+def test_same_crossing_contour_twice() -> None:
+    """None of the copies is inside the other one."""
+    copies = [_contour(_EIGHT), _contour(_EIGHT[1:] + _EIGHT[:1]), _contour(_EIGHT[::-1])]
+    assert find_containers(copies) == [[], [], []]

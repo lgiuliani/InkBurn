@@ -1,6 +1,6 @@
 """Containment between contours, used to cut holes before outlines."""
 
-from typing import List
+from typing import List, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -13,12 +13,22 @@ _SCAN_LINES = 16
 _SAMPLES = 16
 """Points of an open path tested against a possible container."""
 
+_AREA_LINES = 64
+"""Lines across a contour that crosses itself used to measure its area."""
+
 _CONTACT = 0.01
 """Distance in mm by which contours that touch may overlap."""
 
 
+Crossings = Tuple[NDArray[np.float64], NDArray[np.bool_]]
+
+
 def _area(points: NDArray[np.float64]) -> float:
-    """Absolute area of a closed polygon.
+    """Area that a contour fills.
+
+    The usual formula subtracts the parts drawn in opposite directions: both
+    halves of a figure of eight would cancel. The area is then measured along
+    horizontal lines.
 
     Args:
         points: ``(n, 2)`` vertices.
@@ -26,11 +36,24 @@ def _area(points: NDArray[np.float64]) -> float:
     Returns:
         Area in square units.
     """
-    x, y = (points - points[0]).T
-    return abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2.0
+    x1, y1 = (points - points[0]).T
+    x2, y2 = np.roll(x1, -1), np.roll(y1, -1)
+    height = np.ptp(y1)
+    ys = y1.min() + height * (np.arange(_AREA_LINES) + 0.5) / _AREA_LINES
+    line, edge = np.nonzero((y1 <= ys[:, None]) != (y2 <= ys[:, None]))
+    slope = (x2[edge] - x1[edge]) / (y2[edge] - y1[edge])
+    xs = x1[edge] + (ys[line] - y1[edge]) * slope
+    order = np.lexsort((xs, line))
+    # Each line starts and ends outside, so the turns add up to 0 between two.
+    turns = np.cumsum(np.where(y2 > y1, 1, -1)[edge][order])[:-1]
+    widths = np.diff(xs[order])
+    seen = turns[widths > _CONTACT]
+    if seen.size and (seen.min() < 0 < seen.max() or abs(seen).max() > 1):
+        return float(widths[turns != 0].sum() * height / _AREA_LINES)
+    return abs(float(np.dot(x1, y2) - np.dot(y1, x2))) / 2.0
 
 
-def _crossings(ring: NDArray[np.float64], y: float) -> NDArray[np.float64]:
+def _crossings(ring: NDArray[np.float64], y: float) -> Crossings:
     """Find where a polygon crosses a horizontal line.
 
     Args:
@@ -38,18 +61,24 @@ def _crossings(ring: NDArray[np.float64], y: float) -> NDArray[np.float64]:
         y: Height of the line.
 
     Returns:
-        Sorted abscissas. The line is inside the polygon between the first and
-        the second one, the third and the fourth one, and so on.
+        Sorted abscissas, and whether the line is inside the polygon before
+        the first one, then after each one.
     """
-    x1, y1 = ring.T
-    x2, y2 = np.roll(x1, -1), np.roll(y1, -1)
-    hit = (y1 <= y) != (y2 <= y)
-    ratio = (y - y1[hit]) / (y2[hit] - y1[hit])
-    return np.sort(x1[hit] + ratio * (x2[hit] - x1[hit]))
+    below = ring[:, 1] <= y
+    start = np.flatnonzero(below != np.concatenate([below[1:], below[:1]]))
+    x1, y1 = ring[start].T
+    x2, y2 = ring[(start + 1) % len(ring)].T
+    xs = x1 + (y - y1) / (y2 - y1) * (x2 - x1)
+    order = np.argsort(xs)
+    turns = np.cumsum(np.where(y2 > y1, 1, -1)[order])
+    return xs[order], np.concatenate([[False], turns != 0])
 
 
-def _is_inside(x: NDArray[np.float64], crossings: NDArray[np.float64]) -> NDArray[np.bool_]:
-    """Tell which points of a line are inside a polygon (even-odd rule).
+def _is_inside(x: NDArray[np.float64], crossings: Crossings) -> NDArray[np.bool_]:
+    """Tell which points of a line are inside a polygon.
+
+    The nonzero rule is the one of the path operations of Inkscape: the middle
+    of a star drawn with crossing lines is inside.
 
     Args:
         x: Abscissas on the line.
@@ -58,7 +87,8 @@ def _is_inside(x: NDArray[np.float64], crossings: NDArray[np.float64]) -> NDArra
     Returns:
         One boolean per point.
     """
-    return np.searchsorted(crossings, x) % 2 == 1
+    places, filled = crossings
+    return filled[np.searchsorted(places, x)]
 
 
 def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
@@ -79,7 +109,7 @@ def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
     for step in range(_SCAN_LINES):
         y = low + (high - low) * (step + 0.5) / _SCAN_LINES
         inner_x, outer_x = _crossings(inner, y), _crossings(outer, y)
-        bounds = np.sort(np.concatenate([inner_x, outer_x]))
+        bounds = np.sort(np.concatenate([inner_x[0], outer_x[0]]))
         lengths = np.diff(bounds)
         middles = (bounds[:-1] + bounds[1:]) / 2.0
         filled = _is_inside(middles, inner_x)

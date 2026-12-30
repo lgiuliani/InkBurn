@@ -101,6 +101,43 @@ _FIGURE_8 = "M 0 0 L 20 10 V 0 L 0 10 Z"
 _DUMBBELL = "M 0 0 H 10 V 4.95 H 20 V 0 H 30 V 10 H 20 V 5.05 H 10 V 10 H 0 Z"
 _KEYHOLE = "M 0 0 H 20 V 9.95 H 15 V 5 H 5 V 15 H 15 V 10.05 H 20 V 20 H 0 Z"
 
+_TIP = 28
+"""Angle in degrees just under the one where Inkscape cuts the corners off."""
+
+
+def _wedge(degrees: float) -> str:
+    """Triangle whose left corner has the given angle."""
+    half = 20 * math.tan(math.radians(degrees / 2))
+    return _polygon((0, 0), (20, half), (20, -half))
+
+
+def _notch(degrees: float) -> str:
+    """Square whose right side has a V-shaped notch of the given angle."""
+    half = 8 * math.tan(math.radians(degrees / 2))
+    return _polygon(
+        (0, -10), (20, -10), (20, -half), (12, 0), (20, half), (20, 10), (0, 10)
+    )
+
+
+def _obround(width: float) -> str:
+    """Slot of 10 mm with round ends."""
+    end = f"A {width / 2} {width / 2} 0 0 1"
+    return f"M 0 0 H 10 {end} 10 {width} H 0 {end} 0 0 Z"
+
+
+_CORNERS = "M 0 0 H 10 V 10 H 20 V 20 H 10 V 10 H 0 Z"
+_SPIKE = "M 0 0 H 20 V 10 H 25 H 20 V 20 H 0 Z"
+_TWICE = "M 0 0 H 10 V 10 H 0 V 0 H 10 V 10 H 0 Z"
+_CURL = "M 0 0 C 20 20 -10 20 10 0 Z"
+_HEART = "M 10 5 C 10 0 0 0 0 7 C 0 14 10 16 10 20 C 10 16 20 14 20 7 C 20 0 10 0 10 5 Z"
+_CRESCENT = "M 0 0 A 10 10 0 0 1 0 20 A 12 12 0 0 0 0 0 Z"
+_ROUND_END = "M 0 0 H 20 A 5 5 0 0 1 20 10 H 0 Z"
+_COMB = (
+    "M 0 0 H 21 V 10 "
+    + " ".join(f"H {x + 0.5} V 2 H {x} V 10" for x in range(20, 0, -1))
+    + " H 0 Z"
+)
+
 _CASES = {
     "square grows": Case("M 10 10 H 20 V 20 H 10 Z", _KERF),
     "square shrinks": Case("M 10 10 H 20 V 20 H 10 Z", -_KERF),
@@ -150,6 +187,49 @@ _CASES = {
     "square smaller than the offset": Case("M 0 0 H 4 V 4 H 0 Z", -3, 0),
     "rounded square smaller than the offset": Case(_ROUNDED, -3, 0),
     "small disc, large growth": Case(_circle(1), 3),
+    # Holes about as wide as the kerf. Specks were left in some of them.
+    **{
+        f"{name} of {width} mm": Case(shape(width), -_KERF, int(width > 0.21))
+        for width in (0.15, 0.199, 0.2, 0.201, 0.205, 0.22, 0.25)
+        for name, shape in (
+            ("round hole", lambda width: _circle(width / 2)),
+            ("square hole", lambda width: f"M 0 0 H {width} V {width} H 0 Z"),
+        )
+    },
+    **{
+        f"slot of {width} mm": Case(_obround(width), -_KERF, int(width > 0.2))
+        for width in (0.15, 0.199, 0.21, 0.25)
+    },
+    "disc as large as the offset": Case(_circle(3), -3, 0),
+    "disc one micrometre larger than the offset": Case(_circle(3.001), -3, 0),
+    # Both sides of the angle from which corners are cut off.
+    **{
+        f"{name} of {angle} degrees {verb}": Case(
+            shape(angle), distance, tips=(tip,) if angle <= _TIP and distance == sharp else ()
+        )
+        for angle in (1, 10, _TIP, 30, 60)
+        for name, shape, tip, sharp in (
+            ("wedge", _wedge, (0, 0), _KERF), ("notch", _notch, (12, 0), -_KERF)
+        )
+        for verb, distance in (("grows", _KERF), ("shrinks", -_KERF))
+    },
+    # Lines that touch or cover each other, and smooth joins.
+    "squares joined by a corner grow": Case(_CORNERS, _KERF),
+    "squares joined by a corner shrink": Case(_CORNERS, -_KERF, 2),
+    "line drawn back and forth grows": Case(_SPIKE, _KERF, tips=((25, 10),)),
+    "line drawn back and forth shrinks": Case(_SPIKE, -_KERF),
+    "square drawn twice grows": Case(_TWICE, _KERF),
+    "square drawn twice shrinks": Case(_TWICE, -_KERF),
+    "curve that crosses itself grows": Case(_CURL, _KERF),
+    "curve that crosses itself shrinks": Case(_CURL, -_KERF, 2),
+    "heart grows": Case(_HEART, _KERF, tips=((10, 20),)),
+    "heart shrinks": Case(_HEART, -_KERF, tips=((10, 5),)),
+    "crescent grows": Case(_CRESCENT, _KERF, tips=((0, 0), (0, 20))),
+    "crescent shrinks": Case(_CRESCENT, -_KERF),
+    "arc tangent to lines grows": Case(_ROUND_END, _KERF),
+    "arc tangent to lines shrinks": Case(_ROUND_END, -_KERF),
+    "comb grows": Case(_COMB, _KERF),
+    "comb shrinks": Case(_COMB, -_KERF),
 }
 
 

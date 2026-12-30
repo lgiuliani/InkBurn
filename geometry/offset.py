@@ -15,6 +15,7 @@ from inkex.command import inkscape, write_svg
 from inkex.transforms import Transform
 from numpy.typing import NDArray
 
+from constants import COORD_PRECISION
 from geometry.extractor import flatten_path
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,9 @@ edges are a fraction of a micrometre long."""
 
 _REMNANT_TOLERANCE = 0.005
 """Error in mm accepted on the distance of a contour, below the output resolution."""
+
+_SMALLEST = 10.0**-COORD_PRECISION
+"""Size in mm under which a contour is a single point in the G-code."""
 
 _BATCH = 100
 """Points measured at a time."""
@@ -107,14 +111,15 @@ def _drop_remnants(
 
     The inner side of such a stroke turns over, which leaves a hole in it. A
     disc smaller than the offset then keeps a small contour instead of
-    vanishing.
+    vanishing. A hole as wide as the kerf leaves specks, that would burn the
+    same point several times.
 
     Args:
         path: Result of the path operations, if any.
         request: Contour and offset it comes from.
 
     Returns:
-        Contours that are really at the offset, or ``None`` without any.
+        Contours that can be cut and are really at the offset, or ``None`` without any.
     """
     if path is None:
         return None
@@ -128,11 +133,18 @@ def _drop_remnants(
     kept = [
         contour
         for contour in contours
-        if _reaches(contour, starts, steps, abs(request.distance))
+        if _size(contour) >= _SMALLEST
+        and _reaches(contour, starts, steps, abs(request.distance))
     ]
     if len(kept) == len(contours):
         return path
     return inkex.Path([step for contour in kept for step in contour]) if kept else None
+
+
+def _size(contour: inkex.Path) -> float:
+    """Largest side of the bounding box of a contour, in mm."""
+    box = contour.bounding_box()
+    return max(box.width, box.height) if box else 0.0
 
 
 def _reaches(
