@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:24+0100\n"
+"POT-Creation-Date: 2026-12-30 01:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -194,11 +194,6 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Copy to layers…"
-msgstr ""
-
-#: models/layer.py
-#, python-brace-format
-msgid "Correct the attribute {attribute} of this layer in the XML editor of Inkscape."
 msgstr ""
 
 #: config_global.py
@@ -519,6 +514,10 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Jobs"
+msgstr ""
+
+#: config_core/ui.py
+msgid "Jobs with an impossible value, removed when you save:"
 msgstr ""
 
 #: config_global.py
@@ -1351,6 +1350,11 @@ msgstr ""
 #: config_core/library_ui.py
 #, python-brace-format
 msgid "{machine}: {message}"
+msgstr ""
+
+#: export_layers.py
+#, python-brace-format
+msgid "{message} This job is not in the G-code."
 msgstr ""
 
 #: export_prepare.py

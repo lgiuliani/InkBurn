@@ -391,6 +391,12 @@ class ExportGCode(inkex.OutputExtension):
         """
         for layer, elem in layers:
             self._warn_ignored_clips(layer, elem)
+            for message in layer.rejected:
+                debug_output(
+                    self._settings,
+                    _("{message} This job is not in the G-code.").format(message=message),
+                    DebugLevel.CRITICAL,
+                )
             for warning in job_warnings(layer.jobs, self._settings):
                 debug_output(
                     self._settings,

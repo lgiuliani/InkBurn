@@ -23,6 +23,8 @@ class Layer:
         visible: Whether the layer is currently visible in Inkscape.
         jobs: Ordered list of jobs for this layer.
         material: Name of the material chosen for every job, empty if none.
+        rejected: One message per saved job left out of ``jobs`` because it
+            holds an impossible value.
     """
 
     layer_id: str
@@ -30,6 +32,7 @@ class Layer:
     visible: bool = True
     jobs: List[Job] = field(default_factory=list)
     material: str = ""
+    rejected: List[str] = field(default_factory=list)
 
     # ------------------------------------------------------------------
     # Job management
@@ -129,12 +132,11 @@ class Layer:
             attrs: Full attribute dict from the ``<g>`` element.
 
         Returns:
-            Populated Layer instance.
-
-        Raises:
-            ValueError: If a job cannot be read. The message names it.
+            Populated Layer instance. Jobs that cannot be read are described
+            in ``rejected``: default values could burn the material.
         """
         jobs: List[Job] = []
+        rejected: List[str] = []
         idx = 0
         while True:
             key = f"data-job-{idx}"
@@ -144,16 +146,11 @@ class Layer:
             try:
                 jobs.append(Job.from_json(raw))
             except ValueError as exc:
-                raise ValueError(
+                rejected.append(
                     _("Layer '{layer}', job {number}: {reason}.").format(
                         layer=label, number=idx + 1, reason=exc
                     )
-                    + "\n"
-                    + _(
-                        "Correct the attribute {attribute} of this layer in the "
-                        "XML editor of Inkscape."
-                    ).format(attribute=key)
-                ) from exc
+                )
             idx += 1
         return cls(
             layer_id=layer_id,
@@ -161,6 +158,7 @@ class Layer:
             visible=visible,
             jobs=jobs,
             material=attrs.get(MATERIAL_ATTRIBUTE, ""),
+            rejected=rejected,
         )
 
     def get_summary(self) -> str:

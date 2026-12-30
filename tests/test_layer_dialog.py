@@ -465,3 +465,23 @@ def test_two_choices_are_radio_buttons(dialog: ui.UIManager) -> None:
     )
     modes.set_active_id("M3")
     assert dialog.layers[0].jobs[2].laser_mode.value == "M3"
+
+
+def test_rejected_jobs_are_listed_above_the_layers() -> None:
+    """The bar is only there when a saved job was left out."""
+
+    def texts(widget: ui.Gtk.Widget) -> List[str]:
+        """Texts of all the labels of a widget."""
+        if isinstance(widget, ui.Gtk.Label):
+            return [widget.get_text()]
+        children = widget.get_children() if isinstance(widget, ui.Gtk.Container) else []
+        return [text for child in children for text in texts(child)]
+
+    for rejected in ([], ["Layer 'A', job 1: wrong."]):
+        layer = Layer("a", "A", rejected=rejected)
+        manager = ui.UIManager(
+            [layer], {}, MachineSettings(), DocumentSettings(Origin.PAGE_CENTER, False)
+        )
+        shown = "\n".join(texts(manager.window))
+        assert ("job 1: wrong." in shown) is bool(rejected)
+        manager.window.destroy()

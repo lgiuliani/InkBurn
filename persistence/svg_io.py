@@ -8,7 +8,6 @@ import logging
 import re
 from typing import Dict, List, Tuple
 
-import inkex
 from lxml import etree
 
 from constants import VERSION
@@ -38,10 +37,6 @@ def load_layers(
 
     Returns:
         Tuple of (ordered list of Layer models, mapping of layer_id → element).
-
-    Raises:
-        inkex.AbortExtension: If a job cannot be read. A default value could
-            burn the material.
     """
     layers: List[Layer] = []
     elements: Dict[str, etree._Element] = {}
@@ -52,10 +47,7 @@ def load_layers(
         visible = is_visible(elem)
         attrs = dict(elem.attrib)
 
-        try:
-            layer = Layer.from_svg_attributes(layer_id, label, visible, attrs)
-        except ValueError as exc:
-            raise inkex.AbortExtension(str(exc)) from exc
+        layer = Layer.from_svg_attributes(layer_id, label, visible, attrs)
         layers.append(layer)
         elements[layer_id] = elem
 

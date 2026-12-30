@@ -13,8 +13,8 @@ import pytest
 import export_layers
 from models.grid import GRID_SETTINGS
 from models.job import JOB_PARAM_SPECS, Job, JobParamSpec, JobType
-from models.machine import MachineSettings
-from persistence.svg_io import load_layers
+from models.machine import DebugLevel, MachineSettings
+from persistence.svg_io import load_layers, save_layers
 
 _FIELDS = [(kind, spec) for kind, specs in JOB_PARAM_SPECS.items() for spec in specs]
 _NUMBERS = [(k, s) for k, s in _FIELDS if s.value_type in (int, float)]
@@ -97,28 +97,51 @@ def test_test_grids_stay_within_the_ranges() -> None:
                 assert spec.min_v <= grid.minimum and grid.maximum <= spec.max_v
 
 
-def test_message_names_the_layer_and_the_job() -> None:
-    """The user knows where to look."""
-    root = inkex.load_svg(_drawing('{"type":"cut"}', '{"type":"cut","speed":NaN}')).getroot()
-    with pytest.raises(inkex.AbortExtension) as error:
-        load_layers(root)
-    for text in ("Plate", "2", "speed", "NaN", "data-job-1"):
-        assert text in str(error.value)
+_WRONG = '{"type":"cut","speed":NaN}'
 
 
-def test_export_stops_before_writing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_wrong_job_is_left_out() -> None:
+    """The jobs around it stay, and the message tells where it was."""
+    svg = _drawing('{"type":"fill"}', _WRONG, "[1]", '{"type":"contour"}')
+    (layer,), _elements = load_layers(inkex.load_svg(svg).getroot())
+    assert [job.type for job in layer.jobs] == [JobType.FILL, JobType.CONTOUR]
+    assert len(layer.rejected) == 2
+    for text in ("Plate", "2", "speed", "NaN"):
+        assert text in layer.rejected[0]
+
+
+def test_saving_removes_the_wrong_job() -> None:
+    """The next opening has nothing to report."""
+    root = inkex.load_svg(_drawing(_WRONG, '{"type":"contour"}')).getroot()
+    layers, elements = load_layers(root)
+    save_layers(layers, elements)
+    (layer,), _elements = load_layers(root)
+    assert [job.type for job in layer.jobs] == [JobType.CONTOUR]
+    assert layer.rejected == []
+
+
+@pytest.mark.parametrize("visible", [True, False])
+def test_export_skips_the_wrong_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, visible: bool
 ) -> None:
     """A wrong speed used to be written as F1, with the beam on."""
-    drawing = tmp_path / "d.svg"
-    drawing.write_text(_drawing('{"type":"cut","speed":NaN}'), encoding="utf-8")
-    monkeypatch.setattr(export_layers, "load_machine_settings", MachineSettings)
-    monkeypatch.setattr(export_layers.ExportGCode, "preprocess", lambda self: None)
+    root = inkex.load_svg(_drawing(_WRONG, '{"type":"contour","speed":700}')).getroot()
+    root.set("viewBox", "0 0 50 50")
+    layer = root.findone("svg:g")
+    layer.append(inkex.PathElement.new("M 10 10 H 20"))
+    if not visible:
+        layer.style["display"] = "none"
+    messages: list[tuple[str, DebugLevel]] = []
     monkeypatch.setattr(
-        export_layers.ExportGCode, "document_path", lambda self: str(drawing)
+        export_layers, "debug_output", lambda _s, text, level: messages.append((text, level))
     )
-    with pytest.raises(SystemExit):
-        export_layers.ExportGCode().run([str(drawing)])
-    shown = capsys.readouterr().err
-    assert "Plate" in shown and "Traceback" not in shown
-    assert not list(tmp_path.glob("*.nc"))
+    exporter = export_layers.ExportGCode()
+    exporter._settings = MachineSettings()
+    exporter.document = root.getroottree()
+    monkeypatch.setattr(exporter, "preprocess", lambda: None)
+    monkeypatch.setattr(exporter, "document_path", lambda: str(tmp_path / "d.svg"))
+    exporter.save(None)
+    gcode = (tmp_path / "d.nc").read_text(encoding="utf-8")
+    assert "F1\n" not in gcode and ("F700" in gcode) is visible
+    shown = [text for text, level in messages if level is DebugLevel.CRITICAL]
+    assert len([text for text in shown if "speed" in text]) == visible

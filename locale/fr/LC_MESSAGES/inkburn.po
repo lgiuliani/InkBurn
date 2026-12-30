@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:24+0100\n"
+"POT-Creation-Date: 2026-12-30 01:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -207,11 +207,6 @@ msgstr "Copier vers des calques"
 #: config_core/ui.py
 msgid "Copy to layers…"
 msgstr "Copier vers…"
-
-#: models/layer.py
-#, python-brace-format
-msgid "Correct the attribute {attribute} of this layer in the XML editor of Inkscape."
-msgstr "Corrigez l'attribut {attribute} de ce calque dans l'éditeur XML d'Inkscape."
 
 #: config_global.py
 msgid "Critical"
@@ -558,6 +553,10 @@ msgstr "Paramètres du job : {type}"
 #: config_core/ui.py
 msgid "Jobs"
 msgstr "Jobs"
+
+#: config_core/ui.py
+msgid "Jobs with an impossible value, removed when you save:"
+msgstr "Jobs avec une valeur impossible, supprimés à l'enregistrement :"
 
 #: config_global.py
 msgid "Kept on this computer only, whatever the machine."
@@ -1460,6 +1459,11 @@ msgstr "{machine} est vide ou déjà dans la bibliothèque"
 #, python-brace-format
 msgid "{machine}: {message}"
 msgstr "{machine} : {message}"
+
+#: export_layers.py
+#, python-brace-format
+msgid "{message} This job is not in the G-code."
+msgstr "{message} Ce job n'est pas dans le G-code."
 
 #: export_prepare.py
 #, python-brace-format

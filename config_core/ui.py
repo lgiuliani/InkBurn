@@ -167,13 +167,38 @@ class UIManager:
         right_box.pack_start(bottom_bar, False, False, 0)
 
         panes.pack2(right_box, resize=True, shrink=False)
-        self.window.add(panes)
+        rejected = [message for layer in self.layers for message in layer.rejected]
+        if rejected:
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            content.pack_start(self._build_rejected_bar(rejected), False, False, 0)
+            content.pack_start(panes, True, True, 0)
+            self.window.add(content)
+        else:
+            self.window.add(panes)
 
         # Connect selection signals
         self._layer_tv.get_selection().connect("changed", self._on_layer_selected)
         self._job_tv.get_selection().connect("changed", self._on_job_selected)
 
         self.saved = False
+
+    def _build_rejected_bar(self, messages: List[str]) -> Gtk.InfoBar:
+        """Tell which saved jobs are missing from the window.
+
+        Args:
+            messages: One message per job.
+
+        Returns:
+            Bar shown above the layers.
+        """
+        lines = [_("Jobs with an impossible value, removed when you save:"), *messages]
+        label = Gtk.Label(
+            label="\n".join(lines), xalign=0, wrap=True, lines=6,
+            ellipsize=Pango.EllipsizeMode.END, tooltip_text="\n".join(lines),
+        )
+        bar = Gtk.InfoBar(message_type=Gtk.MessageType.WARNING)
+        bar.get_content_area().pack_start(label, True, True, 0)
+        return bar
 
     def _build_document_group(self) -> Gtk.Frame:
         """Build the settings of the whole drawing.
