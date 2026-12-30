@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:21+0100\n"
+"POT-Creation-Date: 2026-12-30 01:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -43,6 +43,11 @@ msgstr "« {name} » a déjà cette action sur {machine}"
 #, python-brace-format
 msgid "'{name}' is empty or already used on {machine}"
 msgstr "« {name} » est vide ou déjà utilisé sur {machine}"
+
+#: models/job.py
+#, python-brace-format
+msgid "'{name}' is {value}, {reason}"
+msgstr "« {name} » vaut {value}, {reason}"
 
 #: models/machine.py
 #, python-brace-format
@@ -202,6 +207,11 @@ msgstr "Copier vers des calques"
 #: config_core/ui.py
 msgid "Copy to layers…"
 msgstr "Copier vers…"
+
+#: models/layer.py
+#, python-brace-format
+msgid "Correct the attribute {attribute} of this layer in the XML editor of Inkscape."
+msgstr "Corrigez l'attribut {attribute} de ce calque dans l'éditeur XML d'Inkscape."
 
 #: config_global.py
 msgid "Critical"
@@ -592,6 +602,11 @@ msgstr "Module laser : puissance optique (W, 0 = inconnue)"
 #: config_core/ui.py
 msgid "Layer"
 msgstr "Calque"
+
+#: models/layer.py
+#, python-brace-format
+msgid "Layer '{layer}', job {number}: {reason}."
+msgstr "Calque « {layer} », job {number} : {reason}."
 
 #: export_layers.py
 #, python-brace-format
@@ -1324,15 +1339,28 @@ msgstr ""
 msgid "Your own lines, run before the first job. They are not checked."
 msgstr "Lignes personnelles, exécutées avant le premier job. Elles ne sont pas vérifiées."
 
-#: models/library.py
+#: models/job.py models/library.py
 msgid "expected a number"
 msgstr "un nombre est attendu"
 
-#: models/library.py
+#: models/job.py
+msgid "expected a text"
+msgstr "texte attendu"
+
+#: models/job.py
 msgid "expected a whole number"
 msgstr "un nombre entier est attendu"
 
-#: models/library.py
+#: models/job.py
+#, python-brace-format
+msgid "expected one of: {names}"
+msgstr "valeurs possibles : {names}"
+
+#: models/job.py
+msgid "expected true or false"
+msgstr "true ou false attendu"
+
+#: models/job.py
 #, python-brace-format
 msgid "expected {lowest} to {highest}"
 msgstr "valeur attendue de {lowest} à {highest}"
@@ -1373,6 +1401,10 @@ msgstr "vitesse:écart; vitesse:écart"
 #, python-brace-format
 msgid "the file {file} does not exist"
 msgstr "le fichier {file} n’existe pas"
+
+#: models/job.py
+msgid "the settings are not a JSON object"
+msgstr "les réglages ne sont pas un objet JSON"
 
 #: models/job.py
 msgid "vertical"

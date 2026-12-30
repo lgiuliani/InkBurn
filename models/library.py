@@ -474,14 +474,4 @@ def parse_value(spec: JobParamSpec, text: str) -> Any:
         number = float(text.replace(",", "."))
     except ValueError as exc:
         raise ValueError(_("expected a number")) from exc
-    if not spec.min_v <= number <= spec.max_v:
-        raise ValueError(
-            _("expected {lowest} to {highest}").format(
-                lowest=f"{spec.min_v:g}", highest=f"{spec.max_v:g}"
-            )
-        )
-    if spec.value_type is int:
-        if number != int(number):
-            raise ValueError(_("expected a whole number"))
-        return int(number)
-    return number
+    return spec.check(number)

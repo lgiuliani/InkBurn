@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 01:21+0100\n"
+"POT-Creation-Date: 2026-12-30 01:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,6 +38,11 @@ msgstr ""
 #: config_core/library_ui.py
 #, python-brace-format
 msgid "'{name}' is empty or already used on {machine}"
+msgstr ""
+
+#: models/job.py
+#, python-brace-format
+msgid "'{name}' is {value}, {reason}"
 msgstr ""
 
 #: models/machine.py
@@ -189,6 +194,11 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Copy to layers…"
+msgstr ""
+
+#: models/layer.py
+#, python-brace-format
+msgid "Correct the attribute {attribute} of this layer in the XML editor of Inkscape."
 msgstr ""
 
 #: config_global.py
@@ -553,6 +563,11 @@ msgstr ""
 
 #: config_core/ui.py
 msgid "Layer"
+msgstr ""
+
+#: models/layer.py
+#, python-brace-format
+msgid "Layer '{layer}', job {number}: {reason}."
 msgstr ""
 
 #: export_layers.py
@@ -1218,15 +1233,28 @@ msgstr ""
 msgid "Your own lines, run before the first job. They are not checked."
 msgstr ""
 
-#: models/library.py
+#: models/job.py models/library.py
 msgid "expected a number"
 msgstr ""
 
-#: models/library.py
+#: models/job.py
+msgid "expected a text"
+msgstr ""
+
+#: models/job.py
 msgid "expected a whole number"
 msgstr ""
 
-#: models/library.py
+#: models/job.py
+#, python-brace-format
+msgid "expected one of: {names}"
+msgstr ""
+
+#: models/job.py
+msgid "expected true or false"
+msgstr ""
+
+#: models/job.py
 #, python-brace-format
 msgid "expected {lowest} to {highest}"
 msgstr ""
@@ -1266,6 +1294,10 @@ msgstr ""
 #: raster/source.py
 #, python-brace-format
 msgid "the file {file} does not exist"
+msgstr ""
+
+#: models/job.py
+msgid "the settings are not a JSON object"
 msgstr ""
 
 #: models/job.py

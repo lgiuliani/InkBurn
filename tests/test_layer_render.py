@@ -23,7 +23,7 @@ SVG = """<svg xmlns="http://www.w3.org/2000/svg"
   width="40mm" height="20mm" viewBox="0 0 80 40">
   <defs><clipPath id="c"><path d="M 0 0 H 5 V 5 Z"/></clipPath></defs>
   <g inkscape:groupmode="layer" id="L" data-job-0='{"type":"raster",
-   "params":{"source":"layer","dpi":25,"overscan":false}}'>
+   "params":{"source":"layer","dpi":50,"overscan":false}}'>
    <path id="p" d="M 0 0 H 9 V 9 Z" clip-path="url(#c)"/>
    <g inkscape:groupmode="layer" id="S"><path id="q" d="M 0 0 H 9 V 9 Z"/></g>
   </g></svg>"""
@@ -55,24 +55,24 @@ def _exporter(
 def test_layer_bitmap_is_placed_on_the_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Two black dots at 10 mm from the left and 5 mm from the top."""
+    """A black line at 10 mm from the left and 5 mm from the top."""
     hidden: list[bool] = []
 
     def run(svg_file: str, **options: object) -> None:
-        """Draw what Inkscape would export, one pixel per millimetre."""
+        """Draw what Inkscape would export, two pixels per millimetre."""
         root = inkex.load_svg(Path(svg_file).read_bytes()).getroot()
         hidden.append(root.getElementById("S").style.get("display") == "none")
         assert options["export_id"] == "L"
         assert options["export_id_only"] is True
-        image = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
-        image.putpixel((10, 5), (0, 0, 0, 255))
-        image.putpixel((11, 5), (0, 0, 0, 255))
+        image = Image.new("RGBA", (80, 40), (0, 0, 0, 0))
+        for column in range(20, 24):
+            image.putpixel((column, 10), (0, 0, 0, 255))
         image.save(str(options["export_filename"]))
 
     exporter, messages = _exporter(tmp_path, monkeypatch, run)
     exporter.save(None)
     gcode = (tmp_path / "d.nc").read_text(encoding="utf-8")
-    assert "G0X10Y14.5\n" in gcode
+    assert "G0X10Y14.75\n" in gcode
     assert re.search(r"G1X12F800S600\n", gcode)
     assert hidden == [True]
     assert "S" not in {
@@ -90,7 +90,7 @@ def test_empty_layer_engraves_nothing(
 
     def run(_svg_file: str, **options: object) -> None:
         """Export a blank page."""
-        Image.new("RGBA", (40, 20)).save(str(options["export_filename"]))
+        Image.new("RGBA", (80, 40)).save(str(options["export_filename"]))
 
     exporter, messages = _exporter(tmp_path, monkeypatch, run)
     exporter.save(None)

@@ -130,6 +130,9 @@ class Layer:
 
         Returns:
             Populated Layer instance.
+
+        Raises:
+            ValueError: If a job cannot be read. The message names it.
         """
         jobs: List[Job] = []
         idx = 0
@@ -138,7 +141,19 @@ class Layer:
             raw = attrs.get(key)
             if raw is None:
                 break
-            jobs.append(Job.from_json(raw))
+            try:
+                jobs.append(Job.from_json(raw))
+            except ValueError as exc:
+                raise ValueError(
+                    _("Layer '{layer}', job {number}: {reason}.").format(
+                        layer=label, number=idx + 1, reason=exc
+                    )
+                    + "\n"
+                    + _(
+                        "Correct the attribute {attribute} of this layer in the "
+                        "XML editor of Inkscape."
+                    ).format(attribute=key)
+                ) from exc
             idx += 1
         return cls(
             layer_id=layer_id,

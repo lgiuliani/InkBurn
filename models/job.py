@@ -76,6 +76,44 @@ class JobParamSpec:
     options: Tuple[Tuple[str, str], ...] = ()
     digits: int = 0
 
+    def check(self, value: object) -> Any:
+        """Refuse a value that the field cannot have.
+
+        Args:
+            value: Value read from a file or typed by the user.
+
+        Returns:
+            The value, in the type of the field.
+
+        Raises:
+            ValueError: If the type is wrong or the value is out of range.
+        """
+        if self.value_type is bool:
+            if not isinstance(value, bool):
+                raise ValueError(_("expected true or false"))
+            return value
+        if self.value_type is str:
+            if not isinstance(value, str):
+                raise ValueError(_("expected a text"))
+            names = [name for name, _label in self.options]
+            if names and value not in names:
+                raise ValueError(
+                    _("expected one of: {names}").format(names=", ".join(names))
+                )
+            return value
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(_("expected a number"))
+        # NaN fails every comparison, so it is refused here too.
+        if not self.min_v <= value <= self.max_v:
+            raise ValueError(
+                _("expected {lowest} to {highest}").format(
+                    lowest=f"{self.min_v:g}", highest=f"{self.max_v:g}"
+                )
+            )
+        if self.value_type is int and value != int(value):
+            raise ValueError(_("expected a whole number"))
+        return self.value_type(value)
+
 
 _OVERSCAN_SPEC = JobParamSpec(
     "overscan", N_("Overscan"), bool, 0, 1, 1, "params", True
@@ -91,8 +129,8 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
     """Authoritative job parameter list per type (order = UI order)."""
     return {
         JobType.CUT: (
-            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
-            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 50000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 65535, 10),
             JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
             JobParamSpec("offset", N_("Offset (mm)"), float, -10, 10, 0.01),
             JobParamSpec(
@@ -115,15 +153,15 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             _MERGE_LINES_SPEC,
         ),
         JobType.CONTOUR: (
-            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
-            JobParamSpec("power_max", N_("Power (S value)"), float, 0, 10000, 10),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 50000, 10),
+            JobParamSpec("power_max", N_("Power (S value)"), float, 0, 65535, 10),
             JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
             replace(_MERGE_LINES_SPEC, label=N_("Mark shared lines once")),
         ),
         JobType.FILL: (
-            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
-            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
-            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 10000, 10),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 50000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 65535, 10),
+            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 65535, 10),
             JobParamSpec("passes", N_("Passes"), int, 1, 100, 1),
             JobParamSpec(
                 "angle",
@@ -176,9 +214,9 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
             _OVERSCAN_SPEC,
         ),
         JobType.RASTER: (
-            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 10000, 10),
-            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 10000, 10),
-            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 10000, 10),
+            JobParamSpec("speed", N_("Feed rate (mm/min)"), float, 10, 50000, 10),
+            JobParamSpec("power_max", N_("Power max (S value)"), float, 0, 65535, 10),
+            JobParamSpec("power_min", N_("Power min (S value)"), float, 0, 65535, 10),
             JobParamSpec(
                 "source",
                 N_("Engrave"),
@@ -234,6 +272,57 @@ def _job_param_specs() -> Dict[JobType, Tuple[JobParamSpec, ...]]:
 
 
 JOB_PARAM_SPECS: Dict[JobType, Tuple[JobParamSpec, ...]] = _job_param_specs()
+
+
+_FIELD_SPECS: Dict[str, JobParamSpec] = {
+    **{
+        spec.name: spec
+        for specs in JOB_PARAM_SPECS.values()
+        for spec in specs
+        if spec.storage == "job"
+    },
+    "type": JobParamSpec(
+        "type", "", str, 0, 0, 0, options=tuple((t.value, "") for t in JobType)
+    ),
+    "laser_mode": JobParamSpec(
+        "laser_mode", "", str, 0, 0, 0, options=tuple((m.value, "") for m in LaserMode)
+    ),
+    "id": JobParamSpec("id", "", str, 0, 0, 0),
+    "active": JobParamSpec("active", "", bool, 0, 1, 1),
+    "air_assist": JobParamSpec("air_assist", "", bool, 0, 1, 1),
+}
+"""Every field out of ``params``. All are saved, even those a type does not use."""
+
+
+def _checked(
+    values: Dict[str, Any], specs: Dict[str, JobParamSpec]
+) -> Dict[str, Any]:
+    """Check the known fields of a saved job.
+
+    Args:
+        values: Saved values, by field name.
+        specs: Known fields. The others are kept as they are, since they may
+            come from another version.
+
+    Returns:
+        Values in the type of their field.
+
+    Raises:
+        ValueError: If a value is wrong. The message names the field.
+    """
+    checked = dict(values)
+    for name in values:
+        if name not in specs:
+            continue
+        try:
+            checked[name] = specs[name].check(values[name])
+        except ValueError as exc:
+            raise ValueError(
+                _("'{name}' is {value}, {reason}").format(
+                    name=name, value=json.dumps(values[name]), reason=exc
+                )
+            ) from exc
+    return checked
 
 
 def _default_params_for_type(job_type: JobType) -> Dict[str, Any]:
@@ -313,24 +402,29 @@ class Job:
 
         Returns:
             Populated Job instance.
+
+        Raises:
+            ValueError: If a value has a wrong type or is out of range.
         """
+        params = data.get("params", {}) if isinstance(data, dict) else None
+        if not isinstance(params, dict):
+            raise ValueError(_("the settings are not a JSON object"))
+        data = _checked(data, _FIELD_SPECS)
         job_type = JobType(data.get("type", "cut"))
-        default_params = _default_params_for_type(job_type).copy()
-        raw_params = data.get("params", {})
-        default_params.update(raw_params)
+        specs = {s.name: s for s in JOB_PARAM_SPECS[job_type] if s.storage == "params"}
 
         return cls(
             id=data.get("id", str(uuid.uuid4())),
             type=job_type,
-            active=bool(data.get("active", True)),
-            passes=int(data.get("passes", 1)),
-            speed=float(data.get("speed", 800.0)),
-            power_min=float(data.get("power_min", 0.0)),
-            power_max=float(data.get("power_max", 600.0)),
-            air_assist=bool(data.get("air_assist", True)),
-            offset=float(data.get("offset", 0.0)),
+            active=data.get("active", True),
+            passes=data.get("passes", 1),
+            speed=data.get("speed", 800.0),
+            power_min=data.get("power_min", 0.0),
+            power_max=data.get("power_max", 600.0),
+            air_assist=data.get("air_assist", True),
+            offset=data.get("offset", 0.0),
             laser_mode=LaserMode(data.get("laser_mode", "M3")),
-            params=default_params,
+            params={**_default_params_for_type(job_type), **_checked(params, specs)},
         )
 
     @classmethod
@@ -342,6 +436,9 @@ class Job:
 
         Returns:
             Populated Job instance.
+
+        Raises:
+            ValueError: If the text is not JSON or holds a wrong value.
         """
         return cls.from_dict(json.loads(raw))
 
