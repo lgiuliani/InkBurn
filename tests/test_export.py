@@ -9,9 +9,8 @@ from inkex.transforms import Vector2d
 
 from gcode.generator import GCodeGenerator
 from models.job import Job, JobType
-from models.layer import Layer
 from models.machine import AirCommand, MachineSettings
-from models.path import PathSegment, PathType
+from models.path import PathSegment
 
 
 class TestGCodeHeader:
@@ -158,18 +157,6 @@ class TestGCodeDuplicateSuppression:
         lines = [l for l in gen.get_gcode().split("\n") if l.strip()]
         coord_lines = [l for l in lines if "X5" in l and "Y5" in l]
         assert len(coord_lines) == 1
-
-    def test_invisible_layer_skipped(self) -> None:
-        """Invisible layer produces no G-code."""
-        gen = GCodeGenerator()
-        layer = Layer(layer_id="L1", label="Hidden", visible=False)
-        layer.add_job(JobType.CUT)
-        seg = PathSegment(
-            points=[Vector2d(0, 0), Vector2d(10, 0)],
-            element_id="test",
-            element_type="path",
-        )
-        assert gen.get_gcode().strip() == ""
 
 
 class TestAirAssist:

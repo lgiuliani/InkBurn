@@ -1,4 +1,3 @@
-#!debug_utils.py
 """Debug output helpers for Inkscape extensions."""
 
 import inkex

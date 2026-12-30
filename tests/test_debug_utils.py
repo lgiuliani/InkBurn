@@ -1,4 +1,3 @@
-#!tests/test_debug_utils.py
 """Tests for filtered Inkscape debug output."""
 
 import sys
