@@ -8,13 +8,19 @@ from numpy.typing import NDArray
 from models.path import PathSegment, PathType
 
 _SCAN_LINES = 16
-"""Lines across a contour used to measure its common area with another one."""
+"""Lines across a contour that does not cross the other one."""
+
+_CELLS = 1_000_000
+"""Pairs compared at a time, to bound the memory."""
 
 _SAMPLES = 16
 """Points of an open path tested against a possible container."""
 
 _AREA_LINES = 64
 """Lines across a contour that crosses itself used to measure its area."""
+
+_BLOCK = 16
+"""Consecutive edges whose bounding boxes are compared together."""
 
 _CONTACT = 0.01
 """Distance in mm by which contours that touch may overlap."""
@@ -91,11 +97,124 @@ def _is_inside(x: NDArray[np.float64], crossings: Crossings) -> NDArray[np.bool_
     return filled[np.searchsorted(places, x)]
 
 
+def _edges(ring: NDArray[np.float64], low: float, high: float) -> NDArray[np.float64]:
+    """List the edges of a polygon that meet a horizontal band.
+
+    Args:
+        ring: ``(n, 2)`` vertices.
+        low: Bottom of the band.
+        high: Top of the band.
+
+    Returns:
+        ``(m, 4)`` array: both ends of each edge.
+    """
+    edges = np.concatenate([ring, np.roll(ring, -1, axis=0)], axis=1)
+    y1, y2 = edges[:, 1], edges[:, 3]
+    return edges[(np.maximum(y1, y2) >= low) & (np.minimum(y1, y2) <= high)]
+
+
+def _blocks(edges: NDArray[np.float64]) -> Tuple[NDArray[np.float64], ...]:
+    """Group consecutive edges, to compare their bounding boxes first.
+
+    Args:
+        edges: ``(m, 4)`` edges.
+
+    Returns:
+        ``(b, _BLOCK, 4)`` edges, the last one being repeated to fill its
+        block, then the lowest and the highest corner of each block.
+    """
+    count = -(-len(edges) // _BLOCK) * _BLOCK
+    blocks = edges[np.minimum(np.arange(count), len(edges) - 1)]
+    blocks = blocks.reshape(-1, _BLOCK, 4)
+    ends = blocks.reshape(len(blocks), -1, 2)
+    return blocks, ends.min(axis=1), ends.max(axis=1)
+
+
+def _meeting_heights(
+    outer: NDArray[np.float64], inner: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Find where the edges of two polygons cross.
+
+    Args:
+        outer: Edges of the first polygon.
+        inner: Edges of the second one.
+
+    Returns:
+        Ordinates of the crossings, empty when a polygon is on one side of the
+        other. Parallel edges do not count.
+    """
+    if not len(outer) or not len(inner):
+        return np.empty(0)
+    outer, outer_low, outer_high = _blocks(outer)
+    inner, inner_low, inner_high = _blocks(inner)
+    first, second = np.nonzero(
+        (
+            (outer_low[:, None] <= inner_high) & (outer_high[:, None] >= inner_low)
+        ).all(axis=2)
+    )
+    found = [np.empty(0)]
+    size = _CELLS // _BLOCK**2
+    for start in range(0, len(first), size):
+        one = outer[first[start : start + size], :, None]
+        two = inner[second[start : start + size], None]
+        step, other = two[..., 2:] - two[..., :2], one[..., 2:] - one[..., :2]
+        gap = one[..., :2] - two[..., :2]
+        cross = step[..., 0] * other[..., 1] - step[..., 1] * other[..., 0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            along = (gap[..., 0] * other[..., 1] - gap[..., 1] * other[..., 0]) / cross
+            across = (gap[..., 0] * step[..., 1] - gap[..., 1] * step[..., 0]) / cross
+        hit = (along >= 0) & (along <= 1) & (across >= 0) & (across <= 1)
+        pair, _, edge = np.nonzero(hit)
+        found.append(two[pair, 0, edge, 1] + along[hit] * step[pair, 0, edge, 1])
+    return np.concatenate(found)
+
+
+def _common_areas(
+    outer: NDArray[np.float64],
+    inner: NDArray[np.float64],
+    ys: NDArray[np.float64],
+    heights: NDArray[np.float64],
+) -> Tuple[float, float]:
+    """Measure a polygon, and its part inside another one, along lines.
+
+    Args:
+        outer: Edges of the other polygon.
+        inner: Edges of the measured polygon.
+        ys: Height of each horizontal line.
+        heights: Height that each line stands for.
+
+    Returns:
+        Area of the inner polygon, and the part of it inside the outer one.
+    """
+    x1, y1, x2, y2 = np.concatenate([outer, inner]).T
+    is_inner = np.arange(len(x1)) >= len(outer)
+    direction = np.where(y2 > y1, 1, -1)
+    total = common = 0.0
+    size = max(1, _CELLS // len(x1))
+    for first in range(0, len(ys), size):
+        rows = ys[first : first + size]
+        line, edge = np.nonzero((y1 <= rows[:, None]) != (y2 <= rows[:, None]))
+        slope = (x2[edge] - x1[edge]) / (y2[edge] - y1[edge])
+        xs = x1[edge] + (rows[line] - y1[edge]) * slope
+        order = np.lexsort((xs, line))
+        edge, line = edge[order], line[order]
+        # Each line starts and ends outside, so the turns add up to 0 between two.
+        turns = np.where(is_inner[edge], direction[edge], 0).cumsum()[:-1]
+        others = np.where(is_inner[edge], 0, direction[edge]).cumsum()[:-1]
+        areas = np.diff(xs[order]) * heights[first : first + size][line[:-1]]
+        total += areas[turns != 0].sum()
+        common += areas[(turns != 0) & (others != 0)].sum()
+    return total, common
+
+
 def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
     """Check whether most of the area of a contour is inside another one.
 
     Contours that only touch have no common area, wherever their vertices are.
     When they cross, the side that holds more than half of *inner* decides.
+    The area is then cut at every vertex and crossing: between two cuts the
+    widths change evenly, so the middle line gives the exact area. A few lines
+    are enough for contours that do not cross.
 
     Args:
         outer: ``(n, 2)`` polygon vertices.
@@ -105,16 +224,18 @@ def _surrounds(outer: NDArray[np.float64], inner: NDArray[np.float64]) -> bool:
         True when more than half of *inner* is inside *outer*.
     """
     low, high = inner[:, 1].min(), inner[:, 1].max()
-    total = common = 0.0
-    for step in range(_SCAN_LINES):
-        y = low + (high - low) * (step + 0.5) / _SCAN_LINES
-        inner_x, outer_x = _crossings(inner, y), _crossings(outer, y)
-        bounds = np.sort(np.concatenate([inner_x[0], outer_x[0]]))
-        lengths = np.diff(bounds)
-        middles = (bounds[:-1] + bounds[1:]) / 2.0
-        filled = _is_inside(middles, inner_x)
-        total += lengths[filled].sum()
-        common += lengths[filled & _is_inside(middles, outer_x)].sum()
+    outer_edges, inner_edges = _edges(outer, low, high), _edges(inner, low, high)
+    crossings = _meeting_heights(outer_edges, inner_edges)
+    if crossings.size:
+        heights = np.concatenate(
+            [crossings, outer_edges[:, 1], outer_edges[:, 3], inner[:, 1]]
+        )
+        cuts = np.unique(np.clip(heights, low, high))
+    else:
+        cuts = np.linspace(low, high, _SCAN_LINES + 1)
+    total, common = _common_areas(
+        outer_edges, inner_edges, (cuts[:-1] + cuts[1:]) / 2.0, np.diff(cuts)
+    )
     return bool(common * 2.0 > total)
 
 

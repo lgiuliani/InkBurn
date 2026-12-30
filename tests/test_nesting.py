@@ -170,3 +170,67 @@ def test_same_crossing_contour_twice() -> None:
     """None of the copies is inside the other one."""
     copies = [_contour(_EIGHT), _contour(_EIGHT[1:] + _EIGHT[:1]), _contour(_EIGHT[::-1])]
     assert find_containers(copies) == [[], [], []]
+
+
+_BRACKET = [(-12.0, -3), (40, -3), (40, 23), (-12, 23), (-12, 22), (0, 22), (0, -2), (-12, -2)]
+"""Its left side is at X 0. Two arms surround what sticks out of it."""
+
+
+def _comb(teeth: int, filled: float) -> Corners:
+    """Bar from X -6 to 0.5, with horizontal teeth up to X 5.
+
+    Args:
+        teeth: Number of teeth over 16 mm.
+        filled: Part of the height that they take.
+    """
+    pitch = 16 / teeth
+    corners = [(-6.0, 0.0)]
+    for i in range(teeth):
+        low = i * pitch
+        # The gap is in the middle, where evenly spaced lines would pass.
+        gap = (low + pitch * filled / 2, low + pitch * (1 - filled / 2))
+        corners += [(5, low), (5, gap[0]), (0.5, gap[0]), (0.5, gap[1]), (5, gap[1])]
+    return [*corners, (5.0, 16.0), (-6.0, 16.0)]
+
+
+@pytest.mark.parametrize("share", [0.499, 0.501])
+@pytest.mark.parametrize("height", [20, 0.02])
+@pytest.mark.parametrize("slant", [0, 0.3])
+def test_half_inside(share: float, height: float, slant: float) -> None:
+    """The exact share decides, even for a shape as thin as a hair."""
+    left = -10 * (1 - share)
+    corners = [
+        (left, 0), (left + 10, 0), (left + 10 + slant, height), (left + slant, height)
+    ]
+    inner = [(x - slant / 2, y) for x, y in corners]
+    for angle in _ANGLES:
+        found = find_containers([_contour(_BRACKET, angle), _contour(inner, angle)])
+        assert found == [[], [0] if share > 0.5 else []]
+
+
+@pytest.mark.parametrize("teeth", [5, 16, 32, 48])
+def test_teeth_as_regular_as_the_lines(teeth: int) -> None:
+    """Sixteen lines could all pass between the teeth.
+
+    Out of the wall: 6 mm. Inside: 0.5 mm of bar and 4.5 mm of teeth, not enough
+    even when these are full.
+    """
+    long_teeth = [(x if x < 5 else 9.0, y) for x, y in _comb(teeth, 0.9)]
+    for corners, inside in ((_comb(teeth, 0.9), False), (long_teeth, True)):
+        for angle in _ANGLES:
+            found = find_containers([_contour(_BRACKET, angle), _contour(corners, angle)])
+            assert found == [[], [0] if inside else []]
+
+
+@pytest.mark.parametrize("gap", [0.001, 0.02])
+def test_thin_contour_next_to_an_edge(gap: float) -> None:
+    """On each side of a slanted edge, a sliver keeps its own side."""
+    triangle = [(0.0, 0.0), (40, 0), (0, 30)]
+    normal = (0.6 * gap, 0.8 * gap)
+    for side in (-1, 1):
+        near = [(4 + side * normal[0], 27 + side * normal[1]),
+                (36 + side * normal[0], 3 + side * normal[1])]
+        sliver = [*near, (near[1][0] + side * normal[0], near[1][1] + side * normal[1])]
+        for angle in _ANGLES:
+            found = find_containers([_contour(triangle, angle), _contour(sliver, angle)])
+            assert found == [[], [0] if side < 0 else []]
