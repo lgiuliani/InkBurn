@@ -5,6 +5,7 @@ then adding it to the filled contour (outwards) or removing it (inwards).
 """
 
 import logging
+import math
 from dataclasses import dataclass
 from pathlib import Path as FilePath
 from typing import List, Optional
@@ -17,6 +18,7 @@ from numpy.typing import NDArray
 
 from constants import COORD_PRECISION
 from geometry.extractor import flatten_path
+from models.path import PathSegment
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,12 @@ _REMNANT_TOLERANCE = 0.005
 
 _SMALLEST = 10.0**-COORD_PRECISION
 """Size in mm under which a contour is a single point in the G-code."""
+
+_CORNER_REACH = 4.0
+"""Offsets between a sharp corner and its cut, at most, as for the miter limit."""
+
+_LEAST_LOSS = 0.5
+"""Length in mm under which a part that is not cut is not worth a message."""
 
 _BATCH = 100
 """Points measured at a time."""
@@ -165,14 +173,84 @@ def _reaches(
         False when all its points are nearer than the offset.
     """
     points = np.array([(point.x, point.y) for point in contour.end_points])
+    return _is_beyond(points, starts, steps, distance - _REMNANT_TOLERANCE)
+
+
+def _is_beyond(
+    points: NDArray[np.float64],
+    starts: NDArray[np.float64],
+    steps: NDArray[np.float64],
+    distance: float,
+) -> bool:
+    """Tell whether a point is at least at some distance from every edge.
+
+    Args:
+        points: ``(n, 2)`` points.
+        starts: First point of each edge.
+        steps: Vector of each edge.
+        distance: Distance in mm.
+
+    Returns:
+        True as soon as one point is that far.
+    """
     lengths = np.maximum((steps**2).sum(axis=1), np.finfo(float).tiny)
     for first in range(0, len(points), _BATCH):
         gaps = points[first : first + _BATCH, None] - starts
         places = np.clip((gaps * steps).sum(axis=2) / lengths, 0.0, 1.0)
         away = np.linalg.norm(gaps - places[..., None] * steps, axis=2).min(axis=1)
-        if away.max() >= distance - _REMNANT_TOLERANCE:
+        if away.max() >= distance:
             return True
     return False
+
+
+def has_uncut_part(
+    drawn: PathSegment, cut: List[PathSegment], distance: float
+) -> bool:
+    """Tell whether a part of a contour has no cut line next to it.
+
+    A slot or a neck narrower than the kerf disappears from the result, while
+    the rest of the contour is cut.
+
+    Args:
+        drawn: Closed contour.
+        cut: Lines that replace it.
+        distance: Offset between them in mm.
+
+    Returns:
+        True when the missing part is long enough to matter. Sharp corners,
+        which are always cut at some distance, do not count.
+    """
+    reach = max(_CORNER_REACH * abs(distance), _LEAST_LOSS)
+    # Two points of neighbouring cells are never farther than the reach.
+    cell = reach / math.sqrt(8.0)
+    lines = [np.array([(p.x, p.y) for p in line.points]) for line in cut]
+    points = _spread(np.array([(p.x, p.y) for p in drawn.points]), cell)
+    corner = points.min(axis=0) - reach
+    width = int(np.ptp(points[:, 0]) / cell) + 20
+    near = np.concatenate([_spread(line, cell) for line in lines])
+    rows = np.floor((near - corner) / cell).astype(np.int64) @ (1, width)
+    around = [x + y * width for x in (-1, 0, 1) for y in (-1, 0, 1)]
+    cells = np.floor((points - corner) / cell).astype(np.int64) @ (1, width)
+    left = points[~np.isin(cells, np.unique(np.add.outer(rows, around)))]
+    starts = np.concatenate([line[:-1] for line in lines])
+    steps = np.concatenate([np.diff(line, axis=0) for line in lines])
+    return _is_beyond(left, starts, steps, reach)
+
+
+def _spread(line: NDArray[np.float64], step: float) -> NDArray[np.float64]:
+    """Add points along a line.
+
+    Args:
+        line: ``(n, 2)`` points.
+        step: Longest distance between two results in mm.
+
+    Returns:
+        Points of the line and others between them.
+    """
+    along = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    count = int(along[-1] / step) + 2
+    places = np.union1d(along, np.linspace(0.0, along[-1], count))
+    return np.stack([np.interp(places, along, axis) for axis in line.T], axis=1)
 
 
 def _without_arcs(path: inkex.Path) -> inkex.Path:

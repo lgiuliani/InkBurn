@@ -20,7 +20,7 @@ from inkex.command import is_inkscape_available
 from numpy.typing import NDArray
 
 from geometry.extractor import flatten_path
-from geometry.offset import OffsetRequest, offset_paths
+from geometry.offset import OffsetRequest, has_uncut_part, offset_paths
 
 pytestmark = pytest.mark.skipif(
     not is_inkscape_available(), reason="needs Inkscape"
@@ -348,3 +348,29 @@ def test_nothing_is_missing(name: str, results: dict[str, inkex.Path | None]) ->
     )
     assert covered[kept].all()
     assert not covered[dropped].any()
+
+
+_PARTLY_CUT = {
+    "neck splits the hole",
+    "closed mouth leaves a pocket",
+    "pentagram grows",
+    "line drawn back and forth shrinks",
+    "needle of 5 degrees shrinks",
+    "heart grows",
+    "heart shrinks",
+    *(f"wedge of {angle} degrees shrinks" for angle in (1, 10)),
+    *(f"notch of {angle} degrees grows" for angle in (1, 10)),
+}
+"""Cases where more than half a millimetre of the drawing has no cut line."""
+
+
+@pytest.mark.parametrize("name", [n for n, case in _CASES.items() if case.contours])
+def test_uncut_part_is_noticed(
+    name: str, results: dict[str, inkex.Path | None]
+) -> None:
+    """A slot that vanishes is reported, an ordinary corner is not."""
+    path = results[name]
+    assert path is not None
+    (drawn,) = flatten_path(inkex.Path(_CASES[name].path), "", "path", 0.01)
+    cut = flatten_path(path, "", "path", 0.01)
+    assert has_uncut_part(drawn, cut, _CASES[name].distance) is (name in _PARTLY_CUT)

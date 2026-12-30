@@ -168,6 +168,7 @@ Everything is saved in the drawing itself, so the file can be exported again mon
 - **Kerf compensation**: the beam burns a thin width, the *kerf*. Ink/Burn moves the cut by half of
   it, so that parts and holes keep the size you drew. Open paths stay on the line, and so do
   shapes too small to shrink, with a warning.
+  A slot narrower than the kerf cannot be cut: a message names the object.
 - **Offset**: extra distance. Positive makes parts larger and holes smaller.
 - **Tabs per contour**: small uncut bridges that keep the parts in the sheet. **Tab width** is what
   remains in the material. Small contours get fewer tabs, or none.

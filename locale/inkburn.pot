@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: InkBurn 1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:34+0100\n"
+"POT-Creation-Date: 2026-12-30 21:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -570,6 +570,13 @@ msgstr ""
 #: models/layer.py
 #, python-brace-format
 msgid "Layer '{layer}', job {number}: {reason}."
+msgstr ""
+
+#: export_prepare.py
+#, python-brace-format
+msgid ""
+"Layer '{layer}': a part of these objects is not cut, because it is narrower than the "
+"kerf or lies inside lines that cross: {names}."
 msgstr ""
 
 #: export_layers.py

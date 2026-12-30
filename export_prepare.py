@@ -16,7 +16,7 @@ from constants import COORD_PRECISION
 from debug_utils import debug_output
 from geometry.extractor import PathExtractor, flatten_path
 from geometry.nesting import find_containers
-from geometry.offset import OffsetRequest, offset_paths
+from geometry.offset import OffsetRequest, has_uncut_part, offset_paths
 from geometry.shared import drop_duplicates
 from models import DebugLevel
 from models.job import Job, JobType
@@ -131,7 +131,8 @@ def compensate_cuts(
 
     replaced: Dict[Tuple[JobKey, int], List[PathSegment]] = {}
     too_small: Dict[str, List[str]] = {}
-    for (layer, key, position), path in zip(targets, results):
+    uncut: Dict[str, List[str]] = {}
+    for (layer, key, position), path, request in zip(targets, results, requests):
         source = cuts[key][position]
         if path is None:
             too_small.setdefault(layer.label, []).append(source.element_id)
@@ -139,7 +140,10 @@ def compensate_cuts(
         replaced[key, position] = flatten_path(
             path, source.element_id, source.element_type, extractor.curve_precision
         )
+        if has_uncut_part(source, replaced[key, position], request.distance):
+            uncut.setdefault(layer.label, []).append(source.element_id)
     _warn_too_small(too_small, settings)
+    _warn_uncut(uncut, settings)
     return {
         key: [
             segment
@@ -252,3 +256,22 @@ def _warn_too_small(
             ).format(layer=label, names=list_names(objects)),
             DebugLevel.WARNING,
         )
+
+
+def _warn_uncut(names: Dict[str, List[str]], settings: MachineSettings) -> None:
+    """Warn about contours that are only cut in part.
+
+    Args:
+        names: Object names per layer label.
+        settings: Machine in use, for the message level.
+    """
+    for label, objects in names.items():
+        debug_output(
+            settings,
+            _(
+                "Layer '{layer}': a part of these objects is not cut, because it is "
+                "narrower than the kerf or lies inside lines that cross: {names}."
+            ).format(layer=label, names=list_names(objects)),
+            DebugLevel.WARNING,
+        )
+

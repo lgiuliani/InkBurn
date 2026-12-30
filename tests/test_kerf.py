@@ -15,6 +15,7 @@ import export_layers
 import export_prepare
 from export_layers import ExportGCode
 from geometry import offset as offset_module
+from geometry.extractor import flatten_path
 from models.job import Job
 from models.machine import DebugLevel, MachineSettings
 
@@ -259,3 +260,31 @@ def test_invisible_object_is_not_compensated(
     frame = '<path id="frame" d="M 5 45 H 95 V 95 H 5 Z" fill="none"/>'
     ranges, _ = _export(tmp_path, monkeypatch, frame + OUTLINE, kerf_width=0.2)
     assert ranges == {"outline": [(9.9, 50.1)]}
+
+
+@pytest.mark.parametrize(
+    ("depth", "distance", "uncut"),
+    [(5.0, 0.1, True), (0.7, 0.1, True), (0.3, 0.1, False), (5.0, 2.0, False)],
+)
+def test_vanished_slot(depth: float, distance: float, uncut: bool) -> None:
+    """Its length counts, compared with the offset for the largest ones."""
+    drawn = f"M 0 0 H 20 V 9.95 H {20 - depth} V 10.05 H 20 V 20 H 0 Z"
+    low, high = -distance, 20 + distance
+    (source,) = flatten_path(inkex.Path(drawn), "", "path", 0.01)
+    cut = flatten_path(
+        inkex.Path(f"M {low} {low} H {high} V {high} H {low} Z"), "", "path", 0.01
+    )
+    assert offset_module.has_uncut_part(source, cut, distance) is uncut
+
+
+@pytest.mark.skipif(not is_inkscape_available(), reason="needs Inkscape")
+def test_export_names_the_objects_cut_in_part(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A slot narrower than the kerf used to vanish without a word."""
+    slot = '<path id="slot" d="M 60 10 H 90 V 19.95 H 70 V 20.05 H 90 V 40 H 60 Z"/>'
+    _, messages = _export(
+        tmp_path, monkeypatch, COMPOUND + slot, run=inkscape, kerf_width=0.2
+    )
+    (message,) = [text for text in messages if "is not cut" in text]
+    assert "slot" in message and "ring" not in message and "'Part'" in message
