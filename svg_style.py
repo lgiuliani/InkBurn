@@ -277,6 +277,10 @@ def _gradient_stop_elements(chain: List[inkex.Gradient]) -> List[inkex.Stop]:
     return []
 
 
+_LEAST_OPACITY = 0.5 / 255.0
+"""Below it, a color is transparent in a bitmap, thus for raster jobs too."""
+
+
 def _parse_offset(value: Optional[str]) -> float:
     """Parse and clamp an SVG gradient stop offset."""
     if value is None:
@@ -343,26 +347,25 @@ def _gradient_stops(chain: List[inkex.Gradient]) -> List[Tuple[float, RGBAColor]
     return sorted(stops, key=lambda stop: stop[0])
 
 
-def _interpolate_stops(stops: List[Tuple[float, RGBAColor]], t: float) -> RGBColor:
+def _interpolate_stops(stops: List[Tuple[float, RGBAColor]], t: float) -> RGBAColor:
     """Interpolate a gradient stop list at a normalized position."""
     t = max(0.0, min(t, 1.0))
     if t <= stops[0][0]:
-        return _blend_over_white(stops[0][1][:3], stops[0][1][3])
+        return stops[0][1]
 
     for (left_offset, left), (right_offset, right) in zip(stops, stops[1:]):
         if t > right_offset:
             continue
         span = right_offset - left_offset
         ratio = 0.0 if span <= 0 else (t - left_offset) / span
-        rgb = (
+        return (
             left[0] + (right[0] - left[0]) * ratio,
             left[1] + (right[1] - left[1]) * ratio,
             left[2] + (right[2] - left[2]) * ratio,
+            left[3] + (right[3] - left[3]) * ratio,
         )
-        alpha = left[3] + (right[3] - left[3]) * ratio
-        return _blend_over_white(rgb, alpha)
 
-    return _blend_over_white(stops[-1][1][:3], stops[-1][1][3])
+    return stops[-1][1]
 
 
 def _parse_length(value: Optional[str], reference: float, default: float) -> float:
@@ -443,8 +446,8 @@ class _Gradient:
     to_gradient: Transform
     position: Callable[[float, float], float]
 
-    def rgb_at(self, point: Vector2d) -> RGBColor:
-        """Get the color at a point of the user space of the shape."""
+    def rgba_at(self, point: Vector2d) -> RGBAColor:
+        """Get the color and opacity at a point of the user space of the shape."""
         local = self.to_gradient.apply_to_point(point)
         t = _apply_spread(self.position(local.x, local.y), self.spread)
         return _interpolate_stops(self.stops, t)
@@ -504,17 +507,33 @@ class Fill:
 
         Returns:
             S value: the highest one for black or an unknown color, the
-            lowest one for white.
+            lowest one for white, none where the fill is transparent.
         """
-        rgb = self.color
+        rgb, alpha = self.color, 1.0
         if self.gradient is not None and point is not None:
-            rgb = self.gradient.rgb_at(point)
+            *channels, alpha = self.gradient.rgba_at(point)
+            rgb = (channels[0], channels[1], channels[2])
         if rgb is None:
             return job.power_max
-        red, green, blue = _blend_over_white(rgb, self.opacity)
+        red, green, blue = _blend_over_white(
+            _blend_over_white(rgb, alpha), self.opacity
+        )
         luminance = 0.299 * red + 0.587 * green + 0.114 * blue
-        return job.power_min + (1.0 - luminance / 255.0) * (
-            job.power_max - job.power_min
+        lowest = job.power_min if alpha * self.opacity >= _LEAST_OPACITY else 0.0
+        return lowest + (1.0 - luminance / 255.0) * (job.power_max - lowest)
+
+    @property
+    def has_clear_part(self) -> bool:
+        """Whether the gradient can be transparent somewhere."""
+        return self.gradient is not None and any(
+            color[3] * self.opacity < _LEAST_OPACITY for _, color in self.gradient.stops
+        )
+
+    def is_clear(self, point: Vector2d) -> bool:
+        """Tell whether the gradient is transparent at a point of the shape."""
+        return (
+            self.gradient is not None
+            and self.gradient.rgba_at(point)[3] * self.opacity < _LEAST_OPACITY
         )
 
 

@@ -5,12 +5,17 @@ fill-type laser jobs to engrave the interior of shapes.
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import List, Optional, Sequence, Tuple
 
 from inkex.transforms import Vector2d
 
 from models.path import PathSegment, PathType, distance
+
+_EDGE_PRECISION = 0.001
+"""Error in mm on the edge of a transparent part."""
 
 
 def generate_hatch_lines(
@@ -128,10 +133,13 @@ class FilledShape:
     Attributes:
         polygons: Contours in machine millimetres.
         fill_rule: SVG fill rule, either ``evenodd`` or ``nonzero``.
+        is_clear: Tells whether the fill is transparent at a point, or None
+            when it never is.
     """
 
     polygons: List[List[Vector2d]]
     fill_rule: str
+    is_clear: Optional[Callable[[Vector2d], bool]] = None
 
 
 HatchRow = List[Tuple[int, PathSegment]]
@@ -178,12 +186,20 @@ def generate_shared_rows(
     rows: List[HatchRow] = []
     for line_idx in range(count):
         y = first + line_idx * spacing
+
+        def is_clear(index: int, x: float, y: float = y) -> bool:
+            """Tell whether a shape is transparent at a place on the line."""
+            return shapes[index].is_clear(Vector2d(*_unrotate(x, y, cos_a, sin_a)))
+
         spans = [
-            (x_start, x_end, index)
+            (*part, index)
             for index, (low, high) in enumerate(ranges)
             if low <= y <= high
-            for x_start, x_end in _scanline_spans(
-                edges[index], y, shapes[index].fill_rule
+            for span in _scanline_spans(edges[index], y, shapes[index].fill_rule)
+            for part in (
+                _opaque_spans(span, partial(is_clear, index), spacing)
+                if shapes[index].is_clear
+                else [span]
             )
         ]
         row = [
@@ -376,6 +392,41 @@ def _scanline_spans_nonzero(
             span_start = None
 
     return spans
+
+
+def _opaque_spans(
+    span: Tuple[float, float], is_clear: Callable[[float], bool], step: float
+) -> List[Tuple[float, float]]:
+    """Remove the transparent parts of a span.
+
+    Args:
+        span: Start and end.
+        is_clear: Tells whether a place is transparent.
+        step: Distance between two checks. A shorter part can be missed.
+
+    Returns:
+        Parts to engrave, in order.
+    """
+    start, end = span
+    count = max(1, math.ceil((end - start) / step))
+    places = [start + (end - start) * idx / count for idx in range(count + 1)]
+    clear = [is_clear(place) for place in places]
+    bounds = [] if clear[0] else [start]
+    for idx in range(count):
+        if clear[idx] == clear[idx + 1]:
+            continue
+        left, right = places[idx], places[idx + 1]
+        while right - left > _EDGE_PRECISION:
+            middle = (left + right) / 2.0
+            if is_clear(middle) == clear[idx]:
+                left = middle
+            else:
+                right = middle
+        # The side to engrave, so that the edge itself is not transparent.
+        bounds.append(right if clear[idx] else left)
+    if not clear[-1]:
+        bounds.append(end)
+    return [(a, b) for a, b in zip(bounds[::2], bounds[1::2]) if b > a]
 
 
 def _topmost_spans(

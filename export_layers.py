@@ -15,6 +15,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from sys import platform
 from typing import Dict, FrozenSet, List, Optional, TextIO, Tuple
@@ -195,6 +196,11 @@ def _exported_elements(
                 yield shape
     if JobType.RASTER in types:
         yield from get_image_elements(elem)
+
+
+def _is_clear_at(fill: Fill, to_shape: Transform, point: Vector2d) -> bool:
+    """Tell whether a fill is transparent at a point in machine millimetres."""
+    return fill.is_clear(to_shape.apply_to_point(point))
 
 
 def _burns(hatch: PathSegment) -> bool:
@@ -930,11 +936,15 @@ class ExportGCode(inkex.OutputExtension):
             ):
                 continue  # Flattened to a line: there is nothing to fill.
             to_shape = -placement
+            fill = read_fill(shape, polygons_svg_bbox(polygons, to_shape))
+            is_clear = (
+                partial(_is_clear_at, fill, to_shape) if fill.has_clear_part else None
+            )
             sources.append(
                 _FillSource(
                     shape=shape,
-                    outline=FilledShape(polygons, fill_rule(shape)),
-                    fill=read_fill(shape, polygons_svg_bbox(polygons, to_shape)),
+                    outline=FilledShape(polygons, fill_rule(shape), is_clear),
+                    fill=fill,
                     to_shape=to_shape,
                 )
             )

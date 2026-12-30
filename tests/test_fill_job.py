@@ -125,11 +125,13 @@ def _moves(
     content: str,
     settings: MachineSettings = MachineSettings(),
     passes: int = 1,
+    power_min: float = 0,
     **params: object,
 ) -> List[Move]:
     """Export a fill job and list the G1 moves: start, end and power."""
     values = {"angle": 0, "spacing": 1, "overscan": False, **params}
     job = {"type": "fill", "passes": passes, "power_max": 600, "params": values}
+    job["power_min"] = power_min
     monkeypatch.setattr(export_layers, "debug_output", lambda *_: None)
     exporter = ExportGCode()
     exporter._settings = settings
@@ -416,3 +418,55 @@ def test_nothing_to_sweep(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     """An empty or white layer gives no line."""
     assert not _moves(tmp_path, monkeypatch, _rect("a", 10, 5, "#fff"), sweep="layer")
     assert not _moves(tmp_path, monkeypatch, "", sweep="layer")
+
+
+# ----------------------------------------------------------------------
+# Transparent parts of gradients
+# ----------------------------------------------------------------------
+
+
+def _fading(edge: float = 20.0) -> str:
+    """Black gradient, transparent from *edge*, on a line from X 10 to X 30."""
+    return (
+        '<defs><linearGradient id="f" gradientUnits="userSpaceOnUse" x1="10" y1="0" '
+        f'x2="{edge}" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" '
+        'stop-color="#000" stop-opacity="0"/></linearGradient></defs>'
+    )
+
+
+@pytest.mark.parametrize("sweep", ["shape", "layer"])
+def test_transparent_part_of_a_gradient(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sweep: str
+) -> None:
+    """The lowest power is for white, not for nothing."""
+    shape = _fading() + SQUARE.replace("/>", ' fill="url(#f)"/>')
+    moves = _moves(tmp_path, monkeypatch, shape, sweep=sweep, power_min=100)
+    burnt = [(a, b, power) for a, b, power in moves if power > 0]
+    assert len({a[1] for a, *_ in burnt}) == 10
+    assert min(power for *_, power in burnt) >= 100
+    # A line can end up to one step after the edge.
+    assert max(max(a[0], b[0]) for a, b, _ in burnt) <= 21
+
+
+def test_white_part_of_a_gradient_still_burns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only the transparency counts."""
+    shape = _fading().replace(' stop-opacity="0"', "").replace(
+        'offset="1" stop-color="#000"', 'offset="1" stop-color="#fff"'
+    ) + SQUARE.replace("/>", ' fill="url(#f)"/>')
+    moves = _moves(tmp_path, monkeypatch, shape, power_min=100)
+    assert min(power for *_, power in moves) == 100
+    assert max(max(a[0], b[0]) for a, b, _ in moves) == 30
+
+
+@pytest.mark.parametrize("power_min", [0, 100])
+def test_shape_below_a_transparent_part(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, power_min: int
+) -> None:
+    """It is seen on the screen, so it is engraved."""
+    shapes = _fading() + _rect("low", 10, 20) + _rect("top", 10, 20, "url(#f)")
+    moves = _moves(tmp_path, monkeypatch, shapes, sweep="layer", power_min=power_min)
+    full = [m for m in moves if min(m[0][0], m[1][0]) >= 19.95]
+    assert full and {power for *_, power in full} == {600}
+    assert max(max(a[0], b[0]) for a, b, _ in full) == 30

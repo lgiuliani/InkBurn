@@ -190,7 +190,7 @@ Everything is saved in the drawing itself, so the file can be exported again mon
 
 - **The color sets the power**: black gives the maximum, white the minimum, grays and gradients
   are in between. Shapes without fill are not engraved, nor are white ones unless *Power min* is
-  above 0.
+  above 0. The transparent part of a gradient is never engraved.
 - **Hatch angle**, **Line spacing** and **Alternate direction** set the lines.
 - **Cross-hatch**: each pass is engraved a second time at 90°, which hides the lines. The
   material burns twice: lower the power or raise the speed.
