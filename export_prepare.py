@@ -18,14 +18,13 @@ from geometry.extractor import PathExtractor, flatten_path
 from geometry.nesting import find_containers
 from geometry.offset import OffsetRequest, has_uncut_part, offset_paths
 from geometry.shared import drop_duplicates
+from layer_shapes import LayerShapes
 from models import DebugLevel
 from models.job import Job, JobType
 from models.layer import Layer
 from models.machine import MachineSettings
 from models.path import PathSegment, PathType
 from raster.layer import render_layer
-from svg_layers import iter_visible_shapes
-from svg_style import is_painted
 from translation import _
 
 logger = logging.getLogger(__name__)
@@ -77,6 +76,7 @@ def _cut_offset(job: Job, settings: MachineSettings) -> float:
 
 def compensate_cuts(
     layers: List[VisibleLayer],
+    shapes: LayerShapes,
     extractor: PathExtractor,
     settings: MachineSettings,
     directory: str,
@@ -88,6 +88,7 @@ def compensate_cuts(
 
     Args:
         layers: Layers to export.
+        shapes: Shapes of each layer.
         extractor: Reads the shapes in machine millimetres.
         settings: Machine in use.
         directory: Folder for the temporary files.
@@ -107,7 +108,7 @@ def compensate_cuts(
             if not offset:
                 continue
             key = (layer.layer_id, idx)
-            paths, segments = _split_contours(elem, extractor)
+            paths, segments = _split_contours(shapes.painted(elem), extractor)
             if job.params.get("merge_lines", False):
                 kept = drop_duplicates(segments)
                 paths = [paths[i] for i in kept]
@@ -194,12 +195,12 @@ def render_layers(
 
 
 def _split_contours(
-    elem: inkex.Layer, extractor: PathExtractor
+    shapes: List[inkex.ShapeElement], extractor: PathExtractor
 ) -> Tuple[List[inkex.Path], List[PathSegment]]:
-    """List the contours of a layer, with and without their curves.
+    """List the contours of some shapes, with and without their curves.
 
     Args:
-        elem: SVG element of the layer.
+        shapes: Shapes of a layer.
         extractor: Reads the shapes in machine millimetres.
 
     Returns:
@@ -207,7 +208,7 @@ def _split_contours(
     """
     paths: List[inkex.Path] = []
     segments: List[PathSegment] = []
-    for shape in filter(is_painted, iter_visible_shapes(elem)):
+    for shape in shapes:
         for path in extractor.machine_path(shape).break_apart():
             for segment in flatten_path(
                 path,

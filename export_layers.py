@@ -52,6 +52,7 @@ from geometry.scanning import adjust_scan_line, overscan_distance, scan_offset
 from geometry.shared import merge_shared_lines
 from geometry.tabs import add_tabs
 from geometry.units import document_to_machine
+from layer_shapes import LayerShapes
 from models import DebugLevel
 from models.document import DocumentSettings
 from models.job import Job, JobType
@@ -74,14 +75,11 @@ from svg_layers import (
     get_object_name,
     is_visible,
     iter_clip_owners,
-    iter_visible_shapes,
 )
 from svg_style import (
     Fill,
     apply_fill_power_to_hatch,
     fill_rule,
-    has_visible_fill,
-    is_painted,
     polygons_svg_bbox,
     read_fill,
 )
@@ -186,13 +184,14 @@ def _replaced_when_complete(target: Path) -> Iterator[TextIO]:
 
 
 def _exported_elements(
-    elem: inkex.Layer, jobs: List[Job]
+    elem: inkex.Layer, jobs: List[Job], shapes: LayerShapes
 ) -> Iterator[inkex.BaseElement]:
     """Yield each object of a layer that at least one job engraves.
 
     Args:
         elem: SVG element of the layer.
         jobs: Active jobs of the layer.
+        shapes: Shapes of each layer.
 
     Yields:
         Visible shapes and images, once each.
@@ -201,11 +200,10 @@ def _exported_elements(
     if any(map(renders_layer, jobs)):
         # A bitmap shows the strokes too, like a cut follows every contour.
         types |= {JobType.CUT}
-    follows_lines = bool(types & _LINE_JOBS)
-    if follows_lines or JobType.FILL in types:
-        for shape in iter_visible_shapes(elem):
-            if is_painted(shape) if follows_lines else has_visible_fill(shape):
-                yield shape
+    if types & _LINE_JOBS:
+        yield from shapes.painted(elem)
+    elif JobType.FILL in types:
+        yield from shapes.filled(elem)
     if JobType.RASTER in types:
         yield from get_image_elements(elem)
 
@@ -235,6 +233,7 @@ class ExportGCode(inkex.OutputExtension):
         self._generator = GCodeGenerator(self._settings)
         self._machine_transform = Transform()
         self._extractor = PathExtractor(self._machine_transform)
+        self._shapes = LayerShapes()
         self._offset_cuts: Dict[JobKey, List[PathSegment]] = {}
         self._bitmaps: Dict[JobKey, Image.Image] = {}
         self._max_overscan = 0.0
@@ -308,6 +307,7 @@ class ExportGCode(inkex.OutputExtension):
         self._extractor = PathExtractor(
             self._machine_transform, self._curve_precision
         )
+        self._shapes = LayerShapes()
 
         layers, elements = load_layers(svg)
         visible = [
@@ -318,7 +318,7 @@ class ExportGCode(inkex.OutputExtension):
         self._complete_image_links(visible)
         origin = self._origin(svg, visible)
         self._offset_cuts = compensate_cuts(
-            visible, self._extractor, self._settings, self.tempdir
+            visible, self._shapes, self._extractor, self._settings, self.tempdir
         )
         self._bitmaps = render_layers(visible, self.document, self.tempdir)
 
@@ -393,7 +393,9 @@ class ExportGCode(inkex.OutputExtension):
             )
         box = BoundingBox()
         for layer, elem in layers:
-            for exported in _exported_elements(elem, layer.active_jobs()):
+            for exported in _exported_elements(
+                elem, layer.active_jobs(), self._shapes
+            ):
                 transform = self._machine_transform @ exported.composed_transform()
                 box += exported.path.transform(transform).bounding_box()
         if not box:
@@ -635,7 +637,7 @@ class ExportGCode(inkex.OutputExtension):
         clipped: Dict[inkex.BaseElement, List[str]] = {}
         # Whole-layer bitmaps are rendered with their clips and masks.
         jobs = [job for job in layer.active_jobs() if not renders_layer(job)]
-        for exported in _exported_elements(elem, jobs):
+        for exported in _exported_elements(elem, jobs, self._shapes):
             for owner in iter_clip_owners(exported):
                 clipped.setdefault(owner, []).append(get_object_name(exported))
         for owner, names in clipped.items():
@@ -661,10 +663,11 @@ class ExportGCode(inkex.OutputExtension):
         """
         if not any(job.type in _LINE_JOBS for job in layer.active_jobs()):
             return
+        painted = set(self._shapes.painted(elem))
         names = [
             get_object_name(shape)
-            for shape in iter_visible_shapes(elem)
-            if not is_painted(shape)
+            for shape in self._shapes.visible(elem)
+            if shape not in painted
         ]
         if names:
             debug_output(
@@ -689,7 +692,7 @@ class ExportGCode(inkex.OutputExtension):
         if segments is None:
             segments = [
                 segment
-                for shape in filter(is_painted, iter_visible_shapes(elem))
+                for shape in self._shapes.painted(elem)
                 for segment in self._extractor.extract_from_element(shape)
             ]
         # The beam also eats half of its width at each end of a tab.
@@ -761,8 +764,7 @@ class ExportGCode(inkex.OutputExtension):
         """Build the ordered hatch segments of a fill job."""
         groups = [
             (shape, self._extractor.extract_from_element(shape))
-            for shape in iter_visible_shapes(elem)
-            if has_visible_fill(shape)
+            for shape in self._shapes.filled(elem)
         ]
         angle = float(job.params.get("angle", 45.0))
         angles = [angle, angle + 90.0] if job.params.get("cross_hatch") else [angle]

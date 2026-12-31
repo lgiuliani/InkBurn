@@ -19,6 +19,7 @@ from numpy.typing import NDArray
 
 from export_prepare import compensate_cuts
 from geometry.extractor import PathExtractor
+from layer_shapes import LayerShapes
 from geometry.units import document_to_machine
 from models.machine import MachineSettings
 from persistence.svg_io import load_layers
@@ -101,6 +102,7 @@ def cuts(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Points]]:
     layers, elements = load_layers(root)
     results = compensate_cuts(
         [(layer, elements[layer.layer_id]) for layer in layers],
+        LayerShapes(),
         PathExtractor(document_to_machine(root), 0.001),
         MachineSettings(),
         str(tmp_path_factory.mktemp("compound")),

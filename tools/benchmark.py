@@ -46,6 +46,7 @@ from PIL import Image
 
 import export_layers
 import export_prepare
+import layer_shapes
 from gcode import generator
 from geometry import extractor
 from geometry.nesting import find_containers
@@ -477,12 +478,14 @@ def _watch_export(timer: Timer) -> None:
     exporter, processor = export_layers.ExportGCode, RasterProcessor
     timer.watch(exporter, "preprocess", "Inkscape: objects to paths")
     timer.watch(export_layers, "load_layers", "Read layers and jobs")
+    timer.watch_iterator(
+        layer_shapes, "iter_visible_shapes", "SVG: list visible shapes"
+    )
+    timer.watch(layer_shapes, "is_painted", "SVG: read styles")
+    timer.watch(layer_shapes, "has_visible_fill", "SVG: read styles")
     for module in (export_layers, export_prepare):
-        timer.watch_iterator(module, "iter_visible_shapes", "SVG: list visible shapes")
-        timer.watch(module, "is_painted", "SVG: read styles")
         timer.watch(module, "find_containers", "Nesting")
     timer.watch(export_layers, "iter_clip_owners", "SVG: read styles")
-    timer.watch(export_layers, "has_visible_fill", "SVG: read styles")
     timer.watch(extractor.PathExtractor, "machine_path", "SVG: read and place paths")
     timer.watch(extractor, "flatten_path", "Flatten curves")
     timer.watch(export_prepare, "flatten_path", "Flatten curves")
