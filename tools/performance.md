@@ -147,3 +147,64 @@ calculation of each dot. The lines are computed while the G-code is written, ins
 - `tests/test_raster_reference.py` compares every coordinate and S value with a calculation dot by dot.
 - Nearly all the remaining time is in the overscan, the moves and the estimate of the duration
   (recommendation 6).
+
+### Order of the paths and G-code (recommendations 6 and 8)
+
+*Before* is commit `5a026a0`, *after* is `a122363`. Median of 3 runs for `contours-1000`, `jobs-3`,
+`jobs-tabs-merge`, `fill`, `raster-1000-*` and the steps alone, one run for the others. The two columns were
+measured at different times: differences under 5 % mean nothing.
+
+| Scenario | Before (s) | After (s) | Digest |
+| --- | --- | --- | --- |
+| contours-1000 | 4.19 | 4.45 | `026d0904ef15ce52` |
+| contours-5000 | 19.1 | 18.9 | `d9d3fbdc6bf0348d` |
+| contours-10000 | 37.9 | 37.5 | `399dccef47256860` |
+| jobs-3 | 6.06 | 6.14 | `1ebad6e137ddc79e` |
+| jobs-tabs-merge | 5.57 | 5.69 | `b84b8656f4d6adf3` |
+| vertices | 31.8 | 31.9 | `87f409197fb041ee` |
+| fill | 11.4 | 9.61 | `0821c81940d7702f` |
+| raster-1000-dither | 9.59 | 6.39 | `5e9bcc6076916209` |
+| raster-1000-photo | 11.7 | 7.73 | `7dbfdff340de0896` |
+| raster-2000-dither | 36.5 | 24.1 | `ec65d7a01169bea1` |
+| raster-2000-photo | 45.2 | 28.9 | `c60c1e134167f85b` |
+| raster-4000-dither | 149.6 | 93.9 | `c1b12b8cc03284d4` |
+| raster-4000-photo | 184.8 | 115.5 | `50e9b6b5ee770934` |
+
+| Step alone | Before (s) | After (s) | Digest |
+| --- | --- | --- | --- |
+| order-1000 | 0.05 | 0.03 | `70b5773815f31fc3` |
+| order-lines-1000 | 0.04 | 0.02 | `df4403206679d0ef` |
+| order-10000 | 0.79 | 0.47 | `ecc0f3616e5f441b` |
+| order-lines-10000 | 0.56 | 0.27 | `46e7737538267dcb` |
+| order-50000 | 3.62 | 2.11 | `ec6db16c57a48dd2` |
+| order-lines-50000 | 3.07 | 1.63 | `c0248f4e48b51b6b` |
+
+- **Order**: same tree, stored in flat lists. A grid was tried: up to 40 % faster with evenly spread
+  points, but 16 to 75 times slower with groups of points, so it was not kept.
+- **G-code**: cheaper writing of the coordinates, extent and duration of each move. The output of
+  `contours-1000`, `jobs-tabs-merge`, `fill` and `raster-1000-photo` has no repeated modal word, no move
+  without length and no travel that follows another one: nothing to remove.
+- Images were measured with a faster nesting that is not in this version; they do not use it.
+
+### Curves (recommendation 1)
+
+`cspsubdiv` of inkex is replaced by the same calculation on plain numbers. The points are exactly the
+same: `tests/test_flatten.py` compares them. *Before* is commit `a122363`. Both versions were measured
+in turn, with the same number of runs as above. Images have no curve.
+
+| Scenario | Before (s) | After (s) | Flatten (s) | Kerf (s) | Digest |
+| --- | --- | --- | --- | --- | --- |
+| contours-1000 | 4.45 | 2.73 | 1.7 → 0.1 | 0.0 → 0.0 | `026d0904ef15ce52` |
+| contours-5000 | 18.9 | 11.2 | 8.0 → 0.4 | 0.0 → 0.0 | `d9d3fbdc6bf0348d` |
+| contours-10000 | 37.5 | 22.3 | 16.1 → 0.9 | 0.0 → 0.0 | `399dccef47256860` |
+| jobs-3 | 6.14 | 4.44 | 1.7 → 0.1 | 0.0 → 0.0 | `1ebad6e137ddc79e` |
+| jobs-tabs-merge | 5.69 | 4.01 | 1.7 → 0.1 | 0.0 → 0.0 | `b84b8656f4d6adf3` |
+| vertices | 31.9 | 18.9 | 15.1 → 1.9 | 0.0 → 0.0 | `87f409197fb041ee` |
+| fill | 9.61 | 7.90 | 1.7 → 0.1 | 0.0 → 0.0 | `0821c81940d7702f` |
+| contours-1000-kerf | 19.2 | 7.58 | 3.3 → 0.2 | 12.5 → 4.0 | `11c6b45029b8fb0e` |
+| jobs-3-kerf | 54.0 | 19.5 | 9.9 → 0.6 | 36.8 → 11.7 | `984801748de6c8ef` |
+| contours-5000-kerf | 93.8 | 35.5 | 16.9 → 1.0 | 61.4 → 19.3 | `c329e1714ccf1456` |
+| contours-10000-kerf | 188.9 | 71.9 | 34.3 → 2.2 | 124.0 → 39.6 | `ad7de363f3e12974` |
+
+The checks of the kerf compensation flatten the holes with a tolerance of 0.001 mm: they took most of the
+*Kerf* step. Most of the rest of a cut is now the reading of the SVG (recommendation 5).
