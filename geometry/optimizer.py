@@ -6,6 +6,7 @@ to the laser head.
 """
 
 import logging
+import math
 from typing import List, Optional, Tuple
 
 from inkex.transforms import Vector2d
@@ -27,10 +28,10 @@ def rotate_closed_loop(segment: PathSegment, position: Vector2d) -> PathSegment:
         A segment tracing the same loop from the nearest vertex, or
         *segment* itself when it already starts there.
     """
-    ring = segment.points[:-1]
-    best = min(range(len(ring)), key=lambda i: distance(position, ring[i]))
+    best = _nearest_vertex(segment.points, position)
     if best == 0:
         return segment
+    ring = segment.points[:-1]
     points = ring[best:] + ring[:best]
     powers = None
     if segment.powers is not None:
@@ -45,6 +46,29 @@ def rotate_closed_loop(segment: PathSegment, position: Vector2d) -> PathSegment:
         power=segment.power,
         powers=powers,
     )
+
+
+def _nearest_vertex(points: List[Vector2d], position: Vector2d) -> int:
+    """Find the vertex of a closed loop nearest to a position.
+
+    Args:
+        points: Vertices, the last one being the same as the first.
+        position: Current laser head position.
+
+    Returns:
+        Index of the vertex, the first one when several are as close.
+    """
+    x, y = position.x, position.y
+    nearest, shortest = 0, math.inf
+    for idx in range(len(points) - 1):
+        point = points[idx]
+        # Most vertices are ruled out by one axis alone.
+        dx = abs(point.x - x)
+        if dx < shortest:
+            length = math.hypot(dx, point.y - y)
+            if length < shortest:
+                nearest, shortest = idx, length
+    return nearest
 
 
 class PathOptimizer:

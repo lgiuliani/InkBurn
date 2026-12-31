@@ -1,37 +1,42 @@
 """Search of the nearest point among points that come and go."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from math import hypot, inf
 from typing import List, Tuple
 
 import numpy as np
+from numpy.typing import NDArray
 
 _LEAF_SIZE = 8
 
+Box = Tuple[float, float, float, float]
+"""Left, bottom, right and top."""
 
-@dataclass(slots=True)
-class _Node:
-    """Group of neighbouring points.
 
-    Attributes:
-        box: Left, bottom, right and top of its points.
-        parent: Position of the group that holds this one, -1 for the first.
-        children: Positions of its two halves, empty for a leaf.
-        count: Number of active points.
-        active: Active points of a leaf.
+def _build(coordinates: NDArray[np.float64]) -> Tuple[List[Box], List[List[int]]]:
+    """Halve a set of points until the groups are small, one level at a time.
+
+    Args:
+        coordinates: ``(n, 2)`` points.
+
+    Returns:
+        Bounding box of each group, the halves of group ``i`` being ``2 i + 1``
+        and ``2 i + 2``, then the points of each group of the last level.
     """
-
-    box: Tuple[float, float, float, float]
-    parent: int
-    children: Tuple[int, ...] = ()
-    count: int = 0
-    active: List[int] = field(default_factory=list)
-
-    def distance(self, x: float, y: float) -> float:
-        """Get the distance from a point to the box, 0 inside."""
-        left, bottom, right, top = self.box
-        return hypot(max(left - x, 0.0, x - right), max(bottom - y, 0.0, y - top))
+    order = np.arange(len(coordinates))
+    starts = np.array([0])
+    boxes: List[Box] = []
+    while True:
+        lows = np.minimum.reduceat(coordinates[order], starts)
+        highs = np.maximum.reduceat(coordinates[order], starts)
+        boxes += map(tuple, np.concatenate([lows, highs], axis=1).tolist())
+        sizes = np.diff(starts, append=len(order))
+        if sizes.max() <= _LEAF_SIZE:
+            return boxes, [part.tolist() for part in np.split(order, starts[1:])]
+        group = np.repeat(np.arange(len(starts)), sizes)
+        longest = np.argmax(highs - lows, axis=1)
+        order = order[np.lexsort((coordinates[order, longest[group]], group))]
+        starts = np.stack([starts, starts + sizes // 2], axis=1).ravel()
 
 
 class NearestPoints:
@@ -48,27 +53,15 @@ class NearestPoints:
             points: Coordinates, at least one pair.
         """
         self._points = [(float(x), float(y)) for x, y in points]
-        self._nodes: List[_Node] = []
+        self._boxes, leaves = _build(np.array(self._points))
+        self._first_leaf = len(self._boxes) - len(leaves)
         self._leaf_of = [0] * len(self._points)
-        coordinates = np.array(self._points)
-        todo = [(np.arange(len(self._points)), -1)]
-        while todo:
-            members, parent = todo.pop()
-            position = len(self._nodes)
-            low = coordinates[members].min(axis=0)
-            high = coordinates[members].max(axis=0)
-            self._nodes.append(_Node((*low.tolist(), *high.tolist()), parent))
-            if parent >= 0:
-                self._nodes[parent].children += (position,)
-            if len(members) <= _LEAF_SIZE:
-                for member in members.tolist():
-                    self._leaf_of[member] = position
-                continue
-            axis = int(np.argmax(high - low))
-            middle = len(members) // 2
-            order = np.argpartition(coordinates[members, axis], middle)
-            todo.append((members[order[:middle]], position))
-            todo.append((members[order[middle:]], position))
+        for leaf, members in enumerate(leaves, self._first_leaf):
+            for member in members:
+                self._leaf_of[member] = leaf
+        self._active: List[List[int]] = [[] for _ in leaves]
+        # Active points of a leaf, or halves of a larger group that have some.
+        self._counts = [0] * len(self._boxes)
 
     def activate(self, point: int) -> None:
         """Make a point available.
@@ -76,8 +69,12 @@ class NearestPoints:
         Args:
             point: Index of an inactive point.
         """
-        self._nodes[self._leaf_of[point]].active.append(point)
-        self._count(point, 1)
+        group, counts = self._leaf_of[point], self._counts
+        self._active[group - self._first_leaf].append(point)
+        counts[group] += 1
+        while group and counts[group] == 1:
+            group = (group - 1) // 2
+            counts[group] += 1
 
     def deactivate(self, point: int) -> None:
         """Take a point away.
@@ -85,15 +82,21 @@ class NearestPoints:
         Args:
             point: Index of an active point.
         """
-        self._nodes[self._leaf_of[point]].active.remove(point)
-        self._count(point, -1)
+        group, counts = self._leaf_of[point], self._counts
+        self._active[group - self._first_leaf].remove(point)
+        counts[group] -= 1
+        while group and not counts[group]:
+            group = (group - 1) // 2
+            counts[group] -= 1
 
-    def _count(self, point: int, change: int) -> None:
-        """Update the number of active points of every group of a point."""
-        position = self._leaf_of[point]
-        while position >= 0:
-            self._nodes[position].count += change
-            position = self._nodes[position].parent
+    def _gap(self, group: int, x: float, y: float) -> float:
+        """Get the distance to the box of a group, infinite without active point."""
+        if not self._counts[group]:
+            return inf
+        left, bottom, right, top = self._boxes[group]
+        dx = left - x if x < left else x - right if x > right else 0.0
+        dy = bottom - y if y < bottom else y - top if y > top else 0.0
+        return hypot(dx, dy) if dx and dy else dx or dy
 
     def nearest(self, x: float, y: float) -> int:
         """Find the active point closest to a position.
@@ -107,22 +110,29 @@ class NearestPoints:
             -1 when no point is active.
         """
         best, found = inf, -1
+        if not self._counts[0]:
+            return found
+        points, first_leaf = self._points, self._first_leaf
         stack = [(0.0, 0)]
         while stack:
-            gap, position = stack.pop()
+            gap, group = stack.pop()
             if gap > best:
                 continue
-            node = self._nodes[position]
-            for point in node.active:
-                px, py = self._points[point]
-                length = hypot(px - x, py - y)
-                if length < best or (length == best and point < found):
-                    best, found = length, point
-            halves = [
-                (self._nodes[child].distance(x, y), child)
-                for child in node.children
-                if self._nodes[child].count
-            ]
-            # The closest half is popped first and rules out most of the other.
-            stack.extend(sorted(halves, reverse=True))
+            # The closest half comes first and rules out most of the other.
+            while group < first_leaf:
+                near, far = 2 * group + 1, 2 * group + 2
+                gap, other = self._gap(near, x, y), self._gap(far, x, y)
+                if other < gap:
+                    near, far, gap, other = far, near, other, gap
+                if other <= best and other < inf:
+                    stack.append((other, far))
+                if gap > best:
+                    break
+                group = near
+            else:
+                for point in self._active[group - first_leaf]:
+                    px, py = points[point]
+                    length = hypot(px - x, py - y)
+                    if length < best or (length == best and point < found):
+                        best, found = length, point
         return found

@@ -14,8 +14,9 @@ from inkex.transforms import Vector2d
 
 from geometry import nearest
 from geometry.nearest import NearestPoints
-from geometry.optimizer import PathOptimizer
-from models.path import PathSegment, PathType
+from geometry.nesting import find_containers
+from geometry.optimizer import PathOptimizer, rotate_closed_loop, travel_distance
+from models.path import PathSegment, PathType, distance
 
 Point = Tuple[float, float]
 
@@ -128,3 +129,94 @@ def test_few_distances_are_measured(
         tree.deactivate(found)
         x, y = points[found]
     assert calls < 4000 * 200
+
+
+def test_groups_of_points_that_come_back() -> None:
+    """Groups are counted again when they were empty for a while."""
+    rng = random.Random(5)
+    points = _points("spread", 200, rng)
+    tree = NearestPoints(points)
+    for _ in range(3):
+        assert tree.nearest(0, 0) == -1
+        for point in range(200):
+            tree.activate(point)
+        for point in rng.sample(range(200), 200):
+            assert tree.nearest(*points[point]) == point
+            tree.deactivate(point)
+
+
+def test_single_point_and_equal_points() -> None:
+    """The tree cannot separate points at the same place."""
+    for count in (1, 40):
+        tree = NearestPoints([(3.0, 4.0)] * count)
+        for point in reversed(range(count)):
+            tree.activate(point)
+        assert [tree.nearest(0, 0) for _ in range(2)] == [0, 0]
+
+
+def _loop(rng: random.Random, name: str) -> PathSegment:
+    """Closed contour with a power for each move, on a grid with many ties."""
+    x, y = rng.randrange(60), rng.randrange(60)
+    ring = [
+        Vector2d(x + rng.randrange(8), y + rng.randrange(8))
+        for _ in range(rng.randint(3, 30))
+    ]
+    powers = [float(rng.randrange(1000)) for _ in range(len(ring) + 1)]
+    return PathSegment(
+        [*ring, ring[0]], name, "path", PathType.CLOSED, powers=powers
+    )
+
+
+def _burnt(segment: PathSegment) -> list[tuple[Point, Point, float]]:
+    """List the moves of a contour with their power, in any order."""
+    corners = [point.to_tuple() for point in segment.points]
+    assert segment.powers is not None
+    return sorted(zip(corners, corners[1:], segment.powers[1:]))
+
+
+def test_loops_start_at_the_first_nearest_vertex() -> None:
+    """Same vertex as measuring every distance, and same moves at the same power."""
+    rng = random.Random(8)
+    for _ in range(300):
+        loop = _loop(rng, "loop")
+        position = Vector2d(rng.randrange(70), rng.randrange(70))
+        ring = loop.points[:-1]
+        best = min(range(len(ring)), key=lambda i: distance(position, ring[i]))
+        turned = rotate_closed_loop(loop, position)
+        assert turned.points[0] is ring[best]
+        assert turned.points[-1] is turned.points[0]
+        assert _burnt(turned) == _burnt(loop)
+        assert (turned is loop) == (best == 0)
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_travel_is_the_one_of_the_plain_search(seed: int) -> None:
+    """Loops and lines: the same way as comparing all of them, never longer."""
+    rng = random.Random(seed)
+    segments = [_loop(rng, str(i)) for i in range(60)]
+    for i in range(60, 90):
+        ends = [Vector2d(rng.randrange(70), rng.randrange(70)) for _ in range(2)]
+        segments.append(PathSegment(ends, str(i), "path", powers=[0.0, 500.0]))
+    containers = find_containers(segments)
+    result, metrics = PathOptimizer().optimize(segments, containers=containers)
+
+    left, position, expected = set(range(90)), Vector2d(0, 0), []
+    while left:
+        blocked = {outer for i in left for outer in containers[i]}
+        choices = [
+            (distance(position, end), side * 90 + i)
+            for i in left - blocked
+            for side, end in enumerate((segments[i].start_point, segments[i].end_point))
+            if side == 0 or segments[i].path_type is PathType.OPEN
+        ]
+        chosen = min(choices)[1]
+        segment = segments[chosen % 90]
+        if chosen >= 90:
+            segment = segment.reverse()
+        elif segment.path_type is PathType.CLOSED:
+            segment = rotate_closed_loop(segment, position)
+        expected.append(segment)
+        left.remove(chosen % 90)
+        position = segment.end_point
+    assert result == expected
+    assert metrics.optimized_travel_distance == travel_distance(expected, Vector2d(0, 0))
