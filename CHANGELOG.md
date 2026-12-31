@@ -2,6 +2,30 @@
 
 What changes for the user in each version of Ink/Burn. The latest version comes first.
 
+## 1.7
+
+Exports are much faster, and the G-code is the same as with version 1.6. Your drawings, settings and
+materials still work. See [Update](INSTALL.md#update) to keep the last two.
+
+### Faster
+
+Time of a complete export on the same computer:
+
+| Drawing | 1.6 | 1.7 |
+| --- | --- | --- |
+| 1000 contours, one cut | 4.6 s | 1.8 s |
+| 10 000 contours, one cut | 49 s | 14 s |
+| 1000 contours, one cut with kerf compensation | 30 s | 6.5 s |
+| 1000 contours, three cuts with kerf compensation | 96 s | 17 s |
+| 5000 contours, one cut with kerf compensation | 3 min 04 s | 30 s |
+| 1000 contours, fine fill | 11 s | 7.4 s |
+| Photo of 2000 x 2000 dots | 69 s | 32 s |
+
+- Version 1.6 was slower than 1.5 with the kerf compensation of drawings that have thousands of
+  contours. This is fixed.
+- Large images need much less memory: about 240 MB instead of 1.5 GB for 2000 x 2000 dots. Those of
+  4000 x 4000 dots, which could fill the memory of the computer, can now be engraved.
+
 ## 1.6
 
 Your drawings, settings and materials still work. See [Update](INSTALL.md#update) to keep the last

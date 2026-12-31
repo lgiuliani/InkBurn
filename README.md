@@ -335,7 +335,7 @@ Jobs are JSON texts in attributes of the layers, and the settings of the drawing
 `<svg>`:
 
 ```xml
-<svg data-inkburn-version="1.6" data-inkburn-origin="page_corner" data-inkburn-cut-last="false">
+<svg data-inkburn-version="1.7" data-inkburn-origin="page_corner" data-inkburn-cut-last="false">
   <g inkscape:groupmode="layer" inkscape:label="My layer" data-material="MDF 3 mm"
      data-job-0='{"type": "cut", "active": true, "speed": 800, ...}'
      data-job-1='{"type": "fill", "active": true, ...}'>
@@ -398,8 +398,8 @@ number is saved in the drawings.
 GitHub runs the tests on each change. A tag also builds `InkBurn.zip` and publishes it in a release:
 
 ```bash
-git tag v1.6
-git push origin v1.6
+git tag v1.7
+git push origin v1.7
 ```
 
 The files left out of the zip are listed in `.gitattributes`.
@@ -427,4 +427,4 @@ license.
 
 ---
 
-**Version**: 1.6 ([changes](CHANGELOG.md))
+**Version**: 1.7 ([changes](CHANGELOG.md))
