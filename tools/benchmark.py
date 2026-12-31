@@ -8,6 +8,7 @@ own process. Run it with the Python that has ``inkex``:
     python tools/benchmark.py contours-1000 raster-1000-photo
     python tools/benchmark.py --profile fill         # with the Python profiler
     python tools/benchmark.py --json results.json
+    python tools/benchmark.py --repeat 3 nesting-10000 order-10000   # one step alone
 
 The digest of the G-code tells whether a change of the code changed its result.
 """
@@ -40,15 +41,17 @@ sys.path.insert(0, str(ROOT))
 
 import inkex
 import numpy as np
+from inkex.transforms import Vector2d
 from PIL import Image
 
 import export_layers
 import export_prepare
 from gcode import generator
 from geometry import extractor
+from geometry.nesting import find_containers
 from geometry.optimizer import PathOptimizer
 from models.machine import MachineSettings
-from models.path import PathSegment
+from models.path import PathSegment, PathType
 from raster.processor import RasterProcessor
 
 logger = logging.getLogger(__name__)
@@ -205,6 +208,187 @@ class Scenario:
     about: str
     draw: Callable[[Path], str]
     kerf: float = 0.0
+
+
+# ------------------------------------------------------------------
+# Single steps, on contours made without any drawing
+# ------------------------------------------------------------------
+
+Containers = list[list[int]]
+Lines = list[PathSegment]
+
+
+def _ring(x: float, y: float, radius: float, count: int, wave: float = 0.0) -> PathSegment:
+    """Make a closed contour.
+
+    Args:
+        x: Center along X.
+        y: Center along Y.
+        radius: Mean radius.
+        count: Number of vertices.
+        wave: Height of its twelve waves, as a part of the radius.
+
+    Returns:
+        Contour that ends on its first point.
+    """
+    turns = np.arange(count) * 2.0 * math.pi / count
+    radii = radius * (1.0 + wave * np.sin(12.0 * turns))
+    xs, ys = x + radii * np.cos(turns), y + radii * np.sin(turns)
+    points = [Vector2d(*pair) for pair in zip(xs.tolist(), ys.tolist())]
+    return PathSegment([*points, points[0]], "c", "path", PathType.CLOSED)
+
+
+def _parts(count: int) -> Lines:
+    """Make parts with a hole, side by side."""
+    dice = random.Random(_SEED)
+    columns = math.ceil(math.sqrt(count // 2))
+    found = []
+    for i in range(count // 2):
+        x, y = (i % columns + 0.5) * _CELL, (i // columns + 0.5) * _CELL
+        for size in (4.5, 2.0):
+            found.append(_ring(x, y, size * dice.uniform(0.8, 1.0), 24))
+    return found
+
+
+def _plate(count: int) -> Lines:
+    """Make a large plate with a wavy edge, full of small holes."""
+    dice = random.Random(_SEED)
+    holes = [
+        _ring(dice.uniform(-250, 250), dice.uniform(-250, 250), 1.0, 24)
+        for _ in range(count - 1)
+    ]
+    return [_ring(0.0, 0.0, 400.0, 5000, 0.02), *holes]
+
+
+def _nested(count: int) -> Lines:
+    """Make contours that all surround the next ones."""
+    return [_ring(0.0, 0.0, 200.0 * (count - i) / count, 60) for i in range(count)]
+
+
+def _crossed(count: int) -> Lines:
+    """Make contours that cross many others."""
+    dice = random.Random(_SEED)
+    side = 12.0 * math.sqrt(count)
+    return [
+        _ring(
+            dice.uniform(0, side), dice.uniform(0, side), dice.uniform(3, 40), 90, 0.3
+        )
+        for _ in range(count)
+    ]
+
+
+def _strokes(count: int) -> Lines:
+    """Make short open lines in every direction."""
+    dice = random.Random(_SEED)
+    side = 3.0 * math.sqrt(count)
+    found = []
+    for _ in range(count):
+        x, y = dice.uniform(0, side), dice.uniform(0, side)
+        end = Vector2d(x + dice.uniform(-4, 4), y + dice.uniform(-4, 4))
+        found.append(PathSegment([Vector2d(x, y), end], "l", "path"))
+    return found
+
+
+def _nest(lines: Lines, containers: Containers) -> object:
+    """Find the contours around each one."""
+    return find_containers(lines)
+
+
+def _order(lines: Lines, containers: Containers) -> object:
+    """Choose the order of the lines, and give all their points."""
+    ordered, metrics = PathOptimizer().optimize(lines, containers=containers)
+    points = [[(p.x, p.y) for p in line.points] for line in ordered]
+    return [points, metrics.optimized_travel_distance, metrics.paths_reversed]
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """One step of the export, measured alone.
+
+    Attributes:
+        about: What it shows.
+        draw: Builds the lines.
+        run: Step to time, given the lines and the contours around each one.
+        is_nested: Whether the step needs these contours.
+    """
+
+    about: str
+    draw: Callable[[], Lines]
+    run: Callable[[Lines, Containers], object]
+    is_nested: bool = False
+
+
+def _steps() -> dict[str, Step]:
+    """List the steps by name."""
+    found: dict[str, Step] = {}
+    for count in (1000, 10000, 50000):
+        found[f"nesting-{count}"] = Step(
+            f"Nesting of {count} contours, parts with a hole",
+            lambda count=count: _parts(count),
+            _nest,
+        )
+    found["nesting-plate"] = Step(
+        "Nesting of 5000 holes in a plate of 5000 vertices", lambda: _plate(5000), _nest
+    )
+    found["nesting-deep"] = Step(
+        "Nesting of 300 contours, one inside the other", lambda: _nested(300), _nest
+    )
+    found["nesting-dense"] = Step(
+        "Nesting of 20 contours of 20000 vertices, one inside the other",
+        lambda: [_ring(0.0, 0.0, 10.0 * (20 - i), 20000, 0.02) for i in range(20)],
+        _nest,
+    )
+    found["nesting-crossed"] = Step(
+        "Nesting of 1000 contours that cross each other", lambda: _crossed(1000), _nest
+    )
+    for count in (1000, 10000, 50000):
+        found[f"order-{count}"] = Step(
+            f"Order of {count} contours, parts with a hole",
+            lambda count=count: _parts(count),
+            _order,
+            True,
+        )
+        found[f"order-lines-{count}"] = Step(
+            f"Order of {count} open lines", lambda count=count: _strokes(count), _order
+        )
+    return found
+
+
+def _measure_step(name: str, profile: bool) -> Result:
+    """Run one step in this process.
+
+    Args:
+        name: Step.
+        profile: Log the slowest functions, which makes the step slower.
+
+    Returns:
+        Measures. The digest is that of the result of the step.
+    """
+    step = _steps()[name]
+    result = Result(name)
+    lines = step.draw()
+    result.segments = len(lines)
+    result.points = sum(len(line.points) for line in lines)
+    containers = find_containers(lines) if step.is_nested else [[] for _ in lines]
+    profiler = cProfile.Profile()
+    start = time.perf_counter()
+    if profile:
+        output = profiler.runcall(step.run, lines, containers)
+    else:
+        output = step.run(lines, containers)
+    result.seconds = time.perf_counter() - start
+    result.digest = hashlib.sha256(repr(output).encode()).hexdigest()[:16]
+    _read_memory(result)
+    if profile:
+        _log_profile(profiler)
+    return result
+
+
+def _log_profile(profiler: cProfile.Profile) -> None:
+    """Show the slowest functions."""
+    table = io.StringIO()
+    pstats.Stats(profiler, stream=table).sort_stats("tottime").print_stats(25)
+    logger.info("%s", table.getvalue())
 
 
 def _cut(**params: Any) -> dict[str, Any]:
@@ -446,6 +630,8 @@ def measure(name: str, profile: bool = False) -> Result:
     Returns:
         Measures. The functions of the extension stay timed afterwards.
     """
+    if name in _steps():
+        return _measure_step(name, profile)
     scenario = _scenarios()[name]
     result = Result(name)
     timer = Timer()
@@ -476,9 +662,7 @@ def measure(name: str, profile: bool = False) -> Result:
     result.steps = {label: timer.seconds[label] for label in order}
     result.calls = dict(timer.calls)
     if profile:
-        table = io.StringIO()
-        pstats.Stats(profiler, stream=table).sort_stats("tottime").print_stats(25)
-        logger.info("%s", table.getvalue())
+        _log_profile(profiler)
     return result
 
 
@@ -528,6 +712,11 @@ def _median(results: list[Result]) -> Result:
 # ------------------------------------------------------------------
 
 
+def _duration(seconds: float) -> str:
+    """Write a duration, with more decimals for a short step."""
+    return f"{seconds:.1f}" if seconds >= 10 else f"{seconds:.2f}"
+
+
 def _report(results: list[Result]) -> str:
     """Write the measures as Markdown tables."""
     lines = [
@@ -537,7 +726,7 @@ def _report(results: list[Result]) -> str:
     ]
     for r in results:
         lines.append(
-            f"| {r.name} | {r.error or f'{r.seconds:.1f}'} | {r.memory:.0f} "
+            f"| {r.name} | {r.error or _duration(r.seconds)} | {r.memory:.0f} "
             f"| {r.child_memory:.0f} | {r.segments} | {r.points} | {r.moves} "
             f"| {r.digest} |"
         )
@@ -571,7 +760,7 @@ def _environment() -> dict[str, Any]:
 def main() -> None:
     """Read the command line and measure."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    scenarios = _scenarios()
+    scenarios = {**_scenarios(), **_steps()}
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("names", nargs="*", metavar="scenario")
     parser.add_argument("--list", action="store_true", help="show the scenarios")
@@ -602,7 +791,7 @@ def main() -> None:
             for _ in range(max(1, options.repeat))
         ]
         results.append(_median(runs))
-        logger.info("%s: %s", name, results[-1].error or f"{results[-1].seconds:.1f} s")
+        logger.info("%s: %s", name, results[-1].error or f"{_duration(results[-1].seconds)} s")
     if options.json:
         data = {"environment": _environment(), "results": [asdict(r) for r in results]}
         options.json.write_text(json.dumps(data, indent=2), encoding="utf-8")
