@@ -84,7 +84,10 @@ def adjust_scan_line(
         return segment
 
     direction = (segment.end_point - segment.start_point) * (1.0 / length)
-    points: List[Vector2d] = [p - direction * (offset / 2.0) for p in segment.points]
+    points: List[Vector2d] = list(segment.points)
+    if offset:
+        shift = direction * (offset / 2.0)
+        points = [point - shift for point in points]
     line_power = power if segment.power is None else segment.power
     powers = list(segment.powers or [line_power] * len(points))
     if overscan > 0:

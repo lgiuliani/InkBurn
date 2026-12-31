@@ -181,8 +181,15 @@ class Bounds:
             x: X coordinate.
             y: Y coordinate.
         """
-        self.x_min, self.x_max = min(self.x_min, x), max(self.x_max, x)
-        self.y_min, self.y_max = min(self.y_min, y), max(self.y_max, y)
+        # Called for every move: comparisons are faster than min() and max().
+        if x < self.x_min:
+            self.x_min = x
+        if x > self.x_max:
+            self.x_max = x
+        if y < self.y_min:
+            self.y_min = y
+        if y > self.y_max:
+            self.y_max = y
 
     @property
     def is_empty(self) -> bool:

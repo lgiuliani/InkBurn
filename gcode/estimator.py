@@ -1,6 +1,7 @@
 """Job duration estimate based on the GRBL 1.1 motion planner."""
 
 import math
+from itertools import accumulate, repeat
 from typing import List, Tuple
 
 JUNCTION_DEVIATION = 0.01
@@ -32,7 +33,7 @@ class TimeEstimator:
         """
         self.acceleration = acceleration
         self._seconds = 0.0
-        self._entry = 0.0
+        self._entry_square = 0.0
         self._moves: List[Move] = []
 
     def add(self, dx: float, dy: float, speed: float) -> None:
@@ -57,7 +58,7 @@ class TimeEstimator:
     def stop(self) -> None:
         """Bring the head to a halt, as GRBL does for M3, M4, M5, M7 to M9."""
         self._plan(len(self._moves))
-        self._entry = 0.0
+        self._entry_square = 0.0
 
     @property
     def seconds(self) -> float:
@@ -74,47 +75,48 @@ class TimeEstimator:
         moves, accel = self._moves, self.acceleration
         if not moves:
             return
-        entries = [self._entry, *map(self._corner_speed, moves, moves[1:]), 0.0]
-        travelled = [0.0]
-        for move in moves:
-            travelled.append(travelled[-1] + move[2])
+        # Squared speeds: a move of length d changes them by 2 a d at most.
+        squares = [self._entry_square, *map(self._corner_square, moves, moves[1:]), 0.0]
+        gains = [2.0 * accel * move[2] for move in moves]
+        travelled = [0.0, *accumulate(gains)]
+        ahead = [*travelled[LOOK_AHEAD:], *repeat(travelled[-1], LOOK_AHEAD)]
+        after = 0.0
         for i in range(len(moves) - 1, 0, -1):
-            reach = travelled[min(i + LOOK_AHEAD, len(moves))] - travelled[i]
-            entries[i] = min(
-                entries[i],
-                math.sqrt(2.0 * accel * reach),
-                math.sqrt(entries[i + 1] ** 2 + 2.0 * accel * moves[i][2]),
-            )
+            after = min(squares[i], ahead[i] - travelled[i], after + gains[i])
+            squares[i] = after
+        start_sq = self._entry_square
+        start = math.sqrt(start_sq)
         for i in range(count):
             _ux, _uy, length, rate = moves[i]
-            start = entries[i]
-            end = min(entries[i + 1], math.sqrt(start**2 + 2.0 * accel * length))
-            entries[i + 1] = end
-            peak_sq = min(rate**2, accel * length + (start**2 + end**2) / 2.0)
+            end_sq = min(squares[i + 1], start_sq + gains[i])
+            end = math.sqrt(end_sq)
+            peak_sq = min(rate * rate, (gains[i] + start_sq + end_sq) / 2.0)
             peak = max(math.sqrt(peak_sq), start, end)
-            ramps = (2.0 * peak**2 - start**2 - end**2) / (2.0 * accel)
+            ramps = (2.0 * peak * peak - start_sq - end_sq) / (2.0 * accel)
             self._seconds += (2.0 * peak - start - end) / accel
-            self._seconds += max(0.0, length - ramps) / peak
-        self._entry = entries[count]
+            if length > ramps:
+                self._seconds += (length - ramps) / peak
+            start, start_sq = end, end_sq
+        self._entry_square = start_sq
         self._moves = moves[count:]
 
-    def _corner_speed(self, before: Move, after: Move) -> float:
-        """Highest speed allowed between two moves.
+    def _corner_square(self, before: Move, after: Move) -> float:
+        """Square of the highest speed allowed between two moves.
 
         Args:
             before: Move ending at the corner.
             after: Move starting at the corner.
 
         Returns:
-            Speed in mm/s.
+            Square of a speed in mm/s.
         """
         slowest = min(before[3], after[3])
         cos_turn = before[0] * after[0] + before[1] * after[1]
         half = math.sqrt(max(0.0, 0.5 * (1.0 + cos_turn)))
         if half > 0.999999:
-            return slowest
+            return slowest * slowest
         limit = self.acceleration * JUNCTION_DEVIATION * half / (1.0 - half)
-        return min(slowest, math.sqrt(limit))
+        return min(slowest * slowest, limit)
 
 
 def format_duration(seconds: float) -> str:

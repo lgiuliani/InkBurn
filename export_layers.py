@@ -685,7 +685,7 @@ class ExportGCode(inkex.OutputExtension):
     ) -> List[PathSegment]:
         """Build the ordered lines of a cut or contour job."""
         job = layer.active_jobs()[job_index]
-        segments = self._offset_cuts.get((layer.layer_id, job_index))
+        segments = self._offset_cuts.pop((layer.layer_id, job_index), None)
         if segments is None:
             segments = [
                 segment
@@ -805,7 +805,7 @@ class ExportGCode(inkex.OutputExtension):
             dpi=int(job.params.get("dpi", 300)),
             direction=str(job.params.get("direction", "horizontal")),
         )
-        bitmap = self._bitmaps.get((layer.layer_id, job_index))
+        bitmap = self._bitmaps.pop((layer.layer_id, job_index), None)
         if bitmap is not None:
             svg = elem.root
             return processor.process_page(

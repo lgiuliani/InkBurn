@@ -86,6 +86,28 @@ def format_number(value: float, precision: int = COORD_PRECISION) -> str:
     return "0" if text == "-0" else text
 
 
+_PLAIN_LIMIT = 1e9
+"""Coordinates below this size, once rounded, are written as Python shows them."""
+
+
+def _format_coordinate(value: float) -> str:
+    """Write a coordinate already rounded, faster than :func:`format_number`.
+
+    Args:
+        value: Coordinate rounded to the output precision.
+
+    Returns:
+        The same text as :func:`format_number`.
+
+    Raises:
+        ValueError: If the value is not finite.
+    """
+    if not -_PLAIN_LIMIT < value < _PLAIN_LIMIT:
+        return format_number(value)
+    text = repr(value)
+    return text[:-2] if text.endswith(".0") else text
+
+
 _JOB_MODES = ("G17", "G21", "G90", "G94", "G54")
 """XY plane for the arcs, mm, absolute, mm/min, first work coordinate system.
 
@@ -317,9 +339,9 @@ class GCodeGenerator:
         """List the coordinates that differ from the current position."""
         words: List[str] = []
         if target[0] != self._state.x:
-            words.append(f"X{format_number(target[0])}")
+            words.append("X" + _format_coordinate(target[0]))
         if target[1] != self._state.y:
-            words.append(f"Y{format_number(target[1])}")
+            words.append("Y" + _format_coordinate(target[1]))
         return words
 
     def _burn_words(self, speed: Optional[int], power: Optional[int]) -> List[str]:
@@ -341,13 +363,14 @@ class GCodeGenerator:
             is_cutting: ``True`` for a burning move.
         """
         x, y = target
-        last_x, last_y = self._state.x or 0.0, self._state.y or 0.0
-        self._state.x, self._state.y = x, y
+        state = self._state
+        last_x, last_y = state.x or 0.0, state.y or 0.0
+        state.x, state.y = x, y
         self.bounds.add(x, y)
-        if is_cutting and self._state.power:
+        if is_cutting and state.power:
             self.burn_bounds.add(last_x, last_y)
             self.burn_bounds.add(x, y)
-        rate = self._state.speed if is_cutting else self.settings.travel_speed
+        rate = state.speed if is_cutting else self.settings.travel_speed
         self._timer.add(x - last_x, y - last_y, rate or self.settings.max_speed)
 
     def enable_laser(self, mode: str) -> None:
@@ -418,7 +441,9 @@ class GCodeGenerator:
             One S value per point (index 0 is the start point).
         """
         if segment.powers and len(segment.powers) == len(segment.points):
-            return [self.settings.clamp_power(p) for p in segment.powers]
+            # A line has few different powers, and up to thousands of points.
+            clamped = {p: self.settings.clamp_power(p) for p in set(segment.powers)}
+            return [clamped[p] for p in segment.powers]
         power = job.power_max if segment.power is None else segment.power
         return [self.settings.clamp_power(power)] * len(segment.points)
 
@@ -447,8 +472,10 @@ class GCodeGenerator:
             return
         last = len(points) - 1
         for idx in range(1, last + 1):
-            rapid = 1 < idx < last and self._crosses_blank(
-                points[idx - 1], points[idx], powers[idx]
+            rapid = (
+                powers[idx] == 0
+                and 1 < idx < last
+                and self._crosses_blank(points[idx - 1], points[idx])
             )
             self.move_to(
                 points[idx], is_cutting=not rapid, speed=speed, power=int(powers[idx])
@@ -476,8 +503,8 @@ class GCodeGenerator:
                 )
                 idx = arc.end
 
-    def _crosses_blank(self, start: Vector2d, end: Vector2d, power: float) -> bool:
-        """Check whether a move inside a line is a blank worth a G0.
+    def _crosses_blank(self, start: Vector2d, end: Vector2d) -> bool:
+        """Check whether a move without power inside a line is worth a G0.
 
         GRBL turns the beam off during G0 only in laser mode (``$32=1``),
         and does not stop between aligned G1 and G0 moves.
@@ -485,15 +512,13 @@ class GCodeGenerator:
         Args:
             start: Start of the move.
             end: End of the move.
-            power: S value of the move.
 
         Returns:
-            True when the move burns nothing and is longer than the threshold.
+            True when the move is longer than the threshold.
         """
         threshold = self.settings.rapid_gap
         return (
-            power == 0
-            and self.settings.laser_mode
+            self.settings.laser_mode
             and 0 < threshold < distance(start, end)
         )
 
