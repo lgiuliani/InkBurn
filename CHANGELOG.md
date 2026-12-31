@@ -21,8 +21,8 @@ Time of a complete export on the same computer:
 | 1000 contours, fine fill | 11 s | 7.4 s |
 | Photo of 2000 x 2000 dots | 69 s | 32 s |
 
-- Version 1.6 was slower than 1.5 with the kerf compensation of drawings that have thousands of
-  contours. This is fixed.
+- Version 1.6 was two to three times slower than 1.5 with the kerf compensation, for the same kerf.
+  Version 1.7 is faster than both.
 - Large images need much less memory: about 240 MB instead of 1.5 GB for 2000 x 2000 dots. Those of
   4000 x 4000 dots, which could fill the memory of the computer, can now be engraved.
 
