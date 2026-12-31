@@ -27,7 +27,7 @@ from gcode.estimator import TimeEstimator
 from geometry.simplify import simplify_polyline
 from models.job import Job, JobType
 from models.machine import AirCommand, MachineSettings
-from models.path import Bounds, GCodeState, PathSegment, distance
+from models.path import Bounds, GCodeState, Lines, PathSegment, distance
 
 
 _LETTERS = str.maketrans(
@@ -499,7 +499,7 @@ class GCodeGenerator:
 
     def add_job(
         self,
-        segments: List[PathSegment],
+        segments: Lines,
         job: Job,
         job_index: int,
     ) -> None:

@@ -125,3 +125,25 @@ takes 2.0 s instead of 15.9 s and gives exactly the same points. For `contours-1
 
 NumPy suits images and long contours. It would not help short contours: creating small arrays costs
 more than the calculation.
+
+## After the changes
+
+### Images (recommendations 2 and 3)
+
+The S value of a dot only depends on its gray level and on its visibility: a table replaces the
+calculation of each dot. The lines are computed while the G-code is written, instead of being kept.
+
+| Scenario | Before (s) | After (s) | Before (MB) | After (MB) | G-code |
+| --- | --- | --- | --- | --- | --- |
+| raster-1000-dither | 13.6 | 9.5 | 350 | 106 | same |
+| raster-1000-photo | 16.7 | 11.8 | 415 | 107 | same |
+| fill | 11.4 | 11.4 | 155 | 140 | same |
+| raster-2000-dither | 53.4 | 36.8 | 1193 | 243 | same |
+| raster-2000-photo | 67.0 | 46.0 | 1471 | 243 | same |
+| raster-4000-dither | 218.1 | 146.2 | 4583 | 793 | same |
+| raster-4000-photo | failed | 180.9 | more than 3000 | 793 | no reference |
+
+- The memory includes the creation of the test image by the benchmark, so an export needs less.
+- `tests/test_raster_reference.py` compares every coordinate and S value with a calculation dot by dot.
+- Nearly all the remaining time is in the overscan, the moves and the estimate of the duration
+  (recommendation 6).

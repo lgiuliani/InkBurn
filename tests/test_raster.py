@@ -165,9 +165,9 @@ def _page_lines(
     job = Job.create_default(JobType.RASTER)
     job.power_min, job.power_max = power_min, 900.0
     job.params["dither"] = dither
-    return RasterProcessor(dpi=dpi).process_image_element(
+    return list(RasterProcessor(dpi=dpi).process_image_element(
         element, inkex.Transform(scale=0.1), job
-    )
+    ))
 
 
 class TestClearBackground:
@@ -222,7 +222,7 @@ class TestClearBackground:
         image = self._framed((255, 255, 255, 255))
         image.paste((0, 0, 0, 255), (0, 0, 5, 60))
         job = Job(type=JobType.RASTER, power_min=100.0, power_max=900.0)
-        lines = RasterProcessor().process_page(image, 60, 60, job)
+        lines = list(RasterProcessor().process_page(image, 60, 60, job))
         assert {tuple(line.powers[1:]) for line in lines} == {
             (900.0,), (900.0, 0.0, 100.0), (100.0, 0.0, 900.0)
         }
@@ -268,9 +268,9 @@ class TestRasterRendering:
         job = Job.create_default(JobType.RASTER)
         job.params.update({"dither": "floyd", "invert": True})
         job.power_min, job.power_max = 100.0, 900.0
-        lines = RasterProcessor(dpi=254).process_image_element(
+        lines = list(RasterProcessor(dpi=254).process_image_element(
             element, inkex.Transform(scale=0.1), job
-        )
+        ))
         assert {p for line in lines for p in line.powers[1:]} == {100, 900}
 
     def test_saved_jobs_keep_their_rendering(self) -> None:

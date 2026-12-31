@@ -22,11 +22,13 @@ from dataclasses import dataclass
 from collections.abc import Callable, Iterator
 from typing import List, Optional, Tuple
 
+import numpy as np
 from inkex import Image as SvgImage
 from inkex.transforms import Transform, Vector2d
+from numpy.typing import NDArray
 
 from models.job import Job
-from models.path import PathSegment, PathType
+from models.path import Lines, LineStream, PathSegment, PathType
 from raster.source import fit_in_box, open_bitmap
 from svg_style import effective_opacity
 
@@ -38,7 +40,11 @@ except ImportError:  # pragma: no cover
     Image = None  # type: ignore[assignment, misc]
     logger.warning("Pillow (PIL) not available — raster jobs will be skipped")
 
-PowerLookup = Callable[[int, int], int]
+Coordinate = float | NDArray[np.float64]
+"""One position, or those of several points."""
+
+LineReader = Callable[[int], NDArray[np.int64]]
+"""Gives the S value of each dot of a line."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +69,9 @@ class _ImageGeometry:
     rows: int
     source: Optional[Tuple[float, float, float, float]] = None
 
-    def point(self, col_edge: float, row_center: float) -> Tuple[float, float]:
+    def point(
+        self, col_edge: Coordinate, row_center: Coordinate
+    ) -> Tuple[Coordinate, Coordinate]:
         """Return the user-space point at a fractional dot position.
 
         Args:
@@ -105,7 +113,7 @@ class RasterProcessor:
         element: SvgImage,
         machine_transform: Transform,
         job: Job,
-    ) -> List[PathSegment]:
+    ) -> Lines:
         """Convert an ``<image>`` element to scan-line segments.
 
         Args:
@@ -114,7 +122,7 @@ class RasterProcessor:
             job: Job supplying ``power_min`` / ``power_max``.
 
         Returns:
-            One open ``PathSegment`` per non-blank scan line run.
+            One open ``PathSegment`` per scan line that is not blank.
 
         Raises:
             UnreadableImageError: If the bitmap cannot be read.
@@ -137,7 +145,7 @@ class RasterProcessor:
 
     def process_page(
         self, img: "Image.Image", page_width: float, page_height: float, job: Job
-    ) -> List[PathSegment]:
+    ) -> Lines:
         """Convert a bitmap covering the whole page to scan-line segments.
 
         Args:
@@ -147,7 +155,7 @@ class RasterProcessor:
             job: Job supplying the power range and the rendering options.
 
         Returns:
-            One open ``PathSegment`` per non-blank scan line run.
+            One open ``PathSegment`` per scan line that is not blank.
         """
         box = img.getchannel("A").getbbox()
         if box is None:
@@ -176,7 +184,7 @@ class RasterProcessor:
         transform: Transform,
         job: Job,
         opacity: float = 1.0,
-    ) -> List[PathSegment]:
+    ) -> Lines:
         """Turn a placed bitmap into scan lines.
 
         Args:
@@ -187,7 +195,7 @@ class RasterProcessor:
             opacity: Opacity of the image over the white background.
 
         Returns:
-            One open ``PathSegment`` per non-blank scan line run.
+            One open ``PathSegment`` per scan line that is not blank.
         """
         gray = _to_grayscale(img, bool(job.params.get("invert", False))).resize(
             (geometry.cols, geometry.rows),
@@ -201,18 +209,40 @@ class RasterProcessor:
             float(job.params.get("gamma", 1.0)),
             str(job.params.get("dither", "none")),
         )
-        pixels = gray.load()
+        dots = np.asarray(gray)
         visible = _visible_dots(img, geometry)
-        shown = visible.load() if visible else None
+        shown = None if visible is None else np.asarray(visible) != 0
+        # Resampling and dithering can darken a clear dot: it starts from zero.
+        powers = np.stack(
+            [self._power_table(0.0, job), self._power_table(job.power_min, job)]
+        )
 
-        def power_at(col: int, row: int) -> int:
-            """Power of a dot. Resampling and dithering can darken a clear one."""
-            lowest = job.power_min if shown is None or shown[col, row] else 0.0
-            return self._pixel_to_power(
-                pixels[col, row], lowest, job.power_max - lowest
-            )
+        def read_line(line: int) -> NDArray[np.int64]:
+            """S value of each dot of a line."""
+            place = line if self.direction == "horizontal" else (slice(None), line)
+            if shown is None:
+                return powers[1, dots[place]]
+            return powers[shown[place].astype(np.intp), dots[place]]
 
-        return list(self._scan_lines(geometry, transform, power_at))
+        return LineStream(lambda: self._scan_lines(geometry, transform, read_line))
+
+    def _power_table(self, lowest: float, job: Job) -> NDArray[np.int64]:
+        """List the S value of each gray level.
+
+        Args:
+            lowest: S value of white.
+            job: Job supplying the highest power.
+
+        Returns:
+            256 values, from black to white.
+        """
+        return np.array(
+            [
+                self._pixel_to_power(gray, lowest, job.power_max - lowest)
+                for gray in range(256)
+            ],
+            dtype=np.int64,
+        )
 
     def _geometry(
         self,
@@ -282,7 +312,7 @@ class RasterProcessor:
         self,
         geometry: _ImageGeometry,
         transform: Transform,
-        power_at: PowerLookup,
+        read_line: LineReader,
     ) -> Iterator[PathSegment]:
         """Generate boustrophedon scan-line segments.
 
@@ -293,46 +323,51 @@ class RasterProcessor:
         Args:
             geometry: Image placement and dot grid.
             transform: Element user units → machine millimetres.
-            power_at: Callable returning the S value of dot ``(col, row)``.
+            read_line: Gives the S value of each dot of a row or a column.
 
         Yields:
             Segments with ``powers`` set (one S value per vertex).
         """
         horizontal = self.direction == "horizontal"
         outer_count = geometry.rows if horizontal else geometry.cols
-        inner_count = geometry.cols if horizontal else geometry.rows
 
         for outer in range(outer_count):
-            line_powers = [
-                power_at(inner, outer) if horizontal else power_at(outer, inner)
-                for inner in range(inner_count)
-            ]
-            runs = _power_runs(line_powers)
-            if not runs:
+            edges, powers = _power_runs(read_line(outer))
+            if not powers.size:
                 continue
             if outer % 2:
-                runs = [(end, start, power) for start, end, power in reversed(runs)]
-
-            edges = [runs[0][0], *(end for _start, end, _power in runs)]
-            points = [
-                Vector2d(
-                    transform.apply_to_point(
-                        geometry.point(edge, outer + 0.5)
-                        if horizontal
-                        else geometry.point(outer + 0.5, edge)
-                    )
-                )
-                for edge in edges
-            ]
-            powers = [0.0, *(float(power) for _start, _end, power in runs)]
-
+                edges, powers = edges[::-1], powers[::-1]
+            if horizontal:
+                x, y = geometry.point(edges, outer + 0.5)
+            else:
+                x, y = geometry.point(outer + 0.5, edges)
             yield PathSegment(
-                points=points,
+                points=_place(x, y, transform),
                 element_id="raster",
                 element_type="raster",
                 path_type=PathType.OPEN,
-                powers=powers,
+                powers=[0.0, *powers.astype(np.float64).tolist()],
             )
+
+
+def _place(x: Coordinate, y: Coordinate, transform: Transform) -> List[Vector2d]:
+    """Transform the points of a scan line.
+
+    The operations and their order are those of ``Transform.apply_to_point``,
+    so that every coordinate is rounded in the same way.
+
+    Args:
+        x: Position of the points along X, or of all of them.
+        y: Position of the points along Y, or of all of them.
+        transform: Units of the points to machine millimetres.
+
+    Returns:
+        Points in machine millimetres.
+    """
+    turn, mirror, shift = transform.arg1, transform.arg2, transform.arg3
+    xs = (turn.real * x - turn.imag * y) + (mirror.real * x - mirror.imag * -y)
+    ys = (turn.real * y + turn.imag * x) + (mirror.real * -y + mirror.imag * x)
+    return list(map(Vector2d, (xs + shift.real).tolist(), (ys + shift.imag).tolist()))
 
 
 def _to_grayscale(img: "Image.Image", invert: bool = False) -> "Image.Image":
@@ -414,7 +449,9 @@ def _length_or(element: SvgImage, name: str, default: float) -> float:
     return default if value is None else element.to_dimensionless(value)
 
 
-def _power_runs(line_powers: List[int]) -> List[Tuple[int, int, int]]:
+def _power_runs(
+    line_powers: NDArray[np.int64],
+) -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
     """Group a scan line into runs of identical power.
 
     Leading and trailing zero-power runs are dropped since they would only
@@ -424,17 +461,14 @@ def _power_runs(line_powers: List[int]) -> List[Tuple[int, int, int]]:
         line_powers: S value of each dot along the scan line.
 
     Returns:
-        ``(start_edge, end_edge, power)`` tuples in dot units, in scan order.
-        Empty when the whole line is blank.
+        Edges of the runs in dot units, then the power of each run, both in
+        scan order. Empty when the whole line is blank.
     """
-    runs: List[Tuple[int, int, int]] = []
-    start = 0
-    for idx in range(1, len(line_powers) + 1):
-        if idx == len(line_powers) or line_powers[idx] != line_powers[start]:
-            runs.append((start, idx, line_powers[start]))
-            start = idx
-    while runs and runs[0][2] <= 0:
-        runs.pop(0)
-    while runs and runs[-1][2] <= 0:
-        runs.pop()
-    return runs
+    changes = np.flatnonzero(line_powers[1:] != line_powers[:-1]) + 1
+    edges = np.concatenate(([0], changes, [len(line_powers)]))
+    powers = line_powers[edges[:-1]]
+    burnt = np.flatnonzero(powers > 0)
+    if not burnt.size:
+        return np.empty(0), powers[:0]
+    first, last = burnt[0], burnt[-1] + 1
+    return edges[first : last + 1].astype(np.float64), powers[first:last]

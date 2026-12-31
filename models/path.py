@@ -5,6 +5,7 @@ path extractor, optimizer, and code generator.
 """
 
 import math
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import List, Optional
@@ -95,6 +96,33 @@ class PathSegment:
         if len(self.points) < 3:
             return False
         return distance(self.start_point, self.end_point) < CLOSED_PATH_TOLERANCE
+
+
+class LineStream:
+    """Lines computed again each time they are read, instead of being kept.
+
+    A large image has millions of points, which would fill the memory.
+    """
+
+    def __init__(self, read: Callable[[], Iterator[PathSegment]]) -> None:
+        """Initialize the stream.
+
+        Args:
+            read: Starts a new reading of the lines, always the same ones.
+        """
+        self._read = read
+
+    def __iter__(self) -> Iterator[PathSegment]:
+        """Start a new reading."""
+        return self._read()
+
+    def __bool__(self) -> bool:
+        """Tell whether there is a line."""
+        return next(self._read(), None) is not None
+
+
+Lines = List[PathSegment] | LineStream
+"""Lines of a job, kept or not."""
 
 
 @dataclass(slots=True)

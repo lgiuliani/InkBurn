@@ -45,7 +45,7 @@ from PIL import Image
 import export_layers
 import export_prepare
 from gcode import generator
-from geometry import extractor, offset
+from geometry import extractor
 from geometry.optimizer import PathOptimizer
 from models.machine import MachineSettings
 from models.path import PathSegment
@@ -349,8 +349,9 @@ def _watch_export(timer: Timer) -> None:
     )
     timer.watch(export_layers, "read_fill", "Fill: power")
     timer.watch(export_layers, "apply_fill_power_to_hatch", "Fill: power")
-    timer.watch(processor, "process_image_element", "Raster: scan lines")
-    timer.watch(exporter, "_adjust_scan_lines", "Overscan")
+    timer.watch(processor, "process_image_element", "Raster: read and resample")
+    timer.watch_iterator(processor, "_scan_lines", "Raster: scan lines")
+    timer.watch(export_layers, "adjust_scan_line", "Overscan")
     timer.watch(generator, "simplify_polyline", "G-code: simplify")
     timer.watch(generator.GCodeGenerator, "add_job", "G-code: moves and arcs")
     timer.watch(generator.TimeEstimator, "_plan", "G-code: duration estimate")
@@ -390,16 +391,16 @@ class Result:
 
 
 def _count_output(result: Result) -> None:
-    """Count what each job gives to the G-code writer."""
-    original = generator.GCodeGenerator.add_job
+    """Count the lines given to the G-code writer."""
+    original = generator.GCodeGenerator.add_segment
 
-    def counted(self: object, segments: list[PathSegment], *args: Any) -> None:
-        """Stand in for ``add_job``."""
-        result.segments += len(segments)
-        result.points += sum(len(segment.points) for segment in segments)
-        original(self, segments, *args)
+    def counted(self: object, segment: PathSegment, *args: Any) -> None:
+        """Stand in for ``add_segment``."""
+        result.segments += 1
+        result.points += len(segment.points)
+        original(self, segment, *args)
 
-    generator.GCodeGenerator.add_job = counted
+    generator.GCodeGenerator.add_segment = counted
 
 
 def _read_output(result: Result, file: Path) -> None:

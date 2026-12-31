@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import inkex
+import numpy as np
 import pytest
 
 from geometry.extractor import PathExtractor
@@ -72,8 +73,10 @@ def test_extractor_cache_never_mixes_layers(svg: inkex.SvgDocumentElement) -> No
 
 def test_power_runs_trim_and_merge() -> None:
     """Runs of equal power merge; blank margins are dropped."""
-    assert _power_runs([0, 0, 5, 5, 0, 7, 0]) == [(2, 4, 5), (4, 5, 0), (5, 6, 7)]
-    assert _power_runs([0, 0, 0]) == []
+    edges, powers = _power_runs(np.array([0, 0, 5, 5, 0, 7, 0]))
+    assert (edges.tolist(), powers.tolist()) == ([2, 4, 5, 6], [5, 0, 7])
+    edges, powers = _power_runs(np.array([0, 0, 0]))
+    assert (edges.tolist(), powers.tolist()) == ([], [])
 
 
 def test_viewbox_aspect_ratio_is_centered() -> None:

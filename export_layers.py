@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
+from itertools import chain
 from pathlib import Path
 from sys import platform
 from typing import Dict, FrozenSet, List, Optional, TextIO, Tuple
@@ -57,7 +58,13 @@ from models.job import Job, JobType
 from models.layer import Layer
 from models.limits import job_warnings
 from models.machine import MachineSettings, Origin
-from models.path import OptimizationMetrics, PathSegment, distance
+from models.path import (
+    Lines,
+    LineStream,
+    OptimizationMetrics,
+    PathSegment,
+    distance,
+)
 from persistence.preferences import load_machine_settings
 from persistence.svg_io import load_document_settings, load_layers
 from raster.processor import RasterProcessor
@@ -461,9 +468,7 @@ class ExportGCode(inkex.OutputExtension):
                 self._generator.add_comment(f"Layer: {layer.label}")
                 self._generator.add_job(segments, job, idx)
 
-    def _adjust_scan_lines(
-        self, segments: List[PathSegment], job: Job
-    ) -> List[PathSegment]:
+    def _adjust_scan_lines(self, segments: Lines, job: Job) -> LineStream:
         """Apply overscan and line shift to the lines of a fill or raster job.
 
         Overscan needs GRBL laser mode: with ``$32=0`` the head stops at
@@ -483,10 +488,12 @@ class ExportGCode(inkex.OutputExtension):
             self._max_overscan = max(self._max_overscan, overscan)
             self._overscan_unavailable |= self._settings.acceleration <= 0
         offset = scan_offset(self._settings.scan_offsets, speed)
-        return [
-            adjust_scan_line(segment, job.power_max, overscan, offset)
-            for segment in segments
-        ]
+        return LineStream(
+            lambda: (
+                adjust_scan_line(segment, job.power_max, overscan, offset)
+                for segment in segments
+            )
+        )
 
     def _warn_motion_limits(self) -> None:
         """Warn about missing overscan and moves outside the work area."""
@@ -791,7 +798,7 @@ class ExportGCode(inkex.OutputExtension):
         layer: Layer,
         elem: inkex.Layer,
         job_index: int,
-    ) -> List[PathSegment]:
+    ) -> Lines:
         """Build the scan-line segments of a raster job."""
         job = layer.active_jobs()[job_index]
         processor = RasterProcessor(
@@ -819,15 +826,17 @@ class ExportGCode(inkex.OutputExtension):
             )
             return []
 
-        segments: List[PathSegment] = []
+        sources: List[Lines] = []
         for image in images:
             try:
-                segments += processor.process_image_element(
-                    image, self._machine_transform, job
+                sources.append(
+                    processor.process_image_element(
+                        image, self._machine_transform, job
+                    )
                 )
             except UnreadableImageError as exc:
                 self._report_image(image, layer.label, exc)
-        return segments
+        return LineStream(lambda: chain.from_iterable(sources))
 
     def _complete_image_links(self, layers: List[VisibleLayer]) -> None:
         """Give the full address of every linked image to Inkscape.

@@ -43,9 +43,9 @@ def _element(href: object, **attributes: str) -> inkex.Image:
 def _engrave(element: inkex.Image, dpi: int = 254) -> List[PathSegment]:
     """Engrave with S0 for white and S1000 for black, one unit being 1 mm."""
     job = Job(type=JobType.RASTER, power_min=0.0, power_max=1000.0)
-    return RasterProcessor(dpi=dpi).process_image_element(
+    return list(RasterProcessor(dpi=dpi).process_image_element(
         element, inkex.Transform(), job
-    )
+    ))
 
 
 def _bounds(lines: List[PathSegment]) -> List[float]:
