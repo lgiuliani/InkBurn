@@ -354,43 +354,6 @@ def _steps() -> dict[str, Step]:
     return found
 
 
-def _measure_step(name: str, profile: bool) -> Result:
-    """Run one step in this process.
-
-    Args:
-        name: Step.
-        profile: Log the slowest functions, which makes the step slower.
-
-    Returns:
-        Measures. The digest is that of the result of the step.
-    """
-    step = _steps()[name]
-    result = Result(name)
-    lines = step.draw()
-    result.segments = len(lines)
-    result.points = sum(len(line.points) for line in lines)
-    containers = find_containers(lines) if step.is_nested else [[] for _ in lines]
-    profiler = cProfile.Profile()
-    start = time.perf_counter()
-    if profile:
-        output = profiler.runcall(step.run, lines, containers)
-    else:
-        output = step.run(lines, containers)
-    result.seconds = time.perf_counter() - start
-    result.digest = hashlib.sha256(repr(output).encode()).hexdigest()[:16]
-    _read_memory(result)
-    if profile:
-        _log_profile(profiler)
-    return result
-
-
-def _log_profile(profiler: cProfile.Profile) -> None:
-    """Show the slowest functions."""
-    table = io.StringIO()
-    pstats.Stats(profiler, stream=table).sort_stats("tottime").print_stats(25)
-    logger.info("%s", table.getvalue())
-
-
 def _cut(**params: Any) -> dict[str, Any]:
     """Describe a cut job."""
     return {"type": "cut", "speed": 1000, "power": 800, "params": params}
@@ -618,6 +581,43 @@ def _limit_memory(limit: float) -> None:
 
     size = int(limit * 1024**2)
     resource.setrlimit(resource.RLIMIT_DATA, (size, size))
+
+
+def _measure_step(name: str, profile: bool) -> Result:
+    """Run one step in this process.
+
+    Args:
+        name: Step.
+        profile: Log the slowest functions, which makes the step slower.
+
+    Returns:
+        Measures. The digest is that of the result of the step.
+    """
+    step = _steps()[name]
+    result = Result(name)
+    lines = step.draw()
+    result.segments = len(lines)
+    result.points = sum(len(line.points) for line in lines)
+    containers = find_containers(lines) if step.is_nested else [[] for _ in lines]
+    profiler = cProfile.Profile()
+    start = time.perf_counter()
+    if profile:
+        output = profiler.runcall(step.run, lines, containers)
+    else:
+        output = step.run(lines, containers)
+    result.seconds = time.perf_counter() - start
+    result.digest = hashlib.sha256(repr(output).encode()).hexdigest()[:16]
+    _read_memory(result)
+    if profile:
+        _log_profile(profiler)
+    return result
+
+
+def _log_profile(profiler: cProfile.Profile) -> None:
+    """Show the slowest functions."""
+    table = io.StringIO()
+    pstats.Stats(profiler, stream=table).sort_stats("tottime").print_stats(25)
+    logger.info("%s", table.getvalue())
 
 
 def measure(name: str, profile: bool = False) -> Result:
