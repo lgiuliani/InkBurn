@@ -137,12 +137,16 @@ def test_a_new_export_reads_the_drawing_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Lists of the previous drawing would hide a change."""
+    monkeypatch.setattr(offset, "inkscape", _fake_inkscape)
     exporter = ExportGCode()
     exporter.tempdir = str(tmp_path)
     exporter.document = _document()
     monkeypatch.setattr(exporter, "preprocess", lambda: None)
     monkeypatch.setattr(export_layers, "debug_output", lambda *_: None)
     exporter.write_gcode(tmp_path / "a.nc", "d")
+    # Inkscape gives a new folder to each export.
+    (tmp_path / "second").mkdir()
+    exporter.tempdir = str(tmp_path / "second")
     exporter.document.getroot().getElementById("A-full").set("style", "display:none")
     exporter.write_gcode(tmp_path / "b.nc", "d")
     first, second = ((tmp_path / name).read_text() for name in ("a.nc", "b.nc"))
