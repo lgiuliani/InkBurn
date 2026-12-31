@@ -416,6 +416,9 @@ your machine.
 
 Questions: [l_giuliani@hotmail.com](mailto:l_giuliani@hotmail.com)
 
+Ink/Burn is free. If it helps you and you want to support its development, you can do it on
+[Patreon](https://www.patreon.com/LaurentGiuliani). Thank you!
+
 ## Thanks and license
 
 Thank you to the [Ink/Stitch](https://inkstitch.org) team for the inspiration, and to those of
