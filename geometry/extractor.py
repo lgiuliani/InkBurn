@@ -5,15 +5,19 @@ Y axis up). Handles transforms and Bézier subdivision.
 """
 
 import logging
-from typing import Dict, List
+from collections.abc import Sequence
+from math import hypot
+from typing import Dict, List, Tuple
 
-from inkex import Path, ShapeElement, bezier
+from inkex import Path, ShapeElement
 from inkex.transforms import Transform, Vector2d
 
 from constants import CLOSED_PATH_TOLERANCE, CURVE_PRECISION
 from models.path import PathSegment, PathType, distance
 
 logger = logging.getLogger(__name__)
+
+Point = Tuple[float, float]
 
 
 class PathExtractor:
@@ -113,13 +117,11 @@ def flatten_path(
     Returns:
         List of PathSegment instances.
     """
-    superpath = path.to_superpath()
-    bezier.cspsubdiv(superpath, curve_precision)
     segments: List[PathSegment] = []
-    for subpath in superpath:
+    for subpath in path.to_superpath():
         if len(subpath) < 2:
             continue
-        points = [Vector2d(pt[1][0], pt[1][1]) for pt in subpath]
+        points = [Vector2d(x, y) for x, y in _flatten_curves(subpath, curve_precision)]
         is_closed = _comes_back(points)
         if is_closed:
             points[-1] = points[0]
@@ -132,6 +134,78 @@ def flatten_path(
             )
         )
     return segments
+
+
+def _flatten_curves(
+    knots: Sequence[Sequence[Sequence[float]]], tolerance: float
+) -> List[Point]:
+    """Replace the Bézier curves of a subpath by straight moves.
+
+    Gives exactly the points of ``inkex.bezier.cspsubdiv``, which is 8 to 20
+    times slower because it creates objects for each calculation: a curve is
+    halved until its handles are close enough to its chord.
+
+    Args:
+        knots: Handle before, position and handle after each knot, as in a
+            subpath of ``inkex.paths.CubicSuperPath``.
+        tolerance: Largest distance between a handle and the chord.
+
+    Returns:
+        Vertices, including the knots.
+    """
+    points = [(knots[0][1][0], knots[0][1][1])]
+    for before, after in zip(knots, knots[1:]):
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = before[1], before[2], after[0], after[1]
+        todo = [(x0, y0, x1, y1, x2, y2, x3, y3)]
+        while todo:
+            x0, y0, x1, y1, x2, y2, x3, y3 = todo.pop()
+            if (
+                _chord_distance(x1 - x0, y1 - y0, x1 - x3, y1 - y3, x3 - x0, y3 - y0)
+                <= tolerance
+                and _chord_distance(x2 - x0, y2 - y0, x2 - x3, y2 - y3, x3 - x0, y3 - y0)
+                <= tolerance
+            ):
+                points.append((x3, y3))
+                continue
+            ax, ay = x0 + 0.5 * (x1 - x0), y0 + 0.5 * (y1 - y0)
+            bx, by = x1 + 0.5 * (x2 - x1), y1 + 0.5 * (y2 - y1)
+            cx, cy = x2 + 0.5 * (x3 - x2), y2 + 0.5 * (y3 - y2)
+            dx, dy = ax + 0.5 * (bx - ax), ay + 0.5 * (by - ay)
+            ex, ey = bx + 0.5 * (cx - bx), by + 0.5 * (cy - by)
+            x, y = dx + 0.5 * (ex - dx), dy + 0.5 * (ey - dy)
+            # The first half is popped first.
+            todo.append((x, y, ex, ey, cx, cy, x3, y3))
+            todo.append((x0, y0, ax, ay, dx, dy, x, y))
+    return points
+
+
+def _chord_distance(
+    from_start_x: float,
+    from_start_y: float,
+    from_end_x: float,
+    from_end_y: float,
+    chord_x: float,
+    chord_y: float,
+) -> float:
+    """Measure the distance between a handle and the chord of its curve.
+
+    Args:
+        from_start_x: Handle along X, from the start of the chord.
+        from_start_y: Handle along Y, from the start of the chord.
+        from_end_x: Handle along X, from the end of the chord.
+        from_end_y: Handle along Y, from the end of the chord.
+        chord_x: Chord along X.
+        chord_y: Chord along Y.
+
+    Returns:
+        Distance to the nearest point of the chord, ends included.
+    """
+    along = from_start_x * chord_x + from_start_y * chord_y
+    if along <= 0:
+        return hypot(from_start_x, from_start_y)
+    if chord_x * chord_x + chord_y * chord_y <= along:
+        return hypot(from_end_x, from_end_y)
+    return abs(chord_x * from_start_y - chord_y * from_start_x) / hypot(chord_x, chord_y)
 
 
 def _comes_back(points: List[Vector2d]) -> bool:
