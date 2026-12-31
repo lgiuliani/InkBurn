@@ -208,3 +208,28 @@ in turn, with the same number of runs as above. Images have no curve.
 
 The checks of the kerf compensation flatten the holes with a tolerance of 0.001 mm: they took most of the
 *Kerf* step. Most of the rest of a cut is now the reading of the SVG (recommendation 5).
+
+### Shapes listed once (recommendation 5)
+
+`layer_shapes.py` keeps the visible, painted and filled shapes of each layer. The origin, two warnings, the
+kerf compensation and each job used to look for them again. *Before* is commit `ac728e2`. Both versions were
+measured in turn: median of 3 runs for `contours-1000`, `jobs-3`, `jobs-tabs-merge`, `fill` and
+`raster-1000-photo`, one run for the others.
+
+| Scenario | Before (s) | After (s) | Shapes and styles (s) | Digest |
+| --- | --- | --- | --- | --- |
+| contours-1000 | 2.64 | 1.73 | 1.3 → 0.4 | `026d0904ef15ce52` |
+| contours-5000 | 11.3 | 6.96 | 6.2 → 1.9 | `d9d3fbdc6bf0348d` |
+| contours-10000 | 22.9 | 14.1 | 12.9 → 4.1 | `399dccef47256860` |
+| jobs-3 | 4.36 | 2.71 | 2.1 → 0.4 | `1ebad6e137ddc79e` |
+| jobs-tabs-merge | 3.93 | 2.72 | 1.7 → 0.4 | `b84b8656f4d6adf3` |
+| vertices | 18.9 | 16.9 | 3.3 → 1.0 | `87f409197fb041ee` |
+| fill | 7.81 | 7.33 | 0.8 → 0.4 | `0821c81940d7702f` |
+| contours-1000-kerf | 7.54 | 6.70 | 1.3 → 0.5 | `11c6b45029b8fb0e` |
+| jobs-3-kerf | 19.2 | 17.1 | 2.1 → 0.4 | `984801748de6c8ef` |
+| contours-5000-kerf | 38.3 | 34.0 | 6.3 → 2.1 | `c329e1714ccf1456` |
+| contours-10000-kerf | 74.1 | 62.5 | 12.7 → 4.0 | `ad7de363f3e12974` |
+| raster-1000-photo | 7.57 | 7.62 | 0.0 → 0.0 | `7dbfdff340de0896` |
+
+The styles are still computed by inkex. Keeping them too was tried: 0.1 to 0.2 s less for `contours-1000`, but
+it needs to replace a function of inkex, so it was not kept.
