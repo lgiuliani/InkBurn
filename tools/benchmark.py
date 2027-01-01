@@ -69,14 +69,35 @@ _HEAD = (
     '<svg xmlns="http://www.w3.org/2000/svg" '
     'xmlns:xlink="http://www.w3.org/1999/xlink" '
     'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-    'width="{side}mm" height="{side}mm" viewBox="0 0 {side} {side}">'
-    '<g inkscape:groupmode="layer" id="L" inkscape:label="Benchmark" {jobs}>'
+    'width="{side}mm" height="{side}mm" viewBox="0 0 {side} {side}"{options}>'
 )
+_LAYER = '<g inkscape:groupmode="layer" id="{name}" inkscape:label="{label}" {jobs}>'
 
 
 # ------------------------------------------------------------------
 # Drawings
 # ------------------------------------------------------------------
+
+
+def _layer(
+    content: list[str], jobs: list[dict[str, Any]], name: str = "L", label: str = "Benchmark"
+) -> str:
+    """Build a layer.
+
+    Args:
+        content: Elements of the layer.
+        jobs: Jobs of the layer, without identifiers.
+        name: Identifier of the layer.
+        label: Name shown by Inkscape.
+
+    Returns:
+        SVG text.
+    """
+    attributes = " ".join(
+        f"data-job-{i}='{json.dumps({'id': f'job-{i}', 'active': True, **job})}'"
+        for i, job in enumerate(jobs)
+    )
+    return "".join([_LAYER.format(name=name, label=label, jobs=attributes), *content, "</g>"])
 
 
 def _drawing(content: list[str], side: float, jobs: list[dict[str, Any]]) -> str:
@@ -90,11 +111,7 @@ def _drawing(content: list[str], side: float, jobs: list[dict[str, Any]]) -> str
     Returns:
         SVG text.
     """
-    attributes = " ".join(
-        f"data-job-{i}='{json.dumps({'id': f'job-{i}', 'active': True, **job})}'"
-        for i, job in enumerate(jobs)
-    )
-    return "".join([_HEAD.format(side=side, jobs=attributes), *content, "</g></svg>"])
+    return _HEAD.format(side=side, options="") + _layer(content, jobs) + "</svg>"
 
 
 def _blob(dice: random.Random, x: float, y: float, radius: float) -> str:
@@ -129,8 +146,32 @@ def _blob(dice: random.Random, x: float, y: float, radius: float) -> str:
     return data + " Z"
 
 
-def _contours(count: int, jobs: list[dict[str, Any]], folder: Path) -> str:
+def _blobs(count: int, left: float = 0.0, prefix: str = "p") -> tuple[list[str], float]:
     """Draw parts with a hole, two contours for each object.
+
+    Args:
+        count: Number of contours.
+        left: Left of the parts in mm.
+        prefix: Start of the identifiers.
+
+    Returns:
+        Elements, and the side in mm of the square that holds them.
+    """
+    dice = random.Random(_SEED)
+    parts = count // 2
+    columns = math.ceil(math.sqrt(parts))
+    content = []
+    for i in range(parts):
+        x, y = left + (i % columns + 0.5) * _CELL, (i // columns + 0.5) * _CELL
+        data = _blob(dice, x, y, 4.5) + " " + _blob(dice, x, y, 2.0)
+        content.append(
+            f'<path id="{prefix}{i}" d="{data}" style="fill:#000;fill-rule:evenodd"/>'
+        )
+    return content, columns * _CELL
+
+
+def _contours(count: int, jobs: list[dict[str, Any]], folder: Path) -> str:
+    """Draw parts with a hole in one layer.
 
     Args:
         count: Number of contours.
@@ -140,17 +181,55 @@ def _contours(count: int, jobs: list[dict[str, Any]], folder: Path) -> str:
     Returns:
         SVG text.
     """
-    dice = random.Random(_SEED)
-    parts = count // 2
-    columns = math.ceil(math.sqrt(parts))
-    content = []
-    for i in range(parts):
-        x, y = (i % columns + 0.5) * _CELL, (i // columns + 0.5) * _CELL
-        data = _blob(dice, x, y, 4.5) + " " + _blob(dice, x, y, 2.0)
-        content.append(
-            f'<path id="p{i}" d="{data}" style="fill:#000;fill-rule:evenodd"/>'
-        )
-    return _drawing(content, columns * _CELL, jobs)
+    content, side = _blobs(count)
+    return _drawing(content, side, jobs)
+
+
+def _boxes(count: int, left: float) -> list[str]:
+    """Draw squares side by side, which share their edges.
+
+    Args:
+        count: Number of squares.
+        left: Left of the first one in mm.
+
+    Returns:
+        Elements.
+    """
+    columns = math.ceil(math.sqrt(count))
+    return [
+        f'<path id="b{i}" d="M {left + i % columns * _CELL} {i // columns * _CELL} '
+        f'h {_CELL} v {_CELL} h -{_CELL} Z" style="stroke:#000;fill:none"/>'
+        for i in range(count)
+    ]
+
+
+def _layers(count: int, folder: Path) -> str:
+    """Draw four layers with eight jobs, the cuts after everything else.
+
+    Args:
+        count: Number of contours of each layer.
+        folder: Unused.
+
+    Returns:
+        SVG text.
+    """
+    mark = {**_cut(), "type": "contour"}
+    fill = {"type": "fill", "speed": 3000, "power": 300, "params": {"spacing": 0.5}}
+    jobs = {
+        "Mark and cut": [mark, _cut()],
+        "Tabs": [{**_cut(tabs=3), "passes": 2}],
+        "Fill and cut": [fill, mark, _cut()],
+        "Shared lines": [mark, _cut(merge_lines=True)],
+    }
+    layers, left = [], 0.0
+    for i, (label, given) in enumerate(jobs.items()):
+        content, side = _blobs(count, left, f"p{i}-")
+        if label == "Shared lines":
+            content, side = _boxes(count, left), math.ceil(math.sqrt(count)) * _CELL
+        layers.append(_layer(content, given, f"L{i}", label))
+        left += side + _CELL
+    options = ' data-inkburn-origin="drawing_corner" data-inkburn-cut-last="true"'
+    return "".join([_HEAD.format(side=left, options=options), *layers, "</svg>"])
 
 
 def _dense(count: int, vertices: int, jobs: list[dict[str, Any]], folder: Path) -> str:
@@ -175,22 +254,41 @@ def _dense(count: int, vertices: int, jobs: list[dict[str, Any]], folder: Path) 
     return _drawing(content, 400.0, jobs)
 
 
-def _raster(side: int, jobs: list[dict[str, Any]], folder: Path) -> str:
-    """Link a photo-like image, engraved with one dot for each pixel.
+def _photo(side: int) -> np.ndarray:
+    """Make soft shades with some grain, like a photo."""
+    y, x = np.mgrid[0:side, 0:side] / side
+    noise = np.random.default_rng(_SEED).normal(0.0, 6.0, (side, side))
+    return 128.0 + 70.0 * np.sin(9.0 * x + 3.0 * y) * np.cos(7.0 * y) + noise
+
+
+def _logo(side: int) -> np.ndarray:
+    """Make a black ring and black bars on wide white areas."""
+    y, x = np.mgrid[0:side, 0:side] / side
+    distance = np.hypot(x - 0.25, y - 0.25)
+    is_ring = (distance > 0.1) & (distance < 0.2)
+    is_bar = (x > 0.55) & (x < 0.95) & (y > 0.35) & (y * 20.0 % 2.0 < 1.0)
+    return np.where(is_ring | is_bar, 0.0, 255.0)
+
+
+def _raster(
+    side: int,
+    jobs: list[dict[str, Any]],
+    folder: Path,
+    make: Callable[[int], np.ndarray] = _photo,
+) -> str:
+    """Link an image, engraved with one dot for each pixel.
 
     Args:
         side: Width and height in pixels.
         jobs: Jobs of the layer, at 254 DPI.
         folder: Folder that receives the image.
+        make: Gives the gray levels, from 0 to 255.
 
     Returns:
         SVG text.
     """
-    y, x = np.mgrid[0:side, 0:side] / side
-    noise = np.random.default_rng(_SEED).normal(0.0, 6.0, (side, side))
-    values = 128.0 + 70.0 * np.sin(9.0 * x + 3.0 * y) * np.cos(7.0 * y) + noise
     file = folder / "photo.png"
-    Image.fromarray(np.clip(values, 0, 255).astype(np.uint8)).save(file)
+    Image.fromarray(np.clip(make(side), 0, 255).astype(np.uint8)).save(file)
     size = side / 10.0
     link = f'<image id="i" xlink:href="{file.as_uri()}" width="{size}" height="{size}"/>'
     return _drawing([link], size, jobs)
@@ -391,6 +489,9 @@ def _scenarios() -> dict[str, Scenario]:
             1000, [_cut(tabs=4), _cut(merge_lines=True)], folder
         ),
     )
+    found["jobs-layers"] = Scenario(
+        "4 layers of 500 contours, 8 jobs, cuts last", lambda folder: _layers(500, folder)
+    )
     found["vertices"] = Scenario(
         "20 contours of 20000 vertices",
         lambda folder: _dense(20, 20000, [_cut()], folder),
@@ -399,6 +500,10 @@ def _scenarios() -> dict[str, Scenario]:
     found["fill"] = Scenario(
         "1000 contours, one fill, lines 0.1 mm apart",
         lambda folder: _contours(1000, [fill], folder),
+    )
+    found["raster-1000-logo"] = Scenario(
+        "Image of 1000 x 1000, black and white logo",
+        lambda folder: _raster(1000, [_engrave("none")], folder, _logo),
     )
     for side in (1000, 2000, 4000):
         for name, dither in (("dither", "floyd"), ("photo", "none")):

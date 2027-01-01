@@ -233,3 +233,12 @@ measured in turn: median of 3 runs for `contours-1000`, `jobs-3`, `jobs-tabs-mer
 
 The styles are still computed by inkex. Keeping them too was tried: 0.1 to 0.2 s less for `contours-1000`, but
 it needs to replace a function of inkex, so it was not kept.
+
+### Two more drawings
+
+Measured with version 1.7, median of 2 runs. There is no measure of them before the optimizations.
+
+| Scenario | What it shows | Total (s) | Digest |
+| --- | --- | --- | --- |
+| jobs-layers | 4 layers of 500 contours, 8 jobs: tabs, shared lines, fill, cuts last | 5.8 | `d7c096e34757fecc` |
+| raster-1000-logo | Black and white logo of 1000 x 1000 dots, with wide plain areas | 0.69 | `314a905b6c02a2e3` |
